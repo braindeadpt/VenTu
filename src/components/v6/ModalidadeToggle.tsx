@@ -31,6 +31,8 @@ export interface ModalidadeToggleProps<T extends string = Modalidade> {
   ariaLabel: string;
   /** Lista de opções do toggle (omissão: `MODALIDADES_VISIVEIS` — Kite · Surf). */
   opcoes?: readonly T[];
+  /** Permite disparar `onChange` ao clicar na opção já activa (ex.: confirmar smart default). */
+  aceitarAtual?: boolean;
   className?: string;
   style?: CSSProperties;
 }
@@ -41,6 +43,7 @@ export default function ModalidadeToggle<T extends string = Modalidade>({
   rotulos,
   ariaLabel,
   opcoes,
+  aceitarAtual = false,
   className,
   style,
 }: ModalidadeToggleProps<T>) {
@@ -65,7 +68,7 @@ export default function ModalidadeToggle<T extends string = Modalidade>({
           data-d={d}
           aria-pressed={valor === d}
           onClick={() => {
-            if (d !== valor) onChange(d);
+            if (d !== valor || aceitarAtual) onChange(d);
           }}
         >
           {ICONES[d as SpotModalidadeAtiva] ?? null}
