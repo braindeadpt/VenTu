@@ -328,6 +328,153 @@ test.describe('/mapa — estado «noite» (#218 D3)', () => {
       timeout: 10_000,
     });
   });
+
+  test('diurno com «Só a bombar» (onlyOn=1): régua 48 h usa timeSpots e mantém pico futuro de spot escondido na frame actual', async ({ page }) => {
+    await page.route('**/data/map-hours.json', async (route) => {
+      const res = await route.fetch();
+      const j = (await res.json()) as {
+        times?: string[];
+        spots?: Record<string, Record<string, Array<number | null>>>;
+      };
+      const len = j.times?.length ?? 16;
+      for (const [spotId, row] of Object.entries(j.spots ?? {})) {
+        if (!Array.isArray(row.surf)) continue;
+        row.surf = Array.from({ length: len }, (_, i) => {
+          if (i === 0) return spotId === 'guincho' ? 80 : spotId === 'nazare' ? 60 : 50;
+          if (i === 2) return spotId === 'nazare' ? 90 : 50;
+          return 50;
+        });
+      }
+      await route.fulfill({ response: res, json: j });
+    });
+    await preseedWindRingLegend(page);
+    await page.addInitScript(() => {
+      localStorage.setItem('ventu.map.cluster', '0');
+      localStorage.setItem('ventu.map.onlyOn', '1');
+      localStorage.setItem('ventu.map.hours', JSON.stringify({ paused: true, frame: 0 }));
+    });
+    // Vista fixa da costa continental (lat/lon/z → skipInitialFit): mantém Guincho e Nazaré
+    // dentro dos bounds geográficos mesmo quando «Só a bombar» esconde a Nazaré na frame 0.
+    await page.goto('/pt/mapa/?hours=1&sport=surf&lat=39.35&lon=-8.95&z=7', {
+      waitUntil: 'domcontentloaded',
+      timeout: 60_000,
+    });
+    await page.waitForSelector('.leaflet-container', { timeout: 30_000 });
+    await waitHydrated(page);
+    await expect(page.locator('[data-map-hours="true"]').first()).toBeAttached({ timeout: 20_000 });
+    await expect(page.locator('[data-map-only-on="true"]').first()).toBeAttached({ timeout: 10_000 });
+
+    const guincho = page.locator('.leaflet-marker-icon.spot-marker[data-spot-id="guincho"]');
+    const nazare = nazareMarker(page);
+
+    // Frame 0: Guincho (80) visível; Nazaré (60 < 65) escondida por «Só a bombar».
+    await expect(guincho.locator('[data-spot-score="80"]')).toBeAttached({ timeout: 20_000 });
+    await expect(guincho).toContainText('8');
+    await expect(nazare).toHaveCount(0);
+
+    // A régua 48 h reflecte o melhor da vista geográfica (`timeSpots`): 8 na frame 0 e 9 na frame 2.
+    const scrubber = page.locator('[data-map-hours-scrubber]');
+    await expect(scrubber).toBeVisible({ timeout: 15_000 });
+    const barras = scrubber.locator('[data-mr="r-bar"]');
+    await expect(barras.nth(0)).toHaveText('8', { timeout: 15_000 });
+    await expect(barras.nth(0)).toHaveAttribute('data-tier', 'good');
+    await expect(barras.nth(2)).toHaveText('9', { timeout: 15_000 });
+    await expect(barras.nth(2)).toHaveAttribute('data-tier', 'epic');
+
+    const range = scrubber.locator('input[type="range"]');
+    await expect(range).toHaveValue('0');
+    await expect(range).toHaveAttribute('aria-valuetext', /melhor score na vista 8$/);
+
+    // Ao avançar para a frame 2, Nazaré aparece com score 90 (nota 9) e Guincho (50) sai.
+    await range.fill('2');
+    await expect(range).toHaveValue('2');
+    await expect(range).toHaveAttribute('aria-valuetext', /melhor score na vista 9$/);
+    await expect(nazare.locator('[data-spot-score="90"]')).toBeAttached({ timeout: 20_000 });
+    await expect(nazare).toContainText('9');
+    await expect(guincho).toHaveCount(0);
+  });
+
+  test('«Próxima manhã» por teclado quando map-hours.json só tem frames null: botão desaparece e foco regressa à pill temporal', async ({ page }) => {
+    await interceptConditions(page, { base: 'fixture', all: notaV6DeNoite });
+    await stubNightMapHours(page);
+    await preseedWindRingLegend(page);
+    await page.addInitScript(() => {
+      localStorage.setItem('ventu.map.cluster', '0');
+      localStorage.removeItem('ventu.map.hours.enabled');
+      localStorage.removeItem('ventu.map.hours');
+    });
+    await page.goto('/pt/mapa/?sport=surf', { waitUntil: 'domcontentloaded', timeout: 60_000 });
+    await page.waitForSelector('.leaflet-container', { timeout: 30_000 });
+    await waitHydrated(page);
+    await expect(page.locator('html[data-grid-live-deferred="done"]')).toBeAttached({ timeout: 20_000 });
+
+    const nextBtn = page.locator('[data-map-next-morning]');
+    await expect(nextBtn).toBeVisible({ timeout: 15_000 });
+    await nextBtn.focus();
+    await page.keyboard.press('Enter');
+
+    // Sem nenhuma frame diurna nas próximas 48 h, o atalho desmonta-se sem loop.
+    await expect(page.locator('[data-map-hours="true"]').first()).toBeAttached({ timeout: 20_000 });
+    await expect(nextBtn).toHaveCount(0, { timeout: 15_000 });
+
+    // O foco regressa à pill temporal (nunca cai para BODY).
+    await expect
+      .poll(
+        () =>
+          page.evaluate(() => {
+            const el = document.activeElement;
+            if (!el || el.tagName === 'BODY') return 'BODY';
+            if (el.matches('[data-map-time-pill]')) return 'pill';
+            return el.tagName;
+          }),
+        { timeout: 10_000 },
+      )
+      .toBe('pill');
+  });
+
+  test('«Próxima manhã» quando map-hours.json falha com HTTP 500: sem crash, botão desaparece e mapa mantém marcadores de noite interactivos', async ({ page }) => {
+    const pageErrors: string[] = [];
+    page.on('pageerror', (err) => pageErrors.push(err.message));
+
+    let mapHoursRequests = 0;
+    await interceptConditions(page, { base: 'fixture', all: notaV6DeNoite });
+    await page.route('**/data/map-hours.json', (route) => {
+      mapHoursRequests += 1;
+      return route.fulfill({ status: 500, contentType: 'text/plain', body: 'Internal Server Error' });
+    });
+    await preseedWindRingLegend(page);
+    await page.addInitScript(() => {
+      localStorage.setItem('ventu.map.cluster', '0');
+      localStorage.removeItem('ventu.map.hours.enabled');
+      localStorage.removeItem('ventu.map.hours');
+    });
+    await page.goto('/pt/mapa/?sport=surf', { waitUntil: 'domcontentloaded', timeout: 60_000 });
+    await page.waitForSelector('.leaflet-container', { timeout: 30_000 });
+    await waitHydrated(page);
+    await expect(page.locator('html[data-grid-live-deferred="done"]')).toBeAttached({ timeout: 20_000 });
+
+    const marker = nazareMarker(page);
+    await expect(marker.locator('[data-spot-night="true"]')).toBeAttached({ timeout: 20_000 });
+
+    const nextBtn = page.locator('[data-map-next-morning]');
+    await expect(nextBtn).toBeVisible({ timeout: 15_000 });
+    await nextBtn.click();
+
+    // O pedido falhado com HTTP 500 foi servido, sem crash, o atalho desaparece e o modo 48 h não fica activo.
+    await expect.poll(() => mapHoursRequests, { timeout: 15_000 }).toBeGreaterThanOrEqual(1);
+    await expect(nextBtn).toHaveCount(0, { timeout: 15_000 });
+    await expect(page.locator('[data-map-hours="false"]').first()).toBeAttached({ timeout: 10_000 });
+
+    // Marcadores de noite mantêm-se intactos (sem zeros vermelhos) e o mapa continua interactivo.
+    await expect(marker.locator('[data-spot-night="true"]')).toBeAttached({ timeout: 10_000 });
+    await expect(page.locator('.leaflet-marker-icon.spot-marker [data-spot-score]')).toHaveCount(0);
+    await marker.click();
+    await expect(page.locator('[data-card-night="true"]')).toBeVisible({ timeout: 15_000 });
+    await expect(page.locator('[data-card-night="true"]')).toHaveText('noite');
+    await expect(page.locator('[data-card-score]')).toHaveCount(0);
+
+    expect(pageErrors).toEqual([]);
+  });
 });
 
 /**

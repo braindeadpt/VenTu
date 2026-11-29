@@ -112,16 +112,26 @@ export default function MapTimeChrome({
   const pillRef = useRef<HTMLButtonElement>(null);
   const rangeRef = useRef<HTMLInputElement>(null);
   const pendingJumpFocusRef = useRef(false);
+  const pendingJumpSportRef = useRef<typeof sport | null>(null);
+  const cancelPendingJumpFocus = useCallback(() => {
+    pendingJumpFocusRef.current = false;
+    pendingJumpSportRef.current = null;
+  }, []);
   const [jumpAnnouncement, setJumpAnnouncement] = useState('');
 
   const times = hoursTimes;
   const n = times.length;
 
   /* Melhor score por passo entre os spots da vista — a métrica da maquete
-     («melhor score na vista»), para a modalidade seleccionada. Usa
-     `baseTimeSpots` (sem «Só a bombar») para que a detecção de noite e o
-     atalho «Próxima manhã» continuem a funcionar quando «Só a bombar»
-     esconde os marcadores nocturnos. */
+     («melhor score na vista»), para a modalidade seleccionada.
+     Contrato `timeSpots`: `visibleSpots` é filtrado pelo `onlyOn` («Só a
+     bombar») da frame actual, pelo que usá-lo nas 16 frames futuras cegaria
+     a régua 48 h sempre que a frame actual tivesse poucos ou zero spots ON
+     (escondendo picos futuros de outros spots na vista); por isso o chrome
+     temporal usa `baseTimeSpots` (`timeSpots`: filtrado por modalidade,
+     região e nível, sem `onlyOn`), mantendo também a detecção de noite e o
+     atalho «Próxima manhã» activos quando «Só a bombar» esconde marcadores
+     nocturnos. */
   /* Os bounds vivem no ref do Leaflet — leitura adiada para um callback
      (mesmo padrão do buildRows do MapExploreZone: react-hooks/refs proíbe
      `.current` em corpo de render/memo). */
@@ -302,20 +312,37 @@ export default function MapTimeChrome({
 
   // A11y: ao activar «Próxima manhã», esse botão desmonta-se quando a frame
   // muda para diurna — transfere foco para o scrubber (ou pill) e anuncia
-  // a nova hora numa região aria-live.
+  // a nova hora numa região aria-live. Se entretanto mudou a modalidade ou o
+  // utilizador interagiu manualmente, cancela o foco pendente.
   useEffect(() => {
     if (!pendingJumpFocusRef.current) return;
+    if (pendingJumpSportRef.current !== null && pendingJumpSportRef.current !== sport) {
+      cancelPendingJumpFocus();
+      return;
+    }
     if (hoursLive && !viewNight) {
-      pendingJumpFocusRef.current = false;
+      cancelPendingJumpFocus();
       (rangeRef.current ?? pillRef.current)?.focus({ preventScroll: true });
       setJumpAnnouncement(nextMorningShowing.replace('{time}', stepLabel));
       return;
     }
     if (hoursUnavailable || (hoursFile != null && nextDaylightFrame === null)) {
-      pendingJumpFocusRef.current = false;
+      cancelPendingJumpFocus();
       pillRef.current?.focus({ preventScroll: true });
     }
-  }, [hoursLive, frame, scrubVisible, viewNight, hoursUnavailable, hoursFile, nextDaylightFrame, stepLabel, nextMorningShowing]);
+  }, [
+    sport,
+    hoursLive,
+    frame,
+    scrubVisible,
+    viewNight,
+    hoursUnavailable,
+    hoursFile,
+    nextDaylightFrame,
+    stepLabel,
+    nextMorningShowing,
+    cancelPendingJumpFocus,
+  ]);
 
   // A pill está sempre presente (maquete) — com a camada desligada o
   // ficheiro ainda não foi pedido (useMapHours coalesce undefined→null) e a
@@ -341,7 +368,10 @@ export default function MapTimeChrome({
         data-map-time-pill
         aria-expanded={scrubVisible}
         aria-controls="map-hours-scrubber-card"
-        onClick={onToggleScrub}
+        onClick={() => {
+          cancelPendingJumpFocus();
+          onToggleScrub();
+        }}
         style={pillStyle}
         data-mr={v6 ? 'hora-p' : undefined}
         className="absolute top-[60px] left-1/2 z-[1150] inline-flex h-11 -translate-x-1/2 items-center gap-1.5 rounded-pill border border-divider bg-bg-elevated px-3.5 text-[13px] text-fg shadow-card transition-colors hover:border-divider-strong"
@@ -405,6 +435,7 @@ export default function MapTimeChrome({
           data-map-next-morning
           onClick={() => {
             pendingJumpFocusRef.current = true;
+            pendingJumpSportRef.current = sport;
             setJumpAnnouncement('');
             onJumpNextMorning?.(inViewIds);
           }}
@@ -472,7 +503,10 @@ export default function MapTimeChrome({
               <button
                 type="button"
                 data-map-hours-now
-                onClick={() => onIndexChange(0)}
+                onClick={() => {
+                  cancelPendingJumpFocus();
+                  onIndexChange(0);
+                }}
                 className="min-h-8 shrink-0 whitespace-nowrap rounded-input px-2.5 text-[12px] font-medium text-fg-muted transition-colors hover:bg-surface-2/[0.08] hover:text-fg"
               >
                 {timeNow}
@@ -555,13 +589,18 @@ export default function MapTimeChrome({
                       : frameNight ? t.mapUiMarkers.nightAria : notaReguaV6(frameBest),
                   )}
                 onChange={(e) => {
+                  cancelPendingJumpFocus();
                   // Maquete: qualquer interacção pára o autoplay.
                   onUserPausedChange(true);
                   onIndexChange(Number(e.target.value));
                 }}
                 onPointerDown={() => {
+                  cancelPendingJumpFocus();
                   onUserPausedChange(true);
                   onScrubbingChange(true);
+                }}
+                onKeyDown={() => {
+                  cancelPendingJumpFocus();
                 }}
                 onPointerUp={() => onScrubbingChange(false)}
                 onPointerCancel={() => onScrubbingChange(false)}
