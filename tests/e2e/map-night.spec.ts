@@ -226,6 +226,108 @@ test.describe('/mapa — estado «noite» (#218 D3)', () => {
     // Já de dia, o atalho «Próxima manhã» desaparece.
     await expect(nextBtn).toHaveCount(0);
   });
+
+  test('com «Só a bombar» ligado à noite em modo «Agora»: pill «Noite · Agora» e «Próxima manhã» funcionam e mostram marcadores a bombar de manhã', async ({ page }) => {
+    await interceptConditions(page, { base: 'fixture', all: notaV6DeNoite });
+    await page.route('**/data/map-hours.json', async (route) => {
+      const res = await route.fetch();
+      const j = (await res.json()) as { spots?: Record<string, Record<string, Array<number | null>>> };
+      for (const row of Object.values(j.spots ?? {})) {
+        for (const k of ['surf', 'kitesurf', 'best']) {
+          if (Array.isArray(row[k])) {
+            row[k] = row[k].map((_, i) => (i < 2 ? null : 75));
+          }
+        }
+      }
+      await route.fulfill({ response: res, json: j });
+    });
+    await preseedWindRingLegend(page);
+    await page.addInitScript(() => {
+      localStorage.setItem('ventu.map.cluster', '0');
+      localStorage.setItem('ventu.map.onlyOn', '1');
+      localStorage.removeItem('ventu.map.hours.enabled');
+      localStorage.removeItem('ventu.map.hours');
+    });
+    await page.goto('/pt/mapa/?sport=surf', { waitUntil: 'domcontentloaded', timeout: 60_000 });
+    await page.waitForSelector('.leaflet-container', { timeout: 30_000 });
+    await waitHydrated(page);
+    await expect(page.locator('html[data-grid-live-deferred="done"]')).toBeAttached({ timeout: 20_000 });
+    await expect(page.locator('[data-map-only-on="true"]').first()).toBeAttached({ timeout: 10_000 });
+
+    // Mesmo sem marcadores visíveis à noite com «Só a bombar», a pill anuncia Noite · Agora e mostra o atalho.
+    const pill = page.locator('[data-map-time-pill]');
+    await expect(pill.locator('[data-map-pill-night="true"]')).toContainText('Noite', { timeout: 15_000 });
+    await expect(pill).toContainText('Agora');
+    const nextBtn = page.locator('[data-map-next-morning]');
+    await expect(nextBtn).toBeVisible({ timeout: 10_000 });
+    await expect(nextBtn).toHaveText('Próxima manhã');
+
+    await nextBtn.click();
+
+    // Salta para a frame diurna (75 >= 70) e os marcadores a bombar reaparecem com nota 8.
+    await expect(page.locator('[data-map-hours="true"]').first()).toBeAttached({ timeout: 20_000 });
+    await expect(page.locator('[data-map-hours-scrubber] input[type="range"]')).toHaveValue('2', { timeout: 15_000 });
+    const marker = nazareMarker(page);
+    await expect(marker.locator('[data-spot-score="75"]')).toBeAttached({ timeout: 20_000 });
+    await expect(marker).toContainText('8');
+    await expect(marker.locator('[data-spot-night]')).toHaveCount(0);
+    await expect(nextBtn).toHaveCount(0);
+  });
+
+  test('activar «Próxima manhã» por teclado mantém o foco no scrubber e anuncia a nova frame via aria-live', async ({ page }) => {
+    await interceptConditions(page, { base: 'fixture', all: notaV6DeNoite });
+    await page.route('**/data/map-hours.json', async (route) => {
+      const res = await route.fetch();
+      const j = (await res.json()) as { spots?: Record<string, Record<string, Array<number | null>>> };
+      for (const row of Object.values(j.spots ?? {})) {
+        for (const k of ['surf', 'kitesurf', 'best']) {
+          if (Array.isArray(row[k])) {
+            row[k] = row[k].map((_, i) => (i < 2 ? null : 75));
+          }
+        }
+      }
+      await route.fulfill({ response: res, json: j });
+    });
+    await preseedWindRingLegend(page);
+    await page.addInitScript(() => {
+      localStorage.setItem('ventu.map.cluster', '0');
+      localStorage.removeItem('ventu.map.hours.enabled');
+      localStorage.removeItem('ventu.map.hours');
+    });
+    await page.goto('/pt/mapa/?sport=surf', { waitUntil: 'domcontentloaded', timeout: 60_000 });
+    await page.waitForSelector('.leaflet-container', { timeout: 30_000 });
+    await waitHydrated(page);
+    await expect(page.locator('html[data-grid-live-deferred="done"]')).toBeAttached({ timeout: 20_000 });
+
+    const nextBtn = page.locator('[data-map-next-morning]');
+    await expect(nextBtn).toBeVisible({ timeout: 15_000 });
+    await nextBtn.focus();
+    await page.keyboard.press('Enter');
+
+    await expect(page.locator('[data-map-hours="true"]').first()).toBeAttached({ timeout: 20_000 });
+    await expect(page.locator('[data-map-hours-scrubber] input[type="range"]')).toHaveValue('2', { timeout: 15_000 });
+    await expect(nextBtn).toHaveCount(0);
+
+    // O foco nunca cai para BODY: vai para o input range do scrubber (ou para a pill temporal).
+    await expect
+      .poll(
+        () =>
+          page.evaluate(() => {
+            const el = document.activeElement;
+            if (!el || el.tagName === 'BODY') return 'BODY';
+            if (el.matches('[data-map-hours-scrubber] input[type="range"]')) return 'range';
+            if (el.matches('[data-map-time-pill]')) return 'pill';
+            return el.tagName;
+          }),
+        { timeout: 10_000 },
+      )
+      .toMatch(/^(range|pill)$/);
+
+    // Região aria-live anuncia a nova hora/dia.
+    await expect(page.locator('[data-map-time-live]')).toHaveText(/^A mostrar \S+ \d{2}:\d{2}$/, {
+      timeout: 10_000,
+    });
+  });
 });
 
 /**

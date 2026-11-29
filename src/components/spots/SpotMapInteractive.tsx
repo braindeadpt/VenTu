@@ -442,12 +442,20 @@ export default function SpotMapInteractive({
     return { hourScores: map, hourNight: night };
   }, [hoursLive, hoursFile, selectedSport, hoursFrame, spotsData]);
 
+  const timeBaseSpots = useMemo(
+    () =>
+      spotsData.filter((d) => {
+        if (!spotMatchesSportFilter(d, selectedSport)) return false;
+        if (selectedSport === 'big-wave' && d.spot.type !== 'big-wave') return false;
+        return true;
+      }),
+    [spotsData, selectedSport],
+  );
+
   const visibleSpots = useMemo(() => {
     if (!onlyOnEnabled) return spotsData;
     if (hourScores) {
-      return spotsData.filter((d) => {
-        if (!spotMatchesSportFilter(d, selectedSport)) return false;
-        if (selectedSport === 'big-wave' && d.spot.type !== 'big-wave') return false;
+      return timeBaseSpots.filter((d) => {
         // noite (v6 sem nota nessa hora): não está «ON»
         if (hourNight?.has(d.spot.id)) return false;
         const hour = hourScores.get(d.spot.id);
@@ -456,7 +464,7 @@ export default function SpotMapInteractive({
       });
     }
     return spotsData.filter((d) => spotMeetsOnFilter(d, selectedSport));
-  }, [spotsData, onlyOnEnabled, selectedSport, hourScores, hourNight]);
+  }, [spotsData, timeBaseSpots, onlyOnEnabled, selectedSport, hourScores, hourNight]);
 
   // Campos ambientais (Hs/SST/correntes/vento) interpolam a partir de TODOS
   // os spots vivos — o mar não muda com o filtro de modalidade/região/nível
@@ -691,13 +699,14 @@ export default function SpotMapInteractive({
     hoursFrame,
     hourScores,
     visibleSpots,
+    timeSpots: timeBaseSpots,
     focusSpotId,
     sheetSpot,
     pele: mapHud?.pele ?? null,
   }), [
     selectedSport, selectedRegion, locale, isPt,
     isReady, clusterReady, isMobile, isFullscreen, isHeroEmbed,
-    hoursLive, hoursTimes, hoursFrame, hourScores, visibleSpots,
+    hoursLive, hoursTimes, hoursFrame, hourScores, visibleSpots, timeBaseSpots,
     focusSpotId, sheetSpot, mapHud?.pele,
   ]);
   // M6: «voltar à lista» do sheet de spot — acção do contexto (antes o

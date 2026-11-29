@@ -561,11 +561,13 @@ describe('findNextDaylightFrame — atalho próxima manhã', () => {
     expect(findNextDaylightFrame(file, 'surf', 0, ['santa-barbara'])).toBe(3);
   });
 
-  it('cópia «Próxima manhã» existe nas 5 línguas em mapUiChrome', () => {
+  it('cópia «Próxima manhã» e anúncio aria-live existem nas 5 línguas em mapUiChrome', () => {
     expect(mapUiChrome.pt.nextMorning).toBe('Próxima manhã');
     expect(mapUiChrome.en.nextMorning).toBe('Next morning');
+    expect(mapUiChrome.fr.nextMorning).toBe('Prochaine matinée');
     for (const [loc, d] of Object.entries(mapUiChrome)) {
       expect(d.nextMorning, loc).toBeTruthy();
+      expect(d.nextMorningShowing, loc).toContain('{time}');
     }
   });
 });

@@ -106,15 +106,22 @@ export default function MapTimeChrome({
   pele = null,
 }: MapTimeChromeProps) {
   const v6 = pele === 'v6';
-  const { visibleSpots, sport, region, hourScores } = useMapUiData();
+  const { visibleSpots, timeSpots, sport, region, hourScores } = useMapUiData();
+  const baseTimeSpots = timeSpots ?? visibleSpots;
   const scrubRef = useRef<HTMLElement | null>(null);
+  const pillRef = useRef<HTMLButtonElement>(null);
+  const rangeRef = useRef<HTMLInputElement>(null);
+  const pendingJumpFocusRef = useRef(false);
+  const [jumpAnnouncement, setJumpAnnouncement] = useState('');
 
   const times = hoursTimes;
   const n = times.length;
 
-  /* Melhor score por passo entre os spots visíveis no viewport — a métrica
-     da maquete («melhor score na vista»), para a modalidade seleccionada
-     (a mesma dos marcadores). */
+  /* Melhor score por passo entre os spots da vista — a métrica da maquete
+     («melhor score na vista»), para a modalidade seleccionada. Usa
+     `baseTimeSpots` (sem «Só a bombar») para que a detecção de noite e o
+     atalho «Próxima manhã» continuem a funcionar quando «Só a bombar»
+     esconde os marcadores nocturnos. */
   /* Os bounds vivem no ref do Leaflet — leitura adiada para um callback
      (mesmo padrão do buildRows do MapExploreZone: react-hooks/refs proíbe
      `.current` em corpo de render/memo). */
@@ -129,7 +136,7 @@ export default function MapTimeChrome({
     liveNight: boolean;
   } => {
     const bounds = mapInstanceRef.current?.getBounds();
-    const inViewSpots = visibleSpots.filter(
+    const inViewSpots = baseTimeSpots.filter(
       (s) =>
         includeSpotInViewportBounds(s.spot, region) &&
         (!bounds || bounds.contains([s.spot.lat, s.spot.lon])),
@@ -151,7 +158,7 @@ export default function MapTimeChrome({
       return b;
     });
     return { best, inView: inViewSpots.length, inViewIds, liveNight };
-  }, [hoursFile, n, visibleSpots, sport, region, hourScores, mapInstanceRef]);
+  }, [hoursFile, n, baseTimeSpots, sport, region, hourScores, mapInstanceRef]);
 
   /* `best` em estado: a leitura dos bounds do Leaflet é um ref — não pode
      correr no render (react-hooks/refs). Recalcula quando os dados mudam
@@ -259,18 +266,12 @@ export default function MapTimeChrome({
     return findNextDaylightFrame(hoursFile, sport, hoursLive ? frame : 0, inViewIds);
   }, [hoursFile, sport, hoursLive, frame, inViewIds]);
 
-  // A pill está sempre presente (maquete) — com a camada desligada o
-  // ficheiro ainda não foi pedido (useMapHours coalesce undefined→null) e a
-  // pill mostra «Agora»; o clique liga a camada e abre o scrubber. Só se
-  // esconde quando a camada está LIGADA e o ficheiro falhou (null).
-  if (hoursOn && hoursFile === null) return null;
-
   const frameTime = times[frame] ?? '';
   const live = hoursLive && frame === 0;
 
   // Copy: «Agora»/hint/valuetext são novos (mapUiChrome); scrub/play/pause
   // reutilizam as chaves canónicas do trilho temporal em t.map.
-  const { timeNow, nextMorning, scrubBestHint, scrubBestHintShort, scrubValueText } = t.mapUiChrome;
+  const { timeNow, nextMorning, nextMorningShowing, scrubBestHint, scrubBestHintShort, scrubValueText } = t.mapUiChrome;
   const timeScrubLabel = t.map.hoursScrub;
   const timePlay = t.map.hoursPlay;
   const timePause = t.map.hoursPause;
@@ -299,9 +300,43 @@ export default function MapTimeChrome({
 
   const scrubVisible = scrubOpen && hoursOn && n > 1;
 
+  // A11y: ao activar «Próxima manhã», esse botão desmonta-se quando a frame
+  // muda para diurna — transfere foco para o scrubber (ou pill) e anuncia
+  // a nova hora numa região aria-live.
+  useEffect(() => {
+    if (!pendingJumpFocusRef.current) return;
+    if (hoursLive && !viewNight) {
+      pendingJumpFocusRef.current = false;
+      (rangeRef.current ?? pillRef.current)?.focus({ preventScroll: true });
+      setJumpAnnouncement(nextMorningShowing.replace('{time}', stepLabel));
+      return;
+    }
+    if (hoursUnavailable || (hoursFile != null && nextDaylightFrame === null)) {
+      pendingJumpFocusRef.current = false;
+      pillRef.current?.focus({ preventScroll: true });
+    }
+  }, [hoursLive, frame, scrubVisible, viewNight, hoursUnavailable, hoursFile, nextDaylightFrame, stepLabel, nextMorningShowing]);
+
+  // A pill está sempre presente (maquete) — com a camada desligada o
+  // ficheiro ainda não foi pedido (useMapHours coalesce undefined→null) e a
+  // pill mostra «Agora»; o clique liga a camada e abre o scrubber. Só se
+  // esconde quando a camada está LIGADA e o ficheiro falhou (null).
+  if (hoursOn && hoursFile === null) return null;
+
   return (
     <>
+      <span
+        role="status"
+        aria-live="polite"
+        aria-atomic="true"
+        className="sr-only"
+        data-map-time-live
+      >
+        {jumpAnnouncement}
+      </span>
+
       <button
+        ref={pillRef}
         type="button"
         data-map-time-pill
         aria-expanded={scrubVisible}
@@ -368,7 +403,11 @@ export default function MapTimeChrome({
         <button
           type="button"
           data-map-next-morning
-          onClick={() => onJumpNextMorning?.(inViewIds)}
+          onClick={() => {
+            pendingJumpFocusRef.current = true;
+            setJumpAnnouncement('');
+            onJumpNextMorning?.(inViewIds);
+          }}
           className="absolute top-[110px] left-1/2 z-[1150] inline-flex h-11 -translate-x-1/2 items-center gap-1.5 whitespace-nowrap rounded-pill border border-divider bg-bg-elevated px-3.5 text-[13px] font-semibold text-fg shadow-card transition-colors hover:border-divider-strong"
         >
           <Sunrise aria-hidden className="h-4 w-4 text-accent" />
@@ -500,6 +539,7 @@ export default function MapTimeChrome({
                 })}
               </div>
               <input
+                ref={rangeRef}
                 type="range"
                 min={0}
                 max={n - 1}
