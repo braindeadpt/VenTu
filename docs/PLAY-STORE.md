@@ -128,13 +128,12 @@ Privacy policy URL: `https://ventu.surf/pt/privacidade/`
 |---|---|---|
 | Ícone 512×512 | `public/icon-maskable-512.png` (ou `icon-512.png`) | ✅ |
 | Feature graphic 1024×500 | `docs/assets/play-store/feature-graphic.png` | ✅ |
-| Screenshots telemóvel (1080×2400) | `s01-home.png` `s02-ventu.png` `s03-spot.png` `s04-mapa.png` | ✅ 4 reais |
+| Screenshots telemóvel (1080×2400, PT-PT) | `s01-home.png` (Home «VAI.» 10/10) · `s04-mapa.png` (Mapa c/ Ondulação) · `s03-spot.png` (Spot Guincho 10/10) · `s02-ventu.png` (Porquê fator a fator) | ✅ 4 reais PT-PT limpos (2026-11-29) |
 | Screenshots TWA Revyl (extra, opcionais) | capturas da sessão de teste TWA 2026-11-25 | disponíveis em `E:/ventu-android/` se quisermos juntar |
 
-> ⚠️ Os screenshots `s01`–`s04` foram capturados antes da unificação v6
-> (homepage atual é a superfície `.v6h`). Antes do upload final convém
-> recapturar — ver §5. As capturas TWA da sessão Revyl de 2026-11-25
-> **já mostram** a UI v6 atual (noite, mapa com pills, spot sheet).
+> Ordem recomendada na ficha da Play Console (os 2–3 primeiros aparecem lado a lado):
+> `s01-home.png` → `s04-mapa.png` → `s03-spot.png` → `s02-ventu.png`.
+> Capturados em 2026-11-29 em PT-PT (1080×2400, sem barra do Chrome nem banner PWA, UI v6 atual).
 
 ## 5. Checklist de upload (ordem)
 
