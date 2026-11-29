@@ -51,9 +51,9 @@ interface MapChromeZoneProps {
     'openWindLegend' | 'closeWindLegend' | 'windLegendHintVisible' |
     'mapInstanceRef' | 'zoomIn' | 'zoomOut' | 'legendPref' | 'setLegendPref' |
     'scrubOpen' | 'setScrubOpen' | 'scrubH' | 'setScrubH' |
-    'hoursOn' | 'hoursLive' | 'hoursTimes' | 'hoursFrame' | 'hoursFile' |
+    'hoursOn' | 'hoursLive' | 'hoursTimes' | 'hoursFrame' | 'hoursFile' | 'hoursUnavailable' |
     'hoursHudPaused' | 'hoursUserPaused' | 'hoursScrubbing' |
-    'setHoursScrubbing' | 'hoursSetFrame' | 'hoursSetUserPaused' |
+    'setHoursScrubbing' | 'hoursSetFrame' | 'hoursSetUserPaused' | 'jumpToNextDaylight' |
     'timeTrackChips'
   >;
   windButtonRef: React.RefObject<HTMLButtonElement | null>;
@@ -226,12 +226,17 @@ export default function MapChromeZone({
           hoursTimes={state.hoursTimes}
           hoursFrame={state.hoursFrame}
           hoursFile={state.hoursFile}
+          hoursUnavailable={state.hoursUnavailable}
           hoursHudPaused={state.hoursHudPaused}
           hoursUserPaused={state.hoursUserPaused}
           mapInstanceRef={state.mapInstanceRef}
           onIndexChange={state.hoursSetFrame}
           onUserPausedChange={state.hoursSetUserPaused}
           onScrubbingChange={state.setHoursScrubbing}
+          onJumpNextMorning={(spotIds) => {
+            state.jumpToNextDaylight(sport, spotIds);
+            state.setScrubOpen(true);
+          }}
           scrubOpen={state.scrubOpen}
           onToggleScrub={toggleScrub}
           onSizeChange={state.setScrubH}

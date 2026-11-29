@@ -10,9 +10,13 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import {
   MAP_NIGHT_FILL,
   MAP_NIGHT_INK,
+  isLiveMapNight,
   mapNightAppliesTo,
   mapNightCopy,
 } from '@/lib/mapNight';
+import { findNextDaylightFrame, type MapHoursFile } from '@/lib/mapHours';
+import { allScoresComV6, scoreDeNoite, semNotaV6, type NotaV6Agora } from '@/lib/notaV6Agora';
+import { mapUiChrome } from '@/lib/translations/mapUi/chrome';
 import { V6_BANDAS } from '@/lib/v6Tokens';
 import { buildWindRingMarkerHtml, buildWindRingMarkerSvg } from '@/lib/mapWindArrow';
 import { getTranslation } from '@/lib/i18n';
@@ -410,5 +414,158 @@ describe('pré-visualização (cartão/sheet) — noite', () => {
     const h = renderToStaticMarkup(createElement(SpotCardContent, { ...props, scoreOverride: 40 }));
     expect(h).not.toContain('data-card-night');
     expect(h).toContain('data-card-score="40"');
+  });
+});
+
+describe('isLiveMapNight — noite em modo «Agora» (sem timeline 48 h)', () => {
+  const spot = makeSpot({ compatibleSports: ['surf', 'kitesurf', 'windsurf', 'bodyboard', 'foil', 'sup'] });
+  const wakeOnlySpot = makeSpot({ id: 'cable-park', type: 'wakeboard', compatibleSports: ['wakeboard', 'sup'] });
+  const cond = {
+    waveHeight: 1.2,
+    wavePeriod: 10,
+    waveDirection: 300,
+    windSpeed: 5,
+    windDirection: 0,
+    windGust: 7,
+    waterTemp: 17,
+  };
+  const nvNoite: NotaV6Agora = {
+    t: '2026-10-28T22:00',
+    kite: null,
+    surf: null,
+    windsurf: null,
+    bodyboard: null,
+    foil: null,
+  };
+  const nvDia: NotaV6Agora = {
+    t: '2026-10-28T13:00',
+    kite: 4,
+    surf: 7,
+    windsurf: 3,
+    bodyboard: 6,
+    foil: 5,
+  };
+
+  it('à noite: todas as modalidades v6, big-wave e «all» dão true; SUP e wakeboard dão false', () => {
+    const row = { spot, allScores: allScoresComV6(spot, cond, nvNoite) };
+    for (const s of ['surf', 'kitesurf', 'windsurf', 'bodyboard', 'foil', 'big-wave', 'all'] as const) {
+      expect(isLiveMapNight(row, s), s).toBe(true);
+    }
+    expect(isLiveMapNight(row, 'sup')).toBe(false);
+    expect(isLiveMapNight(row, 'wakeboard')).toBe(false);
+  });
+
+  it('de dia (incluindo score 0 diurno e semDados): nunca dá true', () => {
+    const rowDia = { spot, allScores: allScoresComV6(spot, cond, nvDia) };
+    for (const s of ['surf', 'kitesurf', 'windsurf', 'bodyboard', 'foil', 'big-wave', 'all', 'sup', 'wakeboard'] as const) {
+      expect(isLiveMapNight(rowDia, s), s).toBe(false);
+    }
+    const rowZeroDia = { spot, allScores: makeScores(0) };
+    expect(isLiveMapNight(rowZeroDia, 'surf')).toBe(false);
+    expect(isLiveMapNight(rowZeroDia, 'all')).toBe(false);
+
+    const rowSemDados = {
+      spot,
+      allScores: Object.fromEntries(SPORTS.map((s) => [s, semNotaV6()])) as Record<SportType, SportScore>,
+    };
+    expect(isLiveMapNight(rowSemDados, 'surf')).toBe(false);
+    expect(isLiveMapNight(rowSemDados, 'all')).toBe(false);
+  });
+
+  it('«all» em spot v6: misto (uma v6 com nota) é dia; só SUP com nota continua noite', () => {
+    const misto = {
+      spot,
+      allScores: {
+        ...allScoresComV6(spot, cond, nvNoite),
+        kitesurf: { score: 60, rating: 'Dá', ratingEn: 'Fair', factors: [], factorsEn: [], primaryFactor: '' },
+      },
+    };
+    expect(isLiveMapNight(misto, 'all')).toBe(false);
+
+    const supComNota = {
+      spot,
+      allScores: {
+        ...allScoresComV6(spot, cond, nvNoite),
+        sup: { score: 50, rating: 'Dá', ratingEn: 'Fair', factors: [], factorsEn: [], primaryFactor: '' },
+      },
+    };
+    expect(isLiveMapNight(supComNota, 'all')).toBe(true);
+  });
+
+  it('«all» em spot só SUP/wakeboard: noite com corte de noite, dia com score numérico', () => {
+    const wakeNoite = { spot: wakeOnlySpot, allScores: allScoresComV6(wakeOnlySpot, cond, nvNoite) };
+    expect(isLiveMapNight(wakeNoite, 'all')).toBe(true);
+    expect(isLiveMapNight(wakeNoite, 'wakeboard')).toBe(false);
+    expect(isLiveMapNight(wakeNoite, 'sup')).toBe(false);
+
+    const wakeDia = {
+      spot: wakeOnlySpot,
+      allScores: {
+        ...makeScores(0),
+        wakeboard: { score: 55, rating: 'Dá', ratingEn: 'Fair', factors: [], factorsEn: [], primaryFactor: '' },
+        sup: scoreDeNoite(),
+      },
+    };
+    expect(isLiveMapNight(wakeDia, 'all')).toBe(false);
+  });
+});
+
+describe('findNextDaylightFrame — atalho próxima manhã', () => {
+  const makeHoursFile = (spots: MapHoursFile['spots'], times = [
+    '2026-10-28T23:00',
+    '2026-10-29T02:00',
+    '2026-10-29T05:00',
+    '2026-10-29T08:00',
+    '2026-10-29T11:00',
+  ]): MapHoursFile => ({
+    generatedAt: '2026-10-28T23:00:00Z',
+    stepHours: 3,
+    times,
+    sports: ['surf', 'kitesurf'],
+    spots,
+  });
+
+  it('frame 0 noite → salta para a primeira frame diurna real', () => {
+    const file = makeHoursFile({
+      nazare: { surf: [null, null, null, 75, 80], best: [null, null, null, 75, 80] },
+    });
+    expect(findNextDaylightFrame(file, 'surf', 0)).toBe(3);
+    expect(findNextDaylightFrame(file, 'big-wave', 0)).toBe(3);
+    expect(findNextDaylightFrame(file, 'all', 0)).toBe(3);
+  });
+
+  it('já de dia → devolve a próxima frame diurna após fromFrame', () => {
+    const file = makeHoursFile({
+      nazare: { surf: [60, 70, null, null, 85] },
+    });
+    expect(findNextDaylightFrame(file, 'surf', 0)).toBe(1);
+    expect(findNextDaylightFrame(file, 'surf', 1)).toBe(4);
+    expect(findNextDaylightFrame(file, 'surf', 4)).toBeNull();
+  });
+
+  it('tudo null ou sem ficheiro → null', () => {
+    const file = makeHoursFile({
+      nazare: { surf: [null, null, null, null, null] },
+    });
+    expect(findNextDaylightFrame(file, 'surf', 0)).toBeNull();
+    expect(findNextDaylightFrame(null, 'surf', 0)).toBeNull();
+    expect(findNextDaylightFrame(undefined, 'surf', 0)).toBeNull();
+  });
+
+  it('respeita spotIds da vista (ex.: continente nasce antes dos Açores)', () => {
+    const file = makeHoursFile({
+      nazare: { surf: [null, null, 70, 75, 80] },
+      'santa-barbara': { surf: [null, null, null, 65, 75] },
+    });
+    expect(findNextDaylightFrame(file, 'surf', 0, ['nazare'])).toBe(2);
+    expect(findNextDaylightFrame(file, 'surf', 0, ['santa-barbara'])).toBe(3);
+  });
+
+  it('cópia «Próxima manhã» existe nas 5 línguas em mapUiChrome', () => {
+    expect(mapUiChrome.pt.nextMorning).toBe('Próxima manhã');
+    expect(mapUiChrome.en.nextMorning).toBe('Next morning');
+    for (const [loc, d] of Object.entries(mapUiChrome)) {
+      expect(d.nextMorning, loc).toBeTruthy();
+    }
   });
 });

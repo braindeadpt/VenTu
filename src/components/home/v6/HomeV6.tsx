@@ -15,7 +15,7 @@
  * O HTML estático leva a palavra, a frase e o nº 1 do momento do build; depois
  * de montar passa ao relógio real, a `?d=` / `ventu.modalidade` e a `?b=`.
  */
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import '@/styles/v6-fontes.css';
 import '@/styles/v6-home.css';
 import '@/styles/v6-nivel.css';
@@ -27,6 +27,7 @@ import { isModalidade, MODALIDADE_OMISSAO, type Modalidade } from '@/lib/modalid
 import { compactarCosta, montarCosta, type CostaCompacta, type MetaCosta } from '@/lib/home/dadosHome';
 import { criarModelo, type SpotHome } from '@/lib/home/homeV6';
 import { estadoHome } from '@/lib/home/estadoHome';
+import { escolherModalidadeInicial, outraModalidadeDisponivel } from '@/lib/home/smartDefault';
 import { gravarPrefModalidade, modalidadeInicial, MODALIDADE_EVENT } from '@/lib/modalidadePref';
 import { SPORT_CHANGE_EVENT } from '@/lib/homepageSport';
 import { homeV6Copy } from '@/lib/translations/homeV6';
@@ -36,6 +37,7 @@ import type { FotoSpot } from '@/lib/spotFotos';
 import type { LinhaForecast } from '@/lib/horaSpot';
 import { loadForecastForSpot } from '@/lib/spotDataCache';
 import { VISIBILITY_REFRESH_MIN_MS } from '@/lib/refreshCadence';
+import { lerNivelEscolhido } from '@/lib/mapDifficulty';
 import { useNivel } from '@/lib/nivelPref';
 import { nivelCopyV6 } from '@/lib/translations/nivel';
 import { emPoucos, fraseNivel, nivelDoSpotHome, rkDe } from './nivelHome';
@@ -75,23 +77,50 @@ export default function HomeV6({ locale, costa: costaSSG, meta, fotos, agoraMs, 
   const cn = nivelCopyV6(locale);
   // #nivel-ui: o nível do /mapa (`ventu:map:difficulty`), lido só depois de montar (null no SSG)
   const [nivel, escolheNivel] = useNivel();
-  const [d, setD] = useState<Modalidade>(MODALIDADE_OMISSAO);
   const [b, setB] = useState<string | null>(null);
+  const bRef = useRef<string | null>(null);
   const [agora, setAgora] = useState(agoraMs);
   const [compacta, setCompacta] = useState(costaSSG);
   const [flags, setFlags] = useState({ plano: false, vivo: false });
   // largura do desktop (câmara z=7 e vento sempre ligado no link do /mapa); o HTML estático leva o desktop
   const [desk, setDesk] = useState(true);
 
+  const costa = useMemo(() => montarCosta(compacta, agora, meta), [compacta, agora, meta]);
+  const M = useMemo(() => criarModelo(costa.spots, c), [costa.spots, c]);
+
+  // Smart Default (Opção B): no SSG e 1.º render do cliente usa `costaSSG` + `agoraMs`
+  // (idêntico → zero React #418). Só grava em localStorage quando o utilizador escolhe explicitamente.
+  const escolhaExplicitaRef = useRef(false);
+  const [escolhaExplicita, setEscolhaExplicita] = useState(false);
+  const [d, setD] = useState<Modalidade>(() =>
+    costa.spots.length ? escolherModalidadeInicial(M, costa.agoraI < 0 ? 0 : costa.agoraI, null, null) : MODALIDADE_OMISSAO,
+  );
+
   // depois de montar: relógio real, ?d= / ventu.modalidade, ?b=, ?webgl=0
   useEffect(() => {
     const qs = window.location.search;
     const p = new URLSearchParams(qs);
-    setAgora(Date.now());
+    const now = Date.now();
+    setAgora(now);
     const m = modalidadeInicial(qs);
-    if (m) setD(m);
     const bq = p.get('b');
-    if (bq) setB(bq);
+    if (bq) {
+      bRef.current = bq;
+      setB(bq);
+    }
+    if (m) {
+      escolhaExplicitaRef.current = true;
+      setEscolhaExplicita(true);
+      setD(m);
+    } else {
+      // 1.ª visita sem preferência nem ?d=: reavalia o smart default com o relógio real
+      // sem gravar em localStorage.
+      const costaAgora = montarCosta(costaSSG, now, meta);
+      if (costaAgora.spots.length) {
+        const mAgora = criarModelo(costaAgora.spots, c);
+        setD(escolherModalidadeInicial(mAgora, costaAgora.agoraI < 0 ? 0 : costaAgora.agoraI, bq, lerNivelEscolhido()));
+      }
+    }
     setFlags({ plano: p.get('webgl') === '0', vivo: true });
     const mq = window.matchMedia('(min-width: 1024px)');
     setDesk(mq.matches);
@@ -99,7 +128,11 @@ export default function HomeV6({ locale, costa: costaSSG, meta, fotos, agoraMs, 
     mq.addEventListener('change', largura);
     const ouve = (e: Event) => {
       const v = (e as CustomEvent).detail;
-      if (isModalidade(v)) setD(v);
+      if (isModalidade(v)) {
+        escolhaExplicitaRef.current = true;
+        setEscolhaExplicita(true);
+        setD(v);
+      }
     };
     window.addEventListener(MODALIDADE_EVENT, ouve);
     // costura dos e2e herméticos (a mesma da página de spot): com `ventu_live=1` a home
@@ -127,9 +160,17 @@ export default function HomeV6({ locale, costa: costaSSG, meta, fotos, agoraMs, 
       const merged = { ...(ultimasLinhas ?? {}) };
       for (const [id, a] of es) if (a.length) merged[id] = a;
       const t = Date.now();
-      setCompacta(compactarCosta(merged, t, meta));
+      const novaCompacta = compactarCosta(merged, t, meta);
+      setCompacta(novaCompacta);
       ultimasLinhas = merged;
       setAgora(t);
+      if (!escolhaExplicitaRef.current) {
+        const novaCosta = montarCosta(novaCompacta, t, meta);
+        if (novaCosta.spots.length) {
+          const novoM = criarModelo(novaCosta.spots, c);
+          setD(escolherModalidadeInicial(novoM, novaCosta.agoraI < 0 ? 0 : novaCosta.agoraI, bRef.current, lerNivelEscolhido()));
+        }
+      }
     };
     if (document.cookie.split(';').some((x) => x.trim() === 'ventu_live=1')) {
       void recarrega(async (serie) => {
@@ -167,12 +208,11 @@ export default function HomeV6({ locale, costa: costaSSG, meta, fotos, agoraMs, 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const costa = useMemo(() => montarCosta(compacta, agora, meta), [compacta, agora, meta]);
-  const M = useMemo(() => criarModelo(costa.spots, c), [costa.spots, c]);
   const E = useMemo(
     () => (costa.spots.length ? estadoHome(M, d, costa.agoraI < 0 ? 0 : costa.agoraI, b, nivel) : null),
     [M, d, costa, b, nivel],
   );
+  const outra = useMemo(() => (E ? outraModalidadeDisponivel(M, E, nivel) : null), [M, E, nivel]);
   const fraseNv = useMemo(() => (E ? fraseNivel(E, nivel, c, cn) : null), [E, nivel, c, cn]);
 
   const hrefSpot = useCallback(
@@ -191,6 +231,8 @@ export default function HomeV6({ locale, costa: costaSSG, meta, fotos, agoraMs, 
     [locale, d, M, E, desk],
   );
   const muda = useCallback((m: Modalidade) => {
+    escolhaExplicitaRef.current = true;
+    setEscolhaExplicita(true);
     setD(m);
     gravarPrefModalidade(m);
     window.dispatchEvent(new Event(SPORT_CHANGE_EVENT));
@@ -202,7 +244,10 @@ export default function HomeV6({ locale, costa: costaSSG, meta, fotos, agoraMs, 
       /* noop */
     }
   }, []);
-  const escolhe = useCallback((id: string) => setB(id), []);
+  const escolhe = useCallback((id: string) => {
+    bRef.current = id;
+    setB(id);
+  }, []);
 
   useEffect(() => {
     if (!E || !flags.vivo) return;
@@ -241,6 +286,8 @@ export default function HomeV6({ locale, costa: costaSSG, meta, fotos, agoraMs, 
               onNivel={escolheNivel}
               cn={cn}
               frase={fraseNv}
+              outra={outra}
+              aceitarModalidadeAtual={!escolhaExplicita}
             />
             <section className="outros" aria-label={c.outrosAria} data-testid="home-outros">
               {E.top.slice(1).map((r, k) => (

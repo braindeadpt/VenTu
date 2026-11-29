@@ -1824,6 +1824,7 @@ body:has(header[data-header-compact='true']) [data-map-fullscreen='true'].top-16
   }
   /* Idem para a pill: centro da faixa livre = offset + (vw − offset − 12)/2. */
   [data-map-fullscreen='true']:has([data-map-panel='open']) [data-map-time-pill],
+  [data-map-fullscreen='true']:has([data-map-panel='open']) [data-map-next-morning],
   [data-map-fullscreen='true']:has([data-map-panel='open']) [data-map-sea-mode-switch] {
     left: calc(50% + (var(--map-panel-offset, 380px) - 12px) / 2);
   }
@@ -1844,6 +1845,7 @@ body:has(header[data-header-compact='true']) [data-map-fullscreen='true'].top-16
      open→peek ficava preso. Com a lista aberta o mapa está tapado: o cromo
      do topo sai (sem foco nem toque) e volta no half/peek. */
   [data-map-fullscreen='true']:has([data-explore-sheet='open']) [data-map-time-pill],
+  [data-map-fullscreen='true']:has([data-explore-sheet='open']) [data-map-next-morning],
   [data-map-fullscreen='true']:has([data-explore-sheet='open']) [data-map-sea-mode-switch],
   [data-map-fullscreen='true']:has([data-explore-sheet='open']) .map-scrub-wrap {
     visibility: hidden;

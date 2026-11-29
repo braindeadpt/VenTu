@@ -14,14 +14,14 @@ import Ondas, { ondasDe } from '@/components/v6/Ondas';
 import type { MapDifficultyFilter, NivelUtilizador } from '@/lib/mapDifficulty';
 import type { NivelCopy } from '@/lib/translations/nivel';
 import { emPoucos, nivelDoSpotHome, quandoDe, rkDe } from './nivelHome';
-import type { Modalidade } from '@/lib/modalidades';
+import { bandaRank, type BandaK, type Modalidade } from '@/lib/modalidades';
 import Frase from './Frase';
 import LinhaSpot from './LinhaSpot';
 import { bandaVars } from '@/lib/v6Tokens';
 import type { EstadoHome } from '@/lib/home/estadoHome';
+import type { OutraModalidadeInfo } from '@/lib/home/smartDefault';
 import type { SpotHome } from '@/lib/home/homeV6';
 import type { FotoSpot } from '@/lib/spotFotos';
-import type { BandaK } from '@/lib/modalidades';
 import type { HomeV6Copy } from '@/lib/translations/homeV6';
 
 export function fotoVars(f: FotoSpot | null): CSSProperties {
@@ -45,6 +45,8 @@ export default function HomeHero({
   onNivel,
   cn,
   frase,
+  outra,
+  aceitarModalidadeAtual = false,
 }: {
   E: EstadoHome;
   copy: HomeV6Copy;
@@ -59,6 +61,10 @@ export default function HomeHero({
   cn: NivelCopy;
   /** A frase do nível nos casos «poucos» e «zero» (no lugar da nacional). */
   frase: { txt: string; b: BandaK } | null;
+  /** Sinal discreto quando a modalidade activa está fraca (< 5) e a outra está a dar (>= 5). */
+  outra?: OutraModalidadeInfo | null;
+  /** Permite confirmar a modalidade já activa no toggle quando veio do smart default. */
+  aceitarModalidadeAtual?: boolean;
 }) {
   const top = E.top[0];
   const fr = frase ?? E.frase;
@@ -138,7 +144,13 @@ export default function HomeHero({
       <div className="veu" aria-hidden="true" />
       <div className="hero-modo" data-testid="home-modo" ref={modoRef}>
         <NivelControl nivel={nivel} onEscolhe={onNivel} copy={cn} />
-        <ModalidadeToggle valor={d} onChange={onModalidade} rotulos={c.modalidades} ariaLabel={c.modalidadeAria} />
+        <ModalidadeToggle
+          valor={d}
+          onChange={onModalidade}
+          rotulos={c.modalidades}
+          ariaLabel={c.modalidadeAria}
+          aceitarAtual={aceitarModalidadeAtual}
+        />
       </div>
       <div className="hero-in">
         <p className="quando" data-testid="home-quando" ref={quandoRef}>
@@ -163,6 +175,20 @@ export default function HomeHero({
           >
             <LinhaSpot r={top} l={l} copy={c} seta rk={rkDe(E, top, l.rk, c, cn)} nivelRk={nivel ? cn.rkNivel(nivel) : null} />
           </a>
+        ) : null}
+        {outra && !poucos && !fora ? (
+          <button
+            type="button"
+            className="outra-mod"
+            style={bandaVars(outra.b) as CSSProperties}
+            data-testid="home-outra-modalidade"
+            data-modalidade={outra.d}
+            data-nota={outra.n}
+            onClick={() => onModalidade(outra.d)}
+          >
+            <span className="outra-dot" aria-hidden="true" />
+            <span className="outra-tx">{c.outraMod(outra.d, outra.n, bandaRank(outra.b) >= 3)}</span>
+          </button>
         ) : null}
         {fora && foraLv ? (
           <div className="nv-nota" data-testid="nivel-nota" data-estado="fora">

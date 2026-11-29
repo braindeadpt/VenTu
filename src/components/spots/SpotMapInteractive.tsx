@@ -57,7 +57,7 @@ const MapMarkersZone = dynamic(() => import('./map/zones/MapMarkersZoneView'));
 import {
   scoreAtHour,
 } from '@/lib/mapHours';
-import { mapNightAppliesTo } from '@/lib/mapNight';
+import { isLiveMapNight, mapNightAppliesTo } from '@/lib/mapNight';
 import { MAP_ON_THRESHOLD, spotMatchesSportFilter, spotMeetsOnFilter } from '@/lib/gridSpotFilters';
 import MapControls from './map/components/MapControls';
 
@@ -283,7 +283,7 @@ export default function SpotMapInteractive({
     coastalWarningsEnabled, toggleCoastalWarnings, coastalWarningsLabel,
     hoursFile, hoursOn, hoursLive, hoursFrame, hoursUserPaused, hoursPrefSet,
     hoursUnavailable, hoursTimes, toggleHours, handleHoursFrameChange,
-    handleHoursUserPausedChange, handleResetHours,
+    handleHoursUserPausedChange, jumpToNextDaylight, handleResetHours,
     buoysEnabled, toggleBuoys,
     attributionHtml,
   } = layersBase;
@@ -416,7 +416,19 @@ export default function SpotMapInteractive({
      PR 6). SUP e wakeboard (motor antigo) nunca mostram noite. Os spots de
      noite ficam também num conjunto à parte para o «Só ON». */
   const { hourScores, hourNight } = useMemo(() => {
-    if (!hoursLive || !hoursFile) return { hourScores: null, hourNight: null };
+    if (!hoursLive || !hoursFile) {
+      if (!mapNightAppliesTo(selectedSport)) return { hourScores: null, hourNight: null };
+      const map = new Map<string, number | null>();
+      const night = new Set<string>();
+      for (const d of spotsData) {
+        if (isLiveMapNight(d, selectedSport)) {
+          night.add(d.spot.id);
+          map.set(d.spot.id, null);
+        }
+      }
+      if (night.size === 0) return { hourScores: null, hourNight: null };
+      return { hourScores: map, hourNight: night };
+    }
     const map = new Map<string, number | null>();
     const night = new Set<string>();
     const nightShown = mapNightAppliesTo(selectedSport);
@@ -526,6 +538,7 @@ export default function SpotMapInteractive({
     hoursFrame,
     hoursUserPaused,
     hoursFile,
+    hoursUnavailable,
     nauticalChartEnabled,
     buoysEnabled,
     hsEnabled,
@@ -539,6 +552,7 @@ export default function SpotMapInteractive({
     coastalWarningsEnabled,
     handleHoursFrameChange,
     handleHoursUserPausedChange,
+    jumpToNextDaylight,
     handleRadarFrameChange,
     handleRadarUserPausedChange,
     t,

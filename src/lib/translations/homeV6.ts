@@ -201,6 +201,8 @@ const pt = {
   semDados: 'Sem previsão para hoje e amanhã nesta costa.',
   /** Hora sem vento/onda na fonte (null): sem nota, mas não é noite. */
   semDadosHora: 'Sem dados',
+  outraMod: (d: Modalidade, n: number, bom: boolean) =>
+    `${d === 'surf' ? 'Surf' : 'Kite'} ${bom ? 'a bombar' : 'dá'}: ${n}/10 →`,
   titulo: (p: string, frase: string) => `VenTu · ${p} ${frase}`,
 };
 
@@ -316,6 +318,8 @@ const en: HomeV6Copy = {
   fonte: 'Open-Meteo forecast, read from a single object per spot and hour; the scores are the same as on each spot page.',
   semDados: 'No forecast for today and tomorrow on this coast.',
   semDadosHora: 'No data',
+  outraMod: (d: Modalidade, n: number, bom: boolean) =>
+    `${d === 'surf' ? 'Surf' : 'Kite'} ${bom ? 'is firing' : 'works'}: ${n}/10 →`,
   titulo: (p: string, frase: string) => `VenTu · ${p} ${frase}`,
 };
 
@@ -429,6 +433,8 @@ const es: HomeV6Copy = {
   fonte: 'Previsión Open-Meteo, leída de un solo objeto por spot y hora; las notas son las mismas que en la página de cada spot.',
   semDados: 'Sin previsión para hoy y mañana en esta costa.',
   semDadosHora: 'Sin datos',
+  outraMod: (d: Modalidade, n: number, bom: boolean) =>
+    `${d === 'surf' ? 'Surf' : 'Kite'} ${bom ? 'a tope' : 'va'}: ${n}/10 →`,
   titulo: (p: string, frase: string) => `VenTu · ${p} ${frase}`,
 };
 
@@ -542,6 +548,8 @@ const de: HomeV6Copy = {
   fonte: 'Open-Meteo-Vorhersage, aus einem einzigen Objekt pro Spot und Stunde gelesen; die Noten sind dieselben wie auf der Seite jedes Spots.',
   semDados: 'Keine Vorhersage für heute und morgen an dieser Küste.',
   semDadosHora: 'Keine Daten',
+  outraMod: (d: Modalidade, n: number, bom: boolean) =>
+    `${d === 'surf' ? 'Surf' : 'Kite'} ${bom ? 'läuft stark' : 'geht'}: ${n}/10 →`,
   titulo: (p: string, frase: string) => `VenTu · ${p} ${frase}`,
 };
 
@@ -656,6 +664,8 @@ const fr: HomeV6Copy = {
   fonte: 'Prévision Open-Meteo, lue d’un seul objet par spot et heure ; les notes sont les mêmes que sur la page de chaque spot.',
   semDados: 'Pas de prévision pour aujourd’hui et demain sur cette côte.',
   semDadosHora: 'Sans données',
+  outraMod: (d: Modalidade, n: number, bom: boolean) =>
+    `${d === 'surf' ? 'Surf' : 'Kite'} ${bom ? 'au top' : 'ça marche'} : ${n}/10 →`,
   titulo: (p: string, frase: string) => `VenTu · ${p} ${frase}`,
 };
 

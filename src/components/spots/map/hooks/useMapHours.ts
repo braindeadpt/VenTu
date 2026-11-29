@@ -1,8 +1,10 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import type { GridSportFilter } from '@/lib/sportRatings';
 import {
   fetchMapHours,
+  findNextDaylightFrame,
   indexForDayHour,
   indexForHourOfDay,
   type MapHoursFile,
@@ -56,6 +58,11 @@ export function useMapHours({
   const frameRef = useRef(0);
   const userPausedRef = useRef(userPaused);
   const restoredRef = useRef(false);
+  const pendingDaylightRef = useRef<{
+    sport: GridSportFilter;
+    fromFrame: number;
+    spotIds?: readonly string[];
+  } | null>(null);
 
   useEffect(() => {
     userPausedRef.current = userPaused;
@@ -69,7 +76,21 @@ export function useMapHours({
     if (!isFullscreen || file !== undefined || !enabled) return;
     let cancelled = false;
     fetchMapHours().then((data) => {
-      if (!cancelled) setFile(data);
+      if (cancelled) return;
+      const pending = pendingDaylightRef.current;
+      pendingDaylightRef.current = null;
+      if (data && pending) {
+        restoredRef.current = true;
+        const idx = findNextDaylightFrame(data, pending.sport, pending.fromFrame, pending.spotIds);
+        if (idx != null) {
+          frameRef.current = idx;
+          userPausedRef.current = true;
+          setFrame(idx);
+          setUserPaused(true);
+          writeMapHoursPref(true, idx);
+        }
+      }
+      setFile(data);
     });
     return () => {
       cancelled = true;
@@ -120,8 +141,42 @@ export function useMapHours({
     writeMapHoursPref(paused, frameRef.current);
   }, []);
 
+  const jumpToNextDaylight = useCallback(
+    (sport: GridSportFilter, spotIds?: readonly string[]) => {
+      if (file) {
+        const from = enabled ? frameRef.current : 0;
+        const idx = findNextDaylightFrame(file, sport, from, spotIds);
+        restoredRef.current = true;
+        if (!enabled) {
+          setEnabled(true);
+          writeMapHoursEnabledPref(true);
+          setPrefSet(true);
+        }
+        if (idx != null) {
+          frameRef.current = idx;
+          userPausedRef.current = true;
+          setFrame(idx);
+          setUserPaused(true);
+          writeMapHoursPref(true, idx);
+        }
+        return;
+      }
+      if (file === null) return;
+      pendingDaylightRef.current = { sport, fromFrame: 0, spotIds };
+      userPausedRef.current = true;
+      setUserPaused(true);
+      if (!enabled) {
+        setEnabled(true);
+        writeMapHoursEnabledPref(true);
+        setPrefSet(true);
+      }
+    },
+    [file, enabled],
+  );
+
   const handleResetHours = useCallback(() => {
     resetMapHoursPref();
+    pendingDaylightRef.current = null;
     userPausedRef.current = false;
     frameRef.current = 0;
     restoredRef.current = false;
@@ -146,6 +201,7 @@ export function useMapHours({
     toggleHours,
     handleHoursFrameChange,
     handleHoursUserPausedChange,
+    jumpToNextDaylight,
     handleResetHours,
   };
 }

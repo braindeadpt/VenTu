@@ -173,6 +173,32 @@ export function scoreAtHour(
   return typeof n === 'number' && Number.isFinite(n) ? n : undefined;
 }
 
+/**
+ * Primeira frame futura (`> fromFrame`) em `map-hours.json` com luz real
+ * (pelo menos um spot com nota numérica não-`null` para `sport`).
+ * Se `spotIds` for passado (ex. spots na vista), restringe a procura a esses
+ * spots; caso contrário varre todos os spots do ficheiro. Devolve `null` se
+ * não houver ficheiro ou nenhuma frame diurna depois de `fromFrame`.
+ */
+export function findNextDaylightFrame(
+  file: MapHoursFile | null | undefined,
+  sport: GridSportFilter,
+  fromFrame = 0,
+  spotIds?: readonly string[],
+): number | null {
+  if (!file || !Array.isArray(file.times) || file.times.length === 0) return null;
+  const ids = spotIds && spotIds.length > 0 ? spotIds : Object.keys(file.spots);
+  if (ids.length === 0) return null;
+  const start = Math.max(0, Math.trunc(fromFrame) + 1);
+  for (let i = start; i < file.times.length; i++) {
+    for (const id of ids) {
+      const n = scoreAtHour(file, id, sport, i);
+      if (typeof n === 'number') return i;
+    }
+  }
+  return null;
+}
+
 export function hsAtHour(
   file: MapHoursFile | null | undefined,
   spotId: string,

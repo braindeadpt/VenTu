@@ -140,6 +140,15 @@ body:has(.v6h) [data-site-footer]{background:#030E18;color:#F3F8FB;border-top:1p
 .v6h .l2{display:block;font:500 15px/1.35 var(--txt);font-variant-numeric:tabular-nums lining-nums;color:var(--nevoa);margin-top:2px}
 .v6h .l2 b{color:var(--espuma);font-weight:700}
 .v6h .seta{width:26px;height:26px;color:var(--sol)}
+/* sinal discreto quando a modalidade activa está fraca (< 5) e a outra está a dar (>= 5) */
+.v6h .outra-mod{display:inline-flex;align-items:center;gap:9px;margin-top:10px;padding:8px 16px 8px 13px;min-height:44px;max-width:100%;border:0;border-radius:999px;cursor:pointer;
+  background:rgba(7,27,44,.88);color:var(--espuma);box-shadow:inset 0 0 0 1.5px var(--c),var(--sombra);
+  font:800 15px/1.2 var(--txt);font-variant-numeric:tabular-nums lining-nums;text-align:left;transition:background .15s,color .15s,transform .15s}
+.v6h .outra-mod .outra-dot{width:10px;height:10px;border-radius:50%;flex:none;background:var(--c)}
+.v6h .outra-mod .outra-tx{min-width:0}
+.v6h .outra-mod:hover{background:var(--c);color:var(--t);transform:translateY(-1px)}
+.v6h .outra-mod:hover .outra-dot{background:var(--t)}
+.v6h .outra-mod:active{transform:translateY(0)}
 
 /* ---------- nº 2 e nº 3 ---------- */
 .v6h .outros{padding:8px 16px 8px;display:grid;gap:12px}
@@ -302,12 +311,13 @@ body:has(.v6h) [data-site-footer]{background:#030E18;color:#F3F8FB;border-top:1p
   .v6h .gng{font-size:clamp(76px,10.5vh,112px)}
   .v6h .nac{font-size:19px;margin:6px 0 12px}
   .v6h .card{min-height:164px}
+  .v6h .outra-mod{margin-top:8px}
 }
 
 /* ---------- prefers-reduced-motion: sem Ken Burns, sem ondulação, sem transições ---------- */
 @media (prefers-reduced-motion:reduce){
   .v6h.vivo .foto.kb img,.v6h.vivo .swell svg,.v6h .entra{animation:none}
-  .v6h .modo .pista,.v6h .card .foto img,.v6h .bloco .bar{transition:none}
+  .v6h .modo .pista,.v6h .card .foto img,.v6h .bloco .bar,.v6h .outra-mod{transition:none}
 }
 
 /* ---------- crédito da foto no telemóvel (< 640 px): pílula «©» que abre o crédito ----------

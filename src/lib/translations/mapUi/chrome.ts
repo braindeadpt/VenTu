@@ -12,6 +12,8 @@ export const mapUiChrome = {
     zoomOut: 'Afastar',
     /** «Agora» — pill de tempo e botão que volta ao frame 0. */
     timeNow: 'Agora',
+    /** Atalho à noite para saltar para a primeira frame futura com luz. */
+    nextMorning: 'Próxima manhã',
     /** Legenda textual do scrubber (junto à hora seleccionada). */
     scrubBestHint: 'melhor score na vista, de 3 em 3 h',
     /** Versão curta para o cabeçalho móvel (M7 — sem reticências). */
@@ -30,6 +32,7 @@ export const mapUiChrome = {
     zoomIn: 'Zoom in',
     zoomOut: 'Zoom out',
     timeNow: 'Now',
+    nextMorning: 'Next morning',
     scrubBestHint: 'best score in view, every 3 h',
     scrubBestHintShort: 'best in view, 3-hourly',
     scrubValueText: '{time} — best score in view {score}',
@@ -43,6 +46,7 @@ export const mapUiChrome = {
     zoomIn: 'Acercar',
     zoomOut: 'Alejar',
     timeNow: 'Ahora',
+    nextMorning: 'Próxima mañana',
     scrubBestHint: 'mejor puntuación en vista, cada 3 h',
     scrubBestHintShort: 'mejor en vista, cada 3 h',
     scrubValueText: '{time} — mejor puntuación en vista {score}',
@@ -56,6 +60,7 @@ export const mapUiChrome = {
     zoomIn: 'Vergrößern',
     zoomOut: 'Verkleinern',
     timeNow: 'Jetzt',
+    nextMorning: 'Nächster Morgen',
     scrubBestHint: 'bester Score in der Ansicht, alle 3 h',
     scrubBestHintShort: 'bester im Blick, alle 3 h',
     scrubValueText: '{time} — bester Score in der Ansicht {score}',
@@ -69,6 +74,7 @@ export const mapUiChrome = {
     zoomIn: 'Zoom avant',
     zoomOut: 'Zoom arrière',
     timeNow: 'Maintenant',
+    nextMorning: 'Demain matin',
     scrubBestHint: 'meilleur score en vue, toutes les 3 h',
     scrubBestHintShort: 'meilleur en vue, toutes les 3 h',
     scrubValueText: '{time} — meilleur score en vue {score}',
