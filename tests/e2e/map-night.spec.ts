@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { preseedWindRingLegend } from './helpers/map-setup';
 import { waitHydrated } from './helpers/hydration';
+import { interceptConditions, notaV6DeNoite } from './helpers/conditions';
 
 /**
  * Estado «noite» do /mapa (#218 D3, opção 1 aprovada): numa frame das 48 h em
@@ -140,6 +141,90 @@ test.describe('/mapa — estado «noite» (#218 D3)', () => {
     const row = page.locator('[data-map-panel="open"] [role="option"][data-spot-id="nazare"]');
     await row.scrollIntoViewIfNeeded();
     await expect(row.locator('[data-row-night="true"]')).toBeAttached({ timeout: 15_000 });
+  });
+
+  test('modo «Agora» (sem ?hours=1) à noite: marcadores lua sem zeros, lista «noite», pill noite e botão «Próxima manhã»', async ({ page }) => {
+    await interceptConditions(page, { base: 'fixture', all: notaV6DeNoite });
+    await preseedWindRingLegend(page);
+    await page.addInitScript(() => {
+      localStorage.setItem('ventu.map.cluster', '0');
+      localStorage.removeItem('ventu.map.hours.enabled');
+      localStorage.removeItem('ventu.map.hours');
+    });
+    await page.goto('/pt/mapa/?sport=surf', { waitUntil: 'domcontentloaded', timeout: 60_000 });
+    await page.waitForSelector('.leaflet-container', { timeout: 30_000 });
+    await waitHydrated(page);
+    await expect(page.locator('html[data-grid-live-deferred="done"]')).toBeAttached({ timeout: 20_000 });
+
+    // Continua em modo «Agora» (timeline 48 h desligada).
+    await expect(page.locator('[data-map-hours="false"]').first()).toBeAttached({ timeout: 10_000 });
+
+    // Marcador da Nazaré: lua sem número no fill #56677B e zero marcadores com nota numérica.
+    const marker = nazareMarker(page);
+    await expect(marker.locator('[data-spot-night="true"]')).toBeAttached({ timeout: 20_000 });
+    await expect(marker.locator('[data-spot-score]')).toHaveCount(0);
+    await expect(marker).toHaveAttribute('aria-label', 'Nazaré · noite, sem nota');
+    const disc = marker.locator('.v3in, [data-v3kind="dot"] i').first();
+    expect(await disc.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(NIGHT_FILL_RGB);
+    expect(((await marker.textContent()) ?? '').trim()).not.toMatch(/\d/);
+    await expect(page.locator('.leaflet-marker-icon.spot-marker [data-spot-score]')).toHaveCount(0);
+
+    // Lista do painel: linha da Nazaré mostra chip «noite».
+    const panel = page.locator('[data-map-panel="open"]');
+    await expect(panel).toBeVisible({ timeout: 20_000 });
+    const row = panel.locator('[role="option"][data-spot-id="nazare"]');
+    await row.scrollIntoViewIfNeeded();
+    await expect(row.locator('[data-row-night="true"]')).toHaveText('noite', { timeout: 15_000 });
+
+    // Pill temporal mostra estado «Noite» + «Agora» e o atalho «Próxima manhã» está visível.
+    const pill = page.locator('[data-map-time-pill]');
+    await expect(pill.locator('[data-map-pill-night="true"]')).toContainText('Noite');
+    await expect(pill).toContainText('Agora');
+    const nextBtn = page.locator('[data-map-next-morning]');
+    await expect(nextBtn).toBeVisible({ timeout: 10_000 });
+    await expect(nextBtn).toHaveText('Próxima manhã');
+  });
+
+  test('clicar em «Próxima manhã» liga 48 h, salta para a frame diurna e mostra nota numérica', async ({ page }) => {
+    await interceptConditions(page, { base: 'fixture', all: notaV6DeNoite });
+    await page.route('**/data/map-hours.json', async (route) => {
+      const res = await route.fetch();
+      const j = (await res.json()) as { spots?: Record<string, Record<string, Array<number | null>>> };
+      for (const row of Object.values(j.spots ?? {})) {
+        for (const k of ['surf', 'kitesurf', 'best']) {
+          if (Array.isArray(row[k])) {
+            row[k] = row[k].map((_, i) => (i < 2 ? null : 75));
+          }
+        }
+      }
+      await route.fulfill({ response: res, json: j });
+    });
+    await preseedWindRingLegend(page);
+    await page.addInitScript(() => {
+      localStorage.setItem('ventu.map.cluster', '0');
+      localStorage.removeItem('ventu.map.hours.enabled');
+      localStorage.removeItem('ventu.map.hours');
+    });
+    await page.goto('/pt/mapa/?sport=surf', { waitUntil: 'domcontentloaded', timeout: 60_000 });
+    await page.waitForSelector('.leaflet-container', { timeout: 30_000 });
+    await waitHydrated(page);
+    await expect(page.locator('html[data-grid-live-deferred="done"]')).toBeAttached({ timeout: 20_000 });
+
+    const marker = nazareMarker(page);
+    await expect(marker.locator('[data-spot-night="true"]')).toBeAttached({ timeout: 20_000 });
+
+    const nextBtn = page.locator('[data-map-next-morning]');
+    await expect(nextBtn).toBeVisible({ timeout: 10_000 });
+    await nextBtn.click();
+
+    // Liga a timeline 48 h e salta directamente para a frame 2 (primeira diurna, score 75 → nota 8).
+    await expect(page.locator('[data-map-hours="true"]').first()).toBeAttached({ timeout: 20_000 });
+    await expect(page.locator('[data-map-hours-scrubber] input[type="range"]')).toHaveValue('2', { timeout: 15_000 });
+    await expect(marker.locator('[data-spot-score="75"]')).toBeAttached({ timeout: 20_000 });
+    await expect(marker).toContainText('8');
+    await expect(marker.locator('[data-spot-night]')).toHaveCount(0);
+    // Já de dia, o atalho «Próxima manhã» desaparece.
+    await expect(nextBtn).toHaveCount(0);
   });
 });
 

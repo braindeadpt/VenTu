@@ -1,10 +1,11 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
-import { ChevronDown, Moon, Pause, Play } from 'lucide-react';
+import { ChevronDown, Moon, Pause, Play, Sunrise } from 'lucide-react';
 import type L from 'leaflet';
 import type { MapHoursFile } from '@/lib/mapHours';
-import { scoreAtHour } from '@/lib/mapHours';
+import { findNextDaylightFrame, scoreAtHour } from '@/lib/mapHours';
+import { MAP_NIGHT_FILL, MAP_NIGHT_INK } from '@/lib/mapNight';
 import { formatDayShort, formatHourLabel, formatHourLong, formatWeekday } from '@/lib/verdict/formatHourLabel';
 import { pickRailAxisLabelsPx, railAxisCandidates } from '@/lib/verdict/railAxisLabels';
 import { getScoreCssVar, getScoreTier } from '@/lib/scoreThresholds';
@@ -34,12 +35,16 @@ interface MapTimeChromeProps {
   hoursFrame: number;
   /** `undefined` a carregar · `null` indisponível · ficheiro carregado. */
   hoursFile: MapHoursFile | null | undefined;
+  /** `true` quando o pedido de `map-hours.json` falhou. */
+  hoursUnavailable?: boolean;
   hoursHudPaused: boolean;
   hoursUserPaused: boolean;
   mapInstanceRef: RefObject<L.Map | null>;
   onIndexChange: (index: number) => void;
   onUserPausedChange: (paused: boolean) => void;
   onScrubbingChange: (scrubbing: boolean) => void;
+  /** Atalho à noite: liga 48 h e salta para a primeira frame futura com luz. */
+  onJumpNextMorning?: (spotIds: readonly string[]) => void;
   /** Scrubber visível (sincronizado pela zona com `hoursOn`). */
   scrubOpen: boolean;
   /** Clique na pill — a zona liga a camada se necessário e alterna. */
@@ -86,12 +91,14 @@ export default function MapTimeChrome({
   hoursTimes,
   hoursFrame,
   hoursFile,
+  hoursUnavailable = false,
   hoursHudPaused,
   hoursUserPaused,
   mapInstanceRef,
   onIndexChange,
   onUserPausedChange,
   onScrubbingChange,
+  onJumpNextMorning,
   scrubOpen,
   onToggleScrub,
   onSizeChange,
@@ -99,7 +106,7 @@ export default function MapTimeChrome({
   pele = null,
 }: MapTimeChromeProps) {
   const v6 = pele === 'v6';
-  const { visibleSpots, sport, region } = useMapUiData();
+  const { visibleSpots, sport, region, hourScores } = useMapUiData();
   const scrubRef = useRef<HTMLElement | null>(null);
 
   const times = hoursTimes;
@@ -115,24 +122,36 @@ export default function MapTimeChrome({
      de enquadramento da lista e dos marcadores (includeSpotInViewportBounds):
      antes, com as ilhas no ecrã mas fora do filtro, a lista dizia «0 spots»
      e o valuetext ainda anunciava «melhor score na vista 55». */
-  const computeBest = useCallback((): { best: (number | null)[]; inView: number } => {
-    if (!hoursFile || !n) return { best: [], inView: 0 };
+  const computeView = useCallback((): {
+    best: (number | null)[];
+    inView: number;
+    inViewIds: string[];
+    liveNight: boolean;
+  } => {
     const bounds = mapInstanceRef.current?.getBounds();
-    const inView = visibleSpots.filter(
+    const inViewSpots = visibleSpots.filter(
       (s) =>
         includeSpotInViewportBounds(s.spot, region) &&
         (!bounds || bounds.contains([s.spot.lat, s.spot.lon])),
     );
+    const inViewIds = inViewSpots.map((s) => s.spot.id);
+    const liveNight =
+      inViewSpots.length > 0 &&
+      hourScores != null &&
+      inViewSpots.every((s) => hourScores.get(s.spot.id) === null);
+    if (!hoursFile || !n) {
+      return { best: [], inView: inViewSpots.length, inViewIds, liveNight };
+    }
     const best = Array.from({ length: n }, (_, i) => {
       let b: number | null = null;
-      for (const s of inView) {
+      for (const s of inViewSpots) {
         const v = scoreAtHour(hoursFile, s.spot.id, sport, i);
         if (v != null && (b == null || v > b)) b = v;
       }
       return b;
     });
-    return { best, inView: inView.length };
-  }, [hoursFile, n, visibleSpots, sport, region, mapInstanceRef]);
+    return { best, inView: inViewSpots.length, inViewIds, liveNight };
+  }, [hoursFile, n, visibleSpots, sport, region, hourScores, mapInstanceRef]);
 
   /* `best` em estado: a leitura dos bounds do Leaflet é um ref — não pode
      correr no render (react-hooks/refs). Recalcula quando os dados mudam
@@ -141,17 +160,21 @@ export default function MapTimeChrome({
   /* B3: há spots na vista? Com spots e sem nota nenhuma nesse passo é noite
      (o motor devolve `null` de noite); sem spots é só «–», nunca «Noite». */
   const [inViewN, setInViewN] = useState(0);
+  const [inViewIds, setInViewIds] = useState<string[]>([]);
+  const [liveNightInView, setLiveNightInView] = useState(false);
   useEffect(() => {
     const update = () => {
-      const r = computeBest();
+      const r = computeView();
       setBest(r.best);
       setInViewN(r.inView);
+      setInViewIds(r.inViewIds);
+      setLiveNightInView(r.liveNight);
     };
     update();
     const map = mapInstanceRef.current;
     map?.on('moveend', update);
     return () => { map?.off('moveend', update); };
-  }, [computeBest, mapInstanceRef]);
+  }, [computeView, mapInstanceRef]);
 
   /* Noite = 20h–07h locais (horas do ficheiro já estão em Europe/Lisbon): a hora
    * de parede é a etiqueta (`…T21:00+01:00`), não `getHours()` do dispositivo. */
@@ -230,19 +253,24 @@ export default function MapTimeChrome({
      duração/easing do transform do sheet → deslizam colados. */
   const sheetLift = isMobile && scrubOpen ? 'var(--sheet-lift, 148px)' : undefined;
 
+  const frame = Math.min(Math.max(hoursFrame, 0), Math.max(n - 1, 0));
+  const nextDaylightFrame = useMemo(() => {
+    if (!hoursFile) return undefined;
+    return findNextDaylightFrame(hoursFile, sport, hoursLive ? frame : 0, inViewIds);
+  }, [hoursFile, sport, hoursLive, frame, inViewIds]);
+
   // A pill está sempre presente (maquete) — com a camada desligada o
   // ficheiro ainda não foi pedido (useMapHours coalesce undefined→null) e a
   // pill mostra «Agora»; o clique liga a camada e abre o scrubber. Só se
   // esconde quando a camada está LIGADA e o ficheiro falhou (null).
   if (hoursOn && hoursFile === null) return null;
 
-  const frame = Math.min(Math.max(hoursFrame, 0), Math.max(n - 1, 0));
   const frameTime = times[frame] ?? '';
   const live = hoursLive && frame === 0;
 
   // Copy: «Agora»/hint/valuetext são novos (mapUiChrome); scrub/play/pause
   // reutilizam as chaves canónicas do trilho temporal em t.map.
-  const { timeNow, scrubBestHint, scrubBestHintShort, scrubValueText } = t.mapUiChrome;
+  const { timeNow, nextMorning, scrubBestHint, scrubBestHintShort, scrubValueText } = t.mapUiChrome;
   const timeScrubLabel = t.map.hoursScrub;
   const timePlay = t.map.hoursPlay;
   const timePause = t.map.hoursPause;
@@ -253,6 +281,11 @@ export default function MapTimeChrome({
   const frameBest = best[frame] ?? null;
   /* B3: pill «Noite · qui 23h» com a lua quando o passo é de noite na vista. */
   const frameNight = v6 && hoursOn && n > 0 && inViewN > 0 && frameBest == null;
+  const liveNight = (!hoursOn || n === 0) && liveNightInView;
+  const viewNight = !hoursOn || n === 0 ? liveNightInView : inViewN > 0 && frameBest == null;
+  const showNextMorning = Boolean(
+    onJumpNextMorning && viewNight && !hoursUnavailable && nextDaylightFrame !== null,
+  );
   const nightWord = t.mapUiMarkers.night.charAt(0).toUpperCase() + t.mapUiMarkers.night.slice(1);
   const pillStyle: CSSProperties | undefined =
     hoursOn && !live && frameBest != null
@@ -279,10 +312,30 @@ export default function MapTimeChrome({
         className="absolute top-[60px] left-1/2 z-[1150] inline-flex h-11 -translate-x-1/2 items-center gap-1.5 rounded-pill border border-divider bg-bg-elevated px-3.5 text-[13px] text-fg shadow-card transition-colors hover:border-divider-strong"
       >
         {!hoursOn || n === 0 ? (
-          <span className="font-medium">{timeNow}</span>
+          liveNight ? (
+            <>
+              <span
+                data-mr={v6 ? 'pl-noite' : undefined}
+                data-map-pill-night="true"
+                className={
+                  v6
+                    ? undefined
+                    : 'inline-flex items-center gap-1.5 rounded-pill px-2 py-0.5 text-[12px] font-semibold'
+                }
+                style={v6 ? undefined : { background: MAP_NIGHT_FILL, color: MAP_NIGHT_INK }}
+              >
+                <Moon aria-hidden className="h-4 w-4 fill-current" />
+                {nightWord}
+              </span>
+              <span className="text-fg-muted"> · </span>
+              <span className="font-medium">{timeNow}</span>
+            </>
+          ) : (
+            <span className="font-medium">{timeNow}</span>
+          )
         ) : frameNight ? (
           <>
-            <span data-mr="pl-noite">
+            <span data-mr="pl-noite" data-map-pill-night="true">
               <Moon aria-hidden className="h-4 w-4 fill-current" />
               {nightWord}
             </span>
@@ -310,6 +363,18 @@ export default function MapTimeChrome({
           className={`h-3.5 w-3.5 text-fg-muted transition-transform duration-150 ${scrubVisible ? 'rotate-180' : ''}`}
         />
       </button>
+
+      {showNextMorning && (
+        <button
+          type="button"
+          data-map-next-morning
+          onClick={() => onJumpNextMorning?.(inViewIds)}
+          className="absolute top-[110px] left-1/2 z-[1150] inline-flex h-11 -translate-x-1/2 items-center gap-1.5 whitespace-nowrap rounded-pill border border-divider bg-bg-elevated px-3.5 text-[13px] font-semibold text-fg shadow-card transition-colors hover:border-divider-strong"
+        >
+          <Sunrise aria-hidden className="h-4 w-4 text-accent" />
+          <span>{nextMorning}</span>
+        </button>
+      )}
 
       {scrubVisible && (
         <div

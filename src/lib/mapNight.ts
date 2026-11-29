@@ -13,6 +13,7 @@
  * /mapa já carrega): nada de imports pesados no bundle do mapa.
  */
 import type { GridSportFilter } from '@/lib/sportRatings';
+import { linhaDeNoite, type LinhaNoite } from '@/lib/noiteListas';
 import { V6_BANDAS } from '@/lib/v6Tokens';
 import { mapUiMarkers } from '@/lib/translations/mapUi/markers';
 
@@ -27,6 +28,20 @@ export const MAP_NIGHT_MOON_PATH = 'M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 1
 /** Modalidades do filtro do mapa em que o estado «noite» se aplica. */
 export function mapNightAppliesTo(sport: GridSportFilter): boolean {
   return sport !== 'sup' && sport !== 'wakeboard';
+}
+
+/**
+ * O spot está em estado «noite» no modo «Agora» (sem timeline 48 h ligada)?
+ * Respeita a mesma regra do mapa (`mapNightAppliesTo`: SUP e wakeboard nunca
+ * mostram noite) e da lista de noite (`linhaDeNoite`: a(s) modalidade(s) do
+ * filtro marcadas `noite` no `allScores`, sem nota numérica de dia).
+ */
+export function isLiveMapNight(
+  row: Pick<LinhaNoite, 'spot' | 'allScores'>,
+  sport: GridSportFilter,
+): boolean {
+  if (!mapNightAppliesTo(sport)) return false;
+  return linhaDeNoite(row, sport);
 }
 
 export interface MapNightCopy {

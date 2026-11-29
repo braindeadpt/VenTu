@@ -64,6 +64,7 @@ interface UseMapChromeZoneParams {
   hoursFrame: number;
   hoursUserPaused: boolean;
   hoursFile: MapHoursFile | null | undefined;
+  hoursUnavailable: boolean;
   nauticalChartEnabled: boolean;
   buoysEnabled: boolean;
   hsEnabled: boolean;
@@ -78,6 +79,7 @@ interface UseMapChromeZoneParams {
   coastalWarningsEnabled: boolean;
   handleHoursFrameChange: (index: number) => void;
   handleHoursUserPausedChange: (paused: boolean) => void;
+  jumpToNextDaylight: (sport: GridSportFilter, spotIds?: readonly string[]) => void;
   handleRadarFrameChange: (index: number) => void;
   handleRadarUserPausedChange: (paused: boolean) => void;
   t: MapTranslation;
@@ -103,6 +105,7 @@ export function useMapChromeZone({
   hoursFrame,
   hoursUserPaused,
   hoursFile,
+  hoursUnavailable,
   nauticalChartEnabled,
   buoysEnabled,
   hsEnabled,
@@ -116,6 +119,7 @@ export function useMapChromeZone({
   coastalWarningsEnabled,
   handleHoursFrameChange,
   handleHoursUserPausedChange,
+  jumpToNextDaylight,
   handleRadarFrameChange,
   handleRadarUserPausedChange,
   t,
@@ -386,11 +390,12 @@ export function useMapChromeZone({
     zoomIn, zoomOut,
     legendPref, setLegendPref,
     scrubOpen, setScrubOpen, scrubH, setScrubH,
-    hoursOn, hoursLive, hoursTimes, hoursFrame, hoursFile,
+    hoursOn, hoursLive, hoursTimes, hoursFrame, hoursFile, hoursUnavailable,
     hoursHudPaused, hoursUserPaused, hoursScrubbing,
     setHoursScrubbing,
     hoursSetFrame: handleHoursFrameChange,
     hoursSetUserPaused: handleHoursUserPausedChange,
+    jumpToNextDaylight,
     timeTrackChips,
   };
 }

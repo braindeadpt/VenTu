@@ -225,6 +225,17 @@
   background:var(--b-noite);color:var(--b-noite-t);font:800 14px/1 var(--txt);
 }
 [data-pele='v6'] [data-mr='pl-noite'] svg{width:16px;height:16px}
+[data-pele='v6'] [data-map-next-morning]{
+  border-color:transparent;background:rgba(3,14,24,.9);
+  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+  box-shadow:inset 0 0 0 1.5px rgba(255,201,60,.55),0 18px 40px -18px rgba(0,0,0,.75);
+  font:700 14px/1 var(--txt);color:var(--espuma);letter-spacing:0;
+}
+[data-pele='v6'] [data-map-next-morning]:hover{
+  background:rgba(7,27,44,.95);
+  box-shadow:inset 0 0 0 1.5px rgba(255,201,60,.85),0 18px 40px -18px rgba(0,0,0,.75);
+}
+[data-pele='v6'] [data-map-next-morning] svg{color:var(--sol)}
 [data-pele='v6'] [data-mr='regua']{
   border-color:transparent;border-radius:16px;background:rgba(3,14,24,.9);
   -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
