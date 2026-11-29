@@ -2,6 +2,7 @@ import { scoreToNota } from '../../src/lib/nota';
 import { test, expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { preseedWindRingLegend } from './helpers/map-setup';
+import { interceptConditions } from './helpers/conditions';
 import { waitHydrated } from './helpers/hydration';
 import { waitMapSettled } from './helpers/map-sheet';
 
@@ -31,12 +32,18 @@ interface GroupProbe {
 }
 
 async function openMapa(page: Page): Promise<void> {
+  // Fixture diurna para que os marcadores e grupos «+N» tenham scores numéricos
+  // independentemente da hora em que o CI corre.
+  await interceptConditions(page, { base: 'fixture' });
   await preseedWindRingLegend(page);
   await page.goto('/pt/mapa/?sport=all', { waitUntil: 'domcontentloaded', timeout: 60_000 });
   await page.waitForSelector('.leaflet-container', { timeout: 30_000 });
   await waitHydrated(page);
+  await expect(page.locator('html[data-grid-live-deferred="done"]')).toBeAttached({
+    timeout: 20_000,
+  });
   await page.waitForFunction(
-    () => document.querySelectorAll('[data-v3spot]').length > 0,
+    () => document.querySelectorAll('[data-v3spot][data-spot-score]').length > 0,
     { timeout: 30_000, polling: 250 },
   );
   await waitMapSettled(page);
@@ -46,9 +53,9 @@ async function openMapa(page: Page): Promise<void> {
   await expect
     .poll(
       async () => {
-        const n = await page.locator('[data-v3spot]').count();
+        const n = await page.locator('[data-v3spot][data-spot-score]').count();
         await page.waitForTimeout(300);
-        const m = await page.locator('[data-v3spot]').count();
+        const m = await page.locator('[data-v3spot][data-spot-score]').count();
         return n === m ? n : -1;
       },
       { timeout: 30_000, intervals: [350] },
@@ -158,13 +165,27 @@ test.describe('Clusters clássicos — embeds fora do modo Explorar', { tag: '@c
     page,
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
+    // Fixture diurna: de noite os clusters do build ficam em estado «noite»
+    // sem [data-cluster-score] (scored === 0). Em /pt/spots/ o refresh do
+    // useLiveGridSpotData é imediato (deferRefreshMs=0, sem atributo
+    // data-grid-live-deferred), por isso aguardamos a resposta de
+    // conditions.json e o primeiro cluster com score diurno no DOM.
+    await interceptConditions(page, { base: 'fixture' });
     await preseedWindRingLegend(page);
     await page.addInitScript(() => {
       localStorage.setItem('ventu.mapdebug', '1');
     });
+    const conditionsLoaded = page.waitForResponse(
+      (r) => r.url().includes('/data/conditions.json') && r.status() === 200,
+      { timeout: 30_000 },
+    );
     await page.goto('/pt/spots/', { waitUntil: 'domcontentloaded', timeout: 60_000 });
     await waitHydrated(page);
-    await expect(page.locator('#explore-map .ventu-cluster-icon').first()).toBeVisible({ timeout: 30_000 });
+    await conditionsLoaded;
+    await expect(
+      page.locator('#explore-map .ventu-cluster-icon [data-cluster-score]').first(),
+    ).toBeVisible({ timeout: 30_000 });
+    await waitMapSettled(page);
     const clusters = await probeClusters(page);
     expect(clusters.length).toBeGreaterThan(0);
     let scored = 0;

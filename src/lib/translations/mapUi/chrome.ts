@@ -65,7 +65,7 @@ export const mapUiChrome = {
     zoomOut: 'Verkleinern',
     timeNow: 'Jetzt',
     nextMorning: 'Nächster Morgen',
-    nextMorningShowing: 'Anzeige {time}',
+    nextMorningShowing: 'Zeige {time}',
     scrubBestHint: 'bester Score in der Ansicht, alle 3 h',
     scrubBestHintShort: 'bester im Blick, alle 3 h',
     scrubValueText: '{time} — bester Score in der Ansicht {score}',

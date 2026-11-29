@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { interceptConditions } from './helpers/conditions';
 import { preseedWindRingLegend } from './helpers/map-setup';
 import { waitHydrated } from './helpers/hydration';
 
@@ -19,7 +20,16 @@ const BANDA_RGB: Array<[number, string]> = [
 const bandaDaNota = (nota: number) => BANDA_RGB.find(([min]) => nota >= min)![1];
 const NIGHT_FILL_RGB = 'rgb(86, 103, 123)';
 
-async function abrir(page: Page, path: string): Promise<void> {
+async function abrir(
+  page: Page,
+  path: string,
+  opts: { daytimeFixture?: boolean } = {},
+): Promise<void> {
+  if (opts.daytimeFixture) {
+    // Hermético independentemente da hora do CI: de noite o build real deixa os
+    // marcadores sem [data-spot-score] (estado noite).
+    await interceptConditions(page, { base: 'fixture' });
+  }
   await preseedWindRingLegend(page);
   await page.addInitScript(() => {
     localStorage.setItem('ventu.map.cluster', '0');
@@ -28,6 +38,11 @@ async function abrir(page: Page, path: string): Promise<void> {
   await page.goto(path, { waitUntil: 'domcontentloaded', timeout: 60_000 });
   await page.waitForSelector('.leaflet-container', { timeout: 30_000 });
   await waitHydrated(page);
+  if (opts.daytimeFixture) {
+    await expect(page.locator('html[data-grid-live-deferred="done"]')).toBeAttached({
+      timeout: 20_000,
+    });
+  }
   await page.waitForFunction(() => document.querySelectorAll('[data-v3spot]').length > 0, undefined, {
     timeout: 30_000,
     polling: 250,
@@ -62,7 +77,7 @@ test.describe('/mapa pele v6 — marcadores nas bandas (B1)', () => {
   test.use({ viewport: { width: 1440, height: 900 }, serviceWorkers: 'block', reducedMotion: 'reduce' });
 
   test('com ?pele=v6: disco na banda da nota e número ≥ 4,5:1', async ({ page }) => {
-    await abrir(page, '/pt/mapa/?pele=v6&sport=all');
+    await abrir(page, '/pt/mapa/?pele=v6&sport=all', { daytimeFixture: true });
     await expect(page.locator('[data-pele="v6"]')).toBeAttached({ timeout: 15_000 });
     await expect.poll(async () => (await lerDiscos(page)).length, { timeout: 20_000 }).toBeGreaterThan(3);
     const discos = await lerDiscos(page);
@@ -74,7 +89,7 @@ test.describe('/mapa pele v6 — marcadores nas bandas (B1)', () => {
   });
 
   test('sem a pele: os mesmos discos mantêm a escala única de 5 bandas v6 e contraste AA (#461)', async ({ page }) => {
-    await abrir(page, '/pt/mapa/?pele=0&sport=all');
+    await abrir(page, '/pt/mapa/?pele=0&sport=all', { daytimeFixture: true });
     await expect(page.locator('[data-pele="v6"]')).toHaveCount(0);
     await expect.poll(async () => (await lerDiscos(page)).length, { timeout: 20_000 }).toBeGreaterThan(3);
     for (const d of await lerDiscos(page)) {
@@ -84,7 +99,7 @@ test.describe('/mapa pele v6 — marcadores nas bandas (B1)', () => {
   });
 
   test('com ?pele=v6: arco do vento na cor do ventoRel e centrado na direcção do tique', async ({ page }) => {
-    await abrir(page, '/pt/mapa/?pele=v6&sport=kitesurf&wind=1');
+    await abrir(page, '/pt/mapa/?pele=v6&sport=kitesurf&wind=1', { daytimeFixture: true });
     const scope = page.locator('[data-pele="v6"]');
     await expect(scope).toBeAttached({ timeout: 15_000 });
     // Determinístico, sem depender do vento do build: um tique sintético por relação, com o
