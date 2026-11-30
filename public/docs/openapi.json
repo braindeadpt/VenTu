@@ -47,7 +47,7 @@
       "get": {
         "operationId": "getSpotsLite",
         "summary": "Lightweight catalog of all 189 spots",
-        "description": "Compact array of all 189 Portuguese spots with slug, localized names (PT/EN), region (PT/EN), and today's best scoring window (`bestWindowToday`). For full spot metadata including coordinates (`lat`, `lon`), `difficulty`, `compatibleSports`, and `allScores`, see `/data/spots-index.json`.",
+        "description": "Compact array of all 189 Portuguese spots with slug, localized names (PT/EN), region (PT/EN), coordinates (`lat`, `lon`), and today's best scoring window (`bestWindowToday`). For full spot metadata including `difficulty`, `compatibleSports`, and `allScores`, see `/data/spots-index.json`.",
         "responses": {
           "200": {
             "description": "Array of lightweight spot records.",
@@ -332,6 +332,8 @@
           "nameEn": { "type": "string" },
           "region": { "type": "string" },
           "regionEn": { "type": "string" },
+          "lat": { "type": "number" },
+          "lon": { "type": "number" },
           "bestWindowToday": {
             "oneOf": [
               { "$ref": "#/components/schemas/BestWindow" },
@@ -339,7 +341,7 @@
             ]
           }
         },
-        "required": ["slug", "name", "nameEn", "region", "regionEn"]
+        "required": ["slug", "name", "nameEn", "region", "regionEn", "lat", "lon"]
       },
       "SpotIndexEntry": {
         "type": "object",
