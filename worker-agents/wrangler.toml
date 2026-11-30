@@ -23,6 +23,9 @@ workers_dev = false
 routes = [
   { pattern = "ventu.surf/mcp*", zone_name = "ventu.surf" },
   { pattern = "ventu.surf/", zone_name = "ventu.surf" },
+  # Root com query string: o matching de rotas da Cloudflare inclui a query,
+  # pelo que ventu.surf/ sozinho nao cobre /?utm_source=agent (review #625).
+  { pattern = "ventu.surf/?*", zone_name = "ventu.surf" },
   { pattern = "ventu.surf/pt/*", zone_name = "ventu.surf" },
   { pattern = "ventu.surf/en/*", zone_name = "ventu.surf" },
   { pattern = "ventu.surf/es/*", zone_name = "ventu.surf" },
