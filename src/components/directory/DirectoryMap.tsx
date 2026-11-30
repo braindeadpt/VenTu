@@ -96,31 +96,39 @@ export default function DirectoryMap({ entries, locale, className }: Props) {
         return;
       }
 
-      const dark = !document.documentElement.classList.contains('theme-ocean');
-      const { url, ...opts } = rasterTileLayerOptions(dark);
-      const rasterLayer = Leaflet.tileLayer(url, opts);
-      bindRasterTileFallback(rasterLayer, () => {
-        try { map.removeLayer(rasterLayer); } catch { /* noop */ }
-        const esri = getEsriRasterBasemap(dark);
-        Leaflet.tileLayer(esri.url, { ...esri, maxZoom: MAX_ZOOM }).addTo(map);
-      });
-      rasterLayer.addTo(map);
-
-      Leaflet.control.zoom({ position: 'bottomright' }).addTo(map);
-      Leaflet.control.attribution({ position: 'bottomleft', prefix: false }).addTo(map);
-
-      const mcg = new MarkerClusterGroupCtor({
-        ...CLUSTER_CONFIG,
-        ...(mobile ? { chunkInterval: 200, chunkDelay: 80, maxClusterRadius: 72 } : {}),
-        iconCreateFunction: createClusterIconFunction(Leaflet, { simple: true, locale, kind: 'places' }),
-        // 2.x: sem ela o nome acessível do cluster era o default inglês do
-        // plugin (o aria-label ganha ao conteúdo do ícone).
-        clusterLabel: createClusterA11yLabel({ locale, kind: 'places' }),
-      });
-      map.addLayer(mcg);
-      clusterRef.current = mcg;
+      // Ownership: o ref fica gravado antes de qualquer operação que possa
+      // falhar (tiles, ctor do cluster, addLayer) — assim o teardown consegue
+      // sempre remover o mapa, mesmo a meio da inicialização.
       mapRef.current = map;
-      if (!cancelled) setReady(true);
+
+      try {
+        const dark = !document.documentElement.classList.contains('theme-ocean');
+        const { url, ...opts } = rasterTileLayerOptions(dark);
+        const rasterLayer = Leaflet.tileLayer(url, opts);
+        bindRasterTileFallback(rasterLayer, () => {
+          try { map.removeLayer(rasterLayer); } catch { /* noop */ }
+          const esri = getEsriRasterBasemap(dark);
+          Leaflet.tileLayer(esri.url, { ...esri, maxZoom: MAX_ZOOM }).addTo(map);
+        });
+        rasterLayer.addTo(map);
+
+        Leaflet.control.zoom({ position: 'bottomright' }).addTo(map);
+        Leaflet.control.attribution({ position: 'bottomleft', prefix: false }).addTo(map);
+
+        const mcg = new MarkerClusterGroupCtor({
+          ...CLUSTER_CONFIG,
+          ...(mobile ? { chunkInterval: 200, chunkDelay: 80, maxClusterRadius: 72 } : {}),
+          iconCreateFunction: createClusterIconFunction(Leaflet, { simple: true, locale, kind: 'places' }),
+          // 2.x: sem ela o nome acessível do cluster era o default inglês do
+          // plugin (o aria-label ganha ao conteúdo do ícone).
+          clusterLabel: createClusterA11yLabel({ locale, kind: 'places' }),
+        });
+        map.addLayer(mcg);
+        clusterRef.current = mcg;
+        if (!cancelled) setReady(true);
+      } catch {
+        if (!cancelled) teardown();
+      }
     })();
 
     return () => {
