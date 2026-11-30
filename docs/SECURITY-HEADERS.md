@@ -53,7 +53,7 @@ Nota: um Worker que faça `fetch` ao **próprio domínio** não entra em loop (o
 
 Espelhar `public/_headers`. **Ordem importa** (regras correm por ordem; a última com match sobrescreve).
 
-> **Versão infra-as-code:** as mesmas 2 regras existem versionadas em [`terraform/`](../terraform/README.md) (`cloudflare_ruleset` na fase `http_response_headers_transform`) — aplica com `terraform apply` e valida com `bash scripts/check-security-headers.sh`. Os valores abaixo são a fonte de verdade; o Terraform apenas os replica.
+> **Versão infra-as-code:** as mesmas 4 regras existem versionadas em [`terraform/`](../terraform/README.md) (`cloudflare_ruleset` na fase `http_response_headers_transform`) — aplica com `terraform apply` e valida com `bash scripts/check-security-headers.sh`. Os valores abaixo são a fonte de verdade; o Terraform apenas os replica.
 
 **Regra 1 — `/embed/*` (mantém o widget iframeable):**
 
@@ -77,6 +77,18 @@ Espelhar `public/_headers`. **Ordem importa** (regras correm por ordem; a últim
   - `Permissions-Policy` → `camera=(), microphone=(), geolocation=(self), payment=(), usb=()`
   - `Strict-Transport-Security` → `max-age=31536000; includeSubDomains; preload` (apenas se não ativado em Edge Certificates)
 - **Actions (Remove):** `Access-Control-Allow-Origin` (o GitHub Pages envia `*`; sem necessidade de CORS aberto — o worker `/obs` já tem CORS controlado no seu próprio domínio)
+
+**Regra 3 — Agent Discovery `Link` header (RFC 8288) nas homes:**
+
+- **Filter:** `http.request.uri.path in {"/" "/pt/" "/en/" "/es/" "/de/" "/fr/"}`
+- **Actions (Set static):**
+  - `Link` → `</.well-known/api-catalog>; rel="api-catalog", </.well-known/agent-skills/index.json>; rel="describedby", </sitemap.xml>; rel="sitemap"`
+
+**Regra 4 — `/.well-known/api-catalog` Content-Type (RFC 9727):**
+
+- **Filter:** `http.request.uri.path == "/.well-known/api-catalog"`
+- **Actions (Set static):**
+  - `Content-Type` → `application/linkset+json; profile="https://www.rfc-editor.org/info/rfc9727"`
 
 ### 3.3 Cache Rules (edge) — espelhar o `public/_headers`
 

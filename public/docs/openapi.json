@@ -1,0 +1,548 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "VenTu Open Data Feeds",
+    "version": "1.0.0",
+    "description": "Public static JSON feeds published by VenTu (https://ventu.surf) with live marine and wind conditions, 0-10 sport scores, 48-hour map timelines, 7-day hourly forecasts, and daily Dawn Patrol briefings across 189 water-sports spots in Portugal (surf, kitesurf, windsurf, bodyboard, wing/surf foil, SUP, wakeboard). Updated approximately every 3 hours via automated pipelines combining Open-Meteo, Instituto Hidrográfico (IH), IPMA, and APA.",
+    "contact": {
+      "name": "VenTu",
+      "url": "https://ventu.surf/en/fontes/",
+      "email": "contacto@ventu.surf"
+    },
+    "license": {
+      "name": "MIT",
+      "identifier": "MIT",
+      "url": "https://github.com/braindeadpt/VenTu/blob/main/LICENSE"
+    }
+  },
+  "servers": [
+    {
+      "url": "https://ventu.surf",
+      "description": "Production static feeds"
+    }
+  ],
+  "paths": {
+    "/data/conditions.json": {
+      "get": {
+        "operationId": "getCurrentConditions",
+        "summary": "Current conditions and scores for all 189 Portuguese spots",
+        "description": "Map keyed by spot slug (e.g. `carcavelos`, `supertubos`, `guincho`, `nazare`, `moledo`). Contains current wave, swell, wind, tide, water temperature, UV, air quality, APA bathing water quality, forecast confidence, live station/buoy observations (when available), and current `notaV6` scores on a 0-10 integer scale (`null` at night).",
+        "responses": {
+          "200": {
+            "description": "Object keyed by spot slug with current conditions and `notaV6` scores.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "$ref": "#/components/schemas/SpotCondition"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/data/spots-lite.json": {
+      "get": {
+        "operationId": "getSpotsLite",
+        "summary": "Lightweight catalog of all 189 spots",
+        "description": "Compact array of all 189 Portuguese spots with slug, localized names (PT/EN), region (PT/EN), and today's best scoring window (`bestWindowToday`). For full spot metadata including coordinates (`lat`, `lon`), `difficulty`, `compatibleSports`, and `allScores`, see `/data/spots-index.json`.",
+        "responses": {
+          "200": {
+            "description": "Array of lightweight spot records.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SpotLite"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/data/spots-index.json": {
+      "get": {
+        "operationId": "getSpotsIndex",
+        "summary": "Full spot catalog with coordinates, compatible sports, difficulty, and current scores",
+        "description": "Complete catalog of all 189 spots including `id`, `slug`, `name`, `nameEn`, `region`, `regionEn`, `lat`, `lon`, `coastOrientation`, `type`, `difficulty`, `compatibleSports`, current conditions, `allScores` (0-100 scale per sport), `bestScore`, `bestWindowToday`, and `bestWindowsBySport`.",
+        "responses": {
+          "200": {
+            "description": "Full spots index snapshot.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpotsIndex"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/data/dawn-patrol.json": {
+      "get": {
+        "operationId": "getDawnPatrol",
+        "summary": "Daily morning Dawn Patrol surf briefing",
+        "description": "Morning surf advisory generated daily for top Portuguese surf spots, with localized PT and EN headlines, advice, best time window, wetsuit recommendation, moon/tide summary, and per-spot verdicts (`go`, `maybe`, `skip`) and scores (0-100 scale).",
+        "responses": {
+          "200": {
+            "description": "Daily Dawn Patrol briefing object.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DawnPatrol"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/data/map-hours.json": {
+      "get": {
+        "operationId": "getMapHours",
+        "summary": "48-hour forecast timeline in 3-hour steps across all spots and sports",
+        "description": "Compact 48-hour matrix (16 frames, `stepHours: 3`) with per-spot, per-sport 0-100 scores (`null` during nighttime for daylight-only sports), plus wave height (`hs`), sea surface temperature (`sst`), thermal indicator, wind, ocean currents, and regional tide series.",
+        "responses": {
+          "200": {
+            "description": "48-hour 3h-stepped forecast timeline.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MapHours"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/data/forecasts/{spot}.json": {
+      "get": {
+        "operationId": "getSpotForecast",
+        "summary": "Detailed 7-day hourly forecast for a specific spot",
+        "description": "Returns an array of up to 168 hourly forecast rows for a single spot slug (valid slugs are listed in `/data/spots-lite.json`).",
+        "parameters": [
+          {
+            "name": "spot",
+            "in": "path",
+            "required": true,
+            "description": "Spot slug (e.g. `carcavelos`, `supertubos`, `guincho`, `nazare`, `moledo`).",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9-]+$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Array of hourly marine and weather forecast rows.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/HourlyForecastRow"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown spot slug."
+          }
+        }
+      }
+    },
+    "/.well-known/search": {
+      "get": {
+        "operationId": "searchForAgents",
+        "summary": "Markdown site search for AI agents",
+        "description": "Cloudflare Search for Agents endpoint returning relevant `ventu.surf` pages and spot references formatted in Markdown.",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "description": "Natural-language search query (e.g. `supertubos`, `kitesurf guincho`, `ericeira`).",
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Search results rendered as Markdown.",
+            "content": {
+              "text/markdown": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "NotaV6": {
+        "type": "object",
+        "description": "Current sport scores on an integer 0-10 scale (`>=9` Muito bom, `>=7` Bom, `>=5` Dá, `>=3` Fraco, `<3` Não dá). Values are `null` during nighttime.",
+        "properties": {
+          "t": {
+            "type": "string",
+            "description": "Local Europe/Lisbon reference hour (`YYYY-MM-DDTHH:00`)."
+          },
+          "kite": {
+            "type": ["integer", "null"],
+            "minimum": 0,
+            "maximum": 10
+          },
+          "surf": {
+            "type": ["integer", "null"],
+            "minimum": 0,
+            "maximum": 10
+          },
+          "windsurf": {
+            "type": ["integer", "null"],
+            "minimum": 0,
+            "maximum": 10
+          },
+          "bodyboard": {
+            "type": ["integer", "null"],
+            "minimum": 0,
+            "maximum": 10
+          },
+          "foil": {
+            "type": ["integer", "null"],
+            "minimum": 0,
+            "maximum": 10
+          },
+          "vf": {
+            "type": "string",
+            "description": "Active foil discipline variant (e.g. `surffoil`, `wingfoil`)."
+          },
+          "seg": {
+            "type": "string",
+            "description": "Wind safety classification (e.g. `offshore`)."
+          },
+          "sg": {
+            "type": "object",
+            "additionalProperties": { "type": "string" },
+            "description": "Per-sport wind safety flags."
+          },
+          "f": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "items": { "type": "string" }
+            },
+            "description": "Human-readable scoring factors per sport."
+          }
+        },
+        "required": ["t"]
+      },
+      "SpotCondition": {
+        "type": "object",
+        "properties": {
+          "waveHeight": { "type": ["number", "null"], "description": "Significant wave height (m)." },
+          "wavePeriod": { "type": ["number", "null"], "description": "Mean wave period (s)." },
+          "waveDirection": { "type": ["number", "null"], "description": "Wave direction in degrees (0-360)." },
+          "swellHeight": { "type": ["number", "null"], "description": "Primary swell height (m)." },
+          "swellPeriod": { "type": ["number", "null"], "description": "Primary swell period (s)." },
+          "swellDirection": { "type": ["number", "null"], "description": "Primary swell direction in degrees." },
+          "windWaveHeight": { "type": ["number", "null"], "description": "Local wind-wave height (m)." },
+          "wavePowerKw": { "type": ["number", "null"], "description": "Estimated wave energy flux (kW/m)." },
+          "windSpeed": { "type": ["number", "null"], "description": "Wind speed (m/s)." },
+          "windDirection": { "type": ["number", "null"], "description": "Wind direction in degrees (meteorological, coming from)." },
+          "windGust": { "type": ["number", "null"], "description": "Wind gust speed (m/s)." },
+          "waterTemp": { "type": ["number", "null"], "description": "Sea surface temperature (°C)." },
+          "tideHeight": { "type": ["number", "null"], "description": "Modelled tide height relative to mean sea level (m)." },
+          "tideStatus": { "type": ["string", "null"], "description": "Tide phase (e.g. `rising`, `falling`)." },
+          "tideLabel": { "type": ["string", "null"], "description": "Localized tide status label." },
+          "tideObservedHeight": { "type": ["number", "null"], "description": "Observed tide gauge height (m, IH)." },
+          "tideObservedAt": { "type": ["string", "null"], "format": "date-time" },
+          "tideStation": { "type": ["string", "null"] },
+          "tideAnomalyM": { "type": ["number", "null"] },
+          "uvIndex": { "type": ["number", "null"] },
+          "uvIndexMax": { "type": ["number", "null"] },
+          "currentSpeed": { "type": ["number", "null"], "description": "Surface current speed (m/s)." },
+          "currentDir": { "type": ["number", "null"], "description": "Surface current direction in degrees." },
+          "airQualityIndex": { "type": ["number", "null"], "description": "European Air Quality Index." },
+          "airQualityAt": { "type": ["string", "null"] },
+          "confidence": { "type": ["string", "null"], "enum": ["alta", "média", "baixa", null] },
+          "waterQuality": {
+            "type": ["object", "null"],
+            "description": "APA bathing water quality record for the nearest official beach.",
+            "properties": {
+              "beachId": { "type": "integer" },
+              "beach": { "type": "string" },
+              "advice": { "type": ["integer", "null"] },
+              "adviceTitlePt": { "type": ["string", "null"] },
+              "adviceTitleEn": { "type": ["string", "null"] },
+              "annualClass": { "type": ["integer", "null"] },
+              "annualClassDesc": { "type": ["string", "null"] },
+              "blueFlag": { "type": "boolean" },
+              "guarded": { "type": "boolean" },
+              "accessible": { "type": "boolean" },
+              "distKm": { "type": "number" }
+            }
+          },
+          "observed": {
+            "type": ["object", "null"],
+            "description": "Live wind observation from the nearest coastal station (IPMA/Ecowitt)."
+          },
+          "observedWave": {
+            "type": ["object", "null"],
+            "description": "Live wave observation from the nearest coastal buoy (IH/Copernicus)."
+          },
+          "notaV6": {
+            "$ref": "#/components/schemas/NotaV6"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": ["updatedAt"]
+      },
+      "BestWindow": {
+        "type": "object",
+        "properties": {
+          "start": { "type": "integer", "minimum": 0, "maximum": 23, "description": "Start hour (Europe/Lisbon)." },
+          "end": { "type": "integer", "minimum": 0, "maximum": 24, "description": "End hour (Europe/Lisbon)." },
+          "score": { "type": "integer", "minimum": 0, "maximum": 100, "description": "Peak window score on 0-100 scale." },
+          "sport": { "type": "string", "description": "Sport achieving the best window." }
+        },
+        "required": ["start", "end", "score"]
+      },
+      "SpotLite": {
+        "type": "object",
+        "properties": {
+          "slug": { "type": "string" },
+          "name": { "type": "string" },
+          "nameEn": { "type": "string" },
+          "region": { "type": "string" },
+          "regionEn": { "type": "string" },
+          "bestWindowToday": {
+            "oneOf": [
+              { "$ref": "#/components/schemas/BestWindow" },
+              { "type": "null" }
+            ]
+          }
+        },
+        "required": ["slug", "name", "nameEn", "region", "regionEn"]
+      },
+      "SpotIndexEntry": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "slug": { "type": "string" },
+          "name": { "type": "string" },
+          "nameEn": { "type": "string" },
+          "region": { "type": "string" },
+          "regionEn": { "type": "string" },
+          "lat": { "type": "number" },
+          "lon": { "type": "number" },
+          "coastOrientation": { "type": "number" },
+          "type": { "type": "string" },
+          "difficulty": { "type": "string", "enum": ["beginner", "intermediate", "advanced", "pro"] },
+          "compatibleSports": {
+            "type": "array",
+            "items": { "type": "string" }
+          },
+          "description": { "type": "string" },
+          "descriptionEn": { "type": "string" },
+          "facilities": { "type": "array", "items": { "type": "string" } },
+          "hazards": { "type": "array", "items": { "type": "string" } },
+          "blueFlag": { "type": "boolean" },
+          "accessibleBeach": { "type": "boolean" },
+          "bestScore": { "type": ["integer", "null"], "minimum": 0, "maximum": 100 },
+          "bestWindowToday": {
+            "oneOf": [
+              { "$ref": "#/components/schemas/BestWindow" },
+              { "type": "null" }
+            ]
+          },
+          "allScores": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "score": { "type": "integer", "minimum": 0, "maximum": 100 },
+                "rating": { "type": "string" },
+                "ratingEn": { "type": "string" },
+                "factors": { "type": "array", "items": { "type": "string" } },
+                "factorsEn": { "type": "array", "items": { "type": "string" } },
+                "primaryFactor": { "type": "string" }
+              }
+            }
+          }
+        },
+        "required": ["id", "slug", "name", "region", "lat", "lon", "difficulty", "compatibleSports"]
+      },
+      "SpotsIndex": {
+        "type": "object",
+        "properties": {
+          "generatedAt": { "type": "string", "format": "date-time" },
+          "spots": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/SpotIndexEntry" }
+          }
+        },
+        "required": ["generatedAt", "spots"]
+      },
+      "DawnPatrolCopy": {
+        "type": "object",
+        "properties": {
+          "headline": { "type": "string" },
+          "advice": { "type": "string" },
+          "bestTime": { "type": "string" },
+          "wetsuit": { "type": "string" },
+          "crowdTip": { "type": "string" },
+          "moonTideLine": { "type": "string" }
+        },
+        "required": ["headline", "advice", "bestTime"]
+      },
+      "DawnPatrolSpot": {
+        "type": "object",
+        "properties": {
+          "name": { "type": "string" },
+          "slug": { "type": "string" },
+          "score": { "type": "integer", "minimum": 0, "maximum": 100 },
+          "scoreForecast": { "type": "integer", "minimum": 0, "maximum": 100 },
+          "scoreSource": { "type": "string" },
+          "verdict": { "type": "string", "enum": ["go", "maybe", "skip"] },
+          "ptReason": { "type": "string" },
+          "enReason": { "type": "string" }
+        },
+        "required": ["name", "slug", "score", "verdict"]
+      },
+      "DawnPatrol": {
+        "type": "object",
+        "properties": {
+          "date": { "type": "string", "format": "date" },
+          "generatedAt": { "type": "string", "format": "date-time" },
+          "topSpot": { "type": "string" },
+          "topSpotSlug": { "type": "string" },
+          "topScore": { "type": "integer", "minimum": 0, "maximum": 100 },
+          "topScoreForecast": { "type": "integer", "minimum": 0, "maximum": 100 },
+          "topScoreSource": { "type": "string" },
+          "pt": { "$ref": "#/components/schemas/DawnPatrolCopy" },
+          "en": { "$ref": "#/components/schemas/DawnPatrolCopy" },
+          "spots": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/DawnPatrolSpot" }
+          }
+        },
+        "required": ["date", "generatedAt", "topSpot", "topSpotSlug", "pt", "en", "spots"]
+      },
+      "MapHours": {
+        "type": "object",
+        "properties": {
+          "generatedAt": { "type": "string", "format": "date-time" },
+          "stepHours": { "type": "integer", "description": "Step interval in hours (typically 3)." },
+          "times": {
+            "type": "array",
+            "items": { "type": "string", "format": "date-time" },
+            "description": "Timestamps for each frame (16 frames covering 48h)."
+          },
+          "sports": {
+            "type": "array",
+            "items": { "type": "string" }
+          },
+          "spots": {
+            "type": "object",
+            "description": "Map of spot slug -> sport key (plus `best`) -> array of 0-100 scores (`null` during nighttime).",
+            "additionalProperties": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "array",
+                "items": { "type": ["integer", "null"], "minimum": 0, "maximum": 100 }
+              }
+            }
+          },
+          "hs": {
+            "type": "object",
+            "description": "Map of spot slug -> wave height (m) per frame.",
+            "additionalProperties": { "type": "array", "items": { "type": ["number", "null"] } }
+          },
+          "sst": {
+            "type": "object",
+            "description": "Map of spot slug -> sea surface temperature (°C) per frame.",
+            "additionalProperties": { "type": "array", "items": { "type": ["number", "null"] } }
+          },
+          "wind": {
+            "type": "object",
+            "description": "Map of spot slug -> `{ spd: number[], dir: number[] }` (m/s and degrees).",
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "spd": { "type": "array", "items": { "type": ["number", "null"] } },
+                "dir": { "type": "array", "items": { "type": ["number", "null"] } }
+              }
+            }
+          },
+          "currents": {
+            "type": "object",
+            "description": "Map of spot slug -> `{ spd: number[], dir: number[] }` (m/s and degrees).",
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "spd": { "type": "array", "items": { "type": ["number", "null"] } },
+                "dir": { "type": "array", "items": { "type": ["number", "null"] } }
+              }
+            }
+          },
+          "tides": {
+            "type": "object",
+            "description": "Hourly tide height series grouped by coastal region.",
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "spotId": { "type": "string" },
+                "times": { "type": "array", "items": { "type": "string" } },
+                "height": { "type": "array", "items": { "type": "number" } }
+              }
+            }
+          }
+        },
+        "required": ["generatedAt", "stepHours", "times", "sports", "spots"]
+      },
+      "HourlyForecastRow": {
+        "type": "object",
+        "properties": {
+          "time": { "type": "string", "format": "date-time" },
+          "waveHeight": { "type": ["number", "null"], "description": "Significant wave height (m)." },
+          "wavePeriod": { "type": ["number", "null"], "description": "Wave period (s)." },
+          "waveDirection": { "type": ["number", "null"], "description": "Wave direction (°)." },
+          "swellHeight": { "type": ["number", "null"], "description": "Primary swell height (m)." },
+          "swellPeriod": { "type": ["number", "null"], "description": "Primary swell period (s)." },
+          "swellDirection": { "type": ["number", "null"], "description": "Primary swell direction (°)." },
+          "windWaveHeight": { "type": ["number", "null"], "description": "Wind-wave height (m)." },
+          "wavePowerKw": { "type": ["number", "null"], "description": "Wave energy flux (kW/m)." },
+          "windSpeed": { "type": ["number", "null"], "description": "Wind speed (m/s)." },
+          "windDirection": { "type": ["number", "null"], "description": "Wind direction (°)." },
+          "windGust": { "type": ["number", "null"], "description": "Wind gust (m/s)." },
+          "waterTemp": { "type": ["number", "null"], "description": "Sea surface temperature (°C)." },
+          "airTemp": { "type": ["number", "null"], "description": "Air temperature (°C)." },
+          "uvIndex": { "type": ["number", "null"] },
+          "cloudCover": { "type": ["number", "null"], "description": "Cloud cover (%)." },
+          "tideHeight": { "type": ["number", "null"], "description": "Tide height (m)." },
+          "currentSpeed": { "type": ["number", "null"], "description": "Surface current speed (m/s)." },
+          "currentDir": { "type": ["number", "null"], "description": "Surface current direction (°)." }
+        },
+        "required": ["time"]
+      }
+    }
+  }
+}

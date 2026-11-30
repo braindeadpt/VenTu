@@ -3,7 +3,7 @@
 # Ruleset (Terraform)
 #
 # Versioned equivalents of:
-#   - the two dashboard "Modify Response Header" Transform Rules
+#   - the four dashboard "Modify Response Header" Transform Rules
 #     (docs/SECURITY-HEADERS.md §3.2, phase http_response_headers_transform)
 #   - the three Cache Rules C1/C2/C3 (docs/SECURITY-HEADERS.md §3.3,
 #     phase http_request_cache_settings)
@@ -129,6 +129,41 @@ resource "cloudflare_ruleset" "ventu_security_headers" {
       not starts_with(http.request.uri.path, "/embed/")
     EOT
     description = "S7: catch-all security headers (frame-ancestors 'none')"
+    enabled     = true
+  }
+
+  # ── Regra 3: Agent Discovery Link header (RFC 8288) nas homes ──
+  rules {
+    action = "rewrite"
+    action_parameters {
+      headers {
+        name      = "Link"
+        operation = "set"
+        value     = "</.well-known/api-catalog>; rel=\"api-catalog\", </.well-known/agent-skills/index.json>; rel=\"describedby\", </sitemap.xml>; rel=\"sitemap\""
+      }
+    }
+    expression  = <<-EOT
+      http.request.uri.path in {"/" "/pt/" "/en/" "/es/" "/de/" "/fr/"}
+    EOT
+    description = "Agent readiness: RFC 8288 Link discovery headers on localized homepages"
+    enabled     = true
+  }
+
+  # ── Regra 4: /.well-known/api-catalog Content-Type (RFC 9727) ──
+  # O GitHub Pages serve ficheiros sem extensão como application/octet-stream.
+  rules {
+    action = "rewrite"
+    action_parameters {
+      headers {
+        name      = "Content-Type"
+        operation = "set"
+        value     = "application/linkset+json; profile=\"https://www.rfc-editor.org/info/rfc9727\""
+      }
+    }
+    expression  = <<-EOT
+      http.request.uri.path == "/.well-known/api-catalog"
+    EOT
+    description = "Agent readiness: RFC 9727 Content-Type for /.well-known/api-catalog"
     enabled     = true
   }
 }

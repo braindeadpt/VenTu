@@ -1,0 +1,12 @@
+{
+  "$schema": "https://schemas.agentskills.io/discovery/0.2.0/schema.json",
+  "skills": [
+    {
+      "name": "ventu-conditions",
+      "type": "skill-md",
+      "description": "Query live surf, kitesurf, windsurf, bodyboard, and wing foil conditions, 0-10 scores, 48h forecasts, and Dawn Patrol summaries across 189 Portuguese spots from VenTu open JSON feeds.",
+      "url": "https://ventu.surf/.well-known/agent-skills/ventu-conditions/SKILL.md",
+      "digest": "sha256:fdc70f4676582b35f91bac4cdb3932ac947b16c0a030017803e3c73b85fb3bf6"
+    }
+  ]
+}
