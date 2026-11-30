@@ -48,7 +48,7 @@ export const metadata: Metadata = {
   },
   other: {
     referrer: 'strict-origin-when-cross-origin',
-    'agent:endpoint': '/.well-known/search',
+    'agent:endpoint': '/.well-known/search?q={query}',
   },
   icons: {
     icon: [

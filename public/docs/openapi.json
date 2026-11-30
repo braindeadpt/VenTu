@@ -11,8 +11,7 @@
     },
     "license": {
       "name": "MIT",
-      "identifier": "MIT",
-      "url": "https://github.com/braindeadpt/VenTu/blob/main/LICENSE"
+      "identifier": "MIT"
     }
   },
   "servers": [
@@ -355,7 +354,7 @@
           "lon": { "type": "number" },
           "coastOrientation": { "type": "number" },
           "type": { "type": "string" },
-          "difficulty": { "type": "string", "enum": ["beginner", "intermediate", "advanced", "pro"] },
+          "difficulty": { "type": "string", "enum": ["beginner", "intermediate", "advanced", "expert", "all"] },
           "compatibleSports": {
             "type": "array",
             "items": { "type": "string" }

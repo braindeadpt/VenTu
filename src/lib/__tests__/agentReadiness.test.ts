@@ -54,11 +54,18 @@ describe('Agent Readiness static artifacts', () => {
         title?: string;
         version?: string;
         description?: string;
-        license?: { name?: string };
+        license?: { name?: string; identifier?: string; url?: string };
         contact?: { email?: string };
       };
       servers?: Array<{ url?: string }>;
       paths?: Record<string, unknown>;
+      components?: {
+        schemas?: {
+          SpotIndexEntry?: {
+            properties?: { difficulty?: { enum?: string[] } };
+          };
+        };
+      };
     };
 
     expect(spec.openapi).toMatch(/^3\.1\./);
@@ -67,6 +74,10 @@ describe('Agent Readiness static artifacts', () => {
     expect(spec.info?.description).toBeTruthy();
     expect(spec.info?.license?.name).toBe('MIT');
     expect(spec.info?.contact?.email).toBe('contacto@ventu.surf');
+
+    // OAS 3.1: license.identifier e license.url são mutuamente exclusivos.
+    const license = spec.info?.license ?? {};
+    expect([license.identifier, license.url].filter(Boolean)).toHaveLength(1);
 
     expect(Array.isArray(spec.servers)).toBe(true);
     expect(spec.servers?.some((s) => s.url === 'https://ventu.surf')).toBe(true);
@@ -81,6 +92,20 @@ describe('Agent Readiness static artifacts', () => {
       '/.well-known/search',
     ]) {
       expect(paths).toHaveProperty(requiredPath);
+    }
+
+    // O enum de difficulty tem de cobrir todos os valores que o feed real publica
+    // (ex.: "expert" na Nazaré, "all" em Castelo de Bode) — senão clientes que
+    // validem a resposta contra o schema rejeitam o catálogo completo.
+    const declared = spec.components?.schemas?.SpotIndexEntry?.properties?.difficulty?.enum ?? [];
+    expect(declared.length).toBeGreaterThan(0);
+    const spotsIndex = JSON.parse(
+      fs.readFileSync(path.join(PUBLIC_DIR, 'data', 'spots-index.json'), 'utf8'),
+    ) as { spots?: Array<{ difficulty?: string }> };
+    const published = new Set((spotsIndex.spots ?? []).map((s) => s.difficulty).filter(Boolean));
+    expect(published.size).toBeGreaterThan(0);
+    for (const value of published) {
+      expect(declared).toContain(value);
     }
   });
 
