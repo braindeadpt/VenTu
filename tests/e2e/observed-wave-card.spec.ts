@@ -211,7 +211,22 @@ async function scrollToSettledBottom(page: import('@playwright/test').Page) {
  * isso desce-se até logo depois do hero. Devolve a régua já presa.
  */
 async function scrollToPinnedRegua(page: import('@playwright/test').Page) {
+  // Espera a árvore v6 VIVA (montada no cliente, depois do fetch), não o HTML
+  // baked: o SSR traz hero + régua e estas esperas passavam nesse DOM, mas a
+  // hidratação descarta-o — com ventu_live=1 o primeiro render do cliente é o
+  // skeleton e a árvore fica AUSENTE até o fetch a remontar (o herói e a régua
+  // saem juntos: vivem na mesma árvore — SpotV6). Medir nessa janela era a
+  // corrida do CI: `document.querySelector('#agora')` null dentro do evaluate.
+  // `.vivo` só aparece no efeito de montagem do SpotV6 — nunca no SSR — e uma
+  // vez montada a árvore não volta a desmontar (sem ?sport= nem refetch no
+  // caminho forceLive), por isso o que se mede a seguir é estável. É o mesmo
+  // portão do openSpotV6 (helpers/spotV6.ts).
+  await expect(page.locator('[data-testid="spot-v6"].vivo')).toBeVisible({ timeout: 20_000 });
   await expect(page.getByTestId('regua-48h')).toBeVisible({ timeout: 20_000 });
+  // O herói é incondicional dentro do SpotV6 (só `!H.length` o tira, e nesse
+  // caso a régua também não existe) — mas a espera explícita documenta a
+  // dependência do scroll na geometria do #agora.
+  await expect(page.locator('#agora')).toBeVisible({ timeout: 20_000 });
   const desktop = (page.viewportSize()?.width ?? 1280) >= 1024;
   if (desktop) {
     // Passa a posição natural da régua, não um deslocamento fixo: faixas
@@ -1137,6 +1152,10 @@ test.describe('spot v6 a 390 (iPhone): abre centrada', { tag: '@core' }, () => {
         });
         await page.goto(`/${loc}/spots/${SPOT_SLUG}/`);
         await page.waitForSelector('html.is-hydrated', { timeout: 20_000 });
+        // Árvore viva (não o SSR baked, que a hidratação descarta no caminho
+        // forceLive): sem este portão o `medir` podia correr no skeleton e o
+        // `[...].pop()!` da seta rebentava com o mesmo TypeError do #agora.
+        await expect(page.locator('[data-testid="spot-v6"].vivo')).toBeVisible({ timeout: 20_000 });
         await expect(page.getByTestId('regua-48h')).toBeVisible();
         const medir = () =>
           page.evaluate(() => {
@@ -1178,6 +1197,8 @@ test.describe('spot v6 a 390 (iPhone): abre centrada', { tag: '@core' }, () => {
     await interceptConditions(page, { spots: { [SPOT_KEY]: (entry) => ({ ...entry, observedWave: freshObservedWave() }) } });
     await page.goto(`/pt/spots/${SPOT_SLUG}/`);
     await page.waitForSelector('html.is-hydrated', { timeout: 20_000 });
+    // Mesma razão acima: medir só depois da árvore v6 viva existir.
+    await expect(page.locator('[data-testid="spot-v6"].vivo')).toBeVisible({ timeout: 20_000 });
     const fig = page.locator('[data-testid="praia-3d"] figure');
     await fig.scrollIntoViewIfNeeded();
     await expect(fig).not.toHaveAttribute('data-modo', 'poster', { timeout: 20_000 });
