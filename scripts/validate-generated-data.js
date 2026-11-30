@@ -381,6 +381,8 @@ if (spotsLite !== undefined) {
   check('spots-lite.shape', Array.isArray(spotsLite) && spotsLite.length > 0, 'must be a non-empty array');
   const bad = spotsLite.map((s, i) => ({ s, i })).filter(({ s }) => !s || typeof s.slug !== 'string' || typeof s.name !== 'string');
   check('spots-lite.entries', bad.length === 0, `${bad.length} entr(ies) missing slug/name: ${fmtNames(bad.map(({ s, i }) => `#${i}${s && s.slug ? ` (${s.slug})` : ''}`))}`);
+  const badCoords = spotsLite.map((s, i) => ({ s, i })).filter(({ s }) => !s || typeof s.lat !== 'number' || typeof s.lon !== 'number');
+  check('spots-lite.coordinates', badCoords.length === 0, `${badCoords.length} entr(ies) missing numeric lat/lon: ${fmtNames(badCoords.map(({ s, i }) => `#${i}${s && s.slug ? ` (${s.slug})` : ''}`))}`);
 }
 
 // ── 6. ih-tides.json + ipma-station-map.json ──

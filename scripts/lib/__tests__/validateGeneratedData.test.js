@@ -53,7 +53,7 @@ function makeDataDir() {
       },
     ],
   });
-  write('spots-lite.json', [{ slug: 'nazare', name: 'Nazaré' }]);
+  write('spots-lite.json', [{ slug: 'nazare', name: 'Nazaré', lat: 39.6, lon: -9.07 }]);
   write('ih-tides.json', { fetchedAt: now(), spotMapping: { nazare: {} } });
   // warnings.json fresco é OBRIGATÓRIO (TTL dos alertas falha com exit 1
   // quando velho/ausente) — fixture válida por omissão em todos os cenários.

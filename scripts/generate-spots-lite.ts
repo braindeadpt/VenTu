@@ -24,6 +24,8 @@ const lite = spots.map((s) => ({
   nameEn: s.nameEn,
   region: s.region,
   regionEn: s.regionEn,
+  lat: s.lat,
+  lon: s.lon,
   bestWindowToday: indexBySlug.get(s.slug) ?? null,
 }));
 

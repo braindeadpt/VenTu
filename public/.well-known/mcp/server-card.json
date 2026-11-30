@@ -1,0 +1,53 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/v1/server-card.schema.json",
+  "name": "surf.ventu/conditions",
+  "version": "1.0.0",
+  "title": "VenTu Conditions",
+  "description": "Condições, previsões, Dawn Patrol e notícias náuticas de Portugal.",
+  "websiteUrl": "https://ventu.surf/",
+  "repository": {
+    "url": "https://github.com/braindeadpt/VenTu",
+    "source": "github",
+    "subfolder": "worker-agents"
+  },
+  "icons": [
+    {
+      "src": "https://ventu.surf/favicon.svg",
+      "mimeType": "image/svg+xml",
+      "sizes": ["any"]
+    }
+  ],
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://ventu.surf/mcp",
+      "supportedProtocolVersions": ["2025-11-25", "2025-06-18", "2025-03-26"]
+    }
+  ],
+  "protocolVersion": "2025-11-25",
+  "serverInfo": {
+    "name": "ventu",
+    "version": "1.0.0"
+  },
+  "transport": {
+    "type": "streamable-http",
+    "endpoint": "https://ventu.surf/mcp"
+  },
+  "capabilities": {
+    "tools": {
+      "listChanged": false
+    }
+  },
+  "authentication": {
+    "required": false,
+    "schemes": []
+  },
+  "tools": "dynamic",
+  "instructions": "Read-only MCP server for Portuguese water-sports spots, current conditions, forecasts, Dawn Patrol and news.",
+  "_meta": {
+    "surf.ventu/server-card": {
+      "shape": "sep-2127 plus sep-1649 compatibility fields",
+      "canonicalCard": "https://ventu.surf/mcp/server-card"
+    }
+  }
+}

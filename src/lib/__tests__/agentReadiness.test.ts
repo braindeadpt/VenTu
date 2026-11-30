@@ -43,6 +43,16 @@ describe('Agent Readiness static artifacts', () => {
     ]) {
       expect(url).toMatch(/^https:\/\/ventu\.surf\//);
     }
+
+    const mcpEntry = data.linkset!.find((item) => item.anchor === 'https://ventu.surf/mcp');
+    expect(mcpEntry).toBeDefined();
+    expect(mcpEntry!['service-desc']).toEqual([
+      {
+        href: 'https://ventu.surf/.well-known/mcp/server-card.json',
+        type: 'application/mcp-server-card+json',
+      },
+    ]);
+    expect(mcpEntry!['service-doc']?.[0]?.href).toMatch(/^https:\/\/ventu\.surf\//);
   });
 
   it('public/docs/openapi.json é OpenAPI 3.1 válido com os feeds públicos reais do VenTu', () => {
@@ -61,6 +71,10 @@ describe('Agent Readiness static artifacts', () => {
       paths?: Record<string, unknown>;
       components?: {
         schemas?: {
+          SpotLite?: {
+            required?: string[];
+            properties?: Record<string, unknown>;
+          };
           SpotIndexEntry?: {
             properties?: { difficulty?: { enum?: string[] } };
           };
@@ -99,6 +113,19 @@ describe('Agent Readiness static artifacts', () => {
     // validem a resposta contra o schema rejeitam o catálogo completo.
     const declared = spec.components?.schemas?.SpotIndexEntry?.properties?.difficulty?.enum ?? [];
     expect(declared.length).toBeGreaterThan(0);
+
+    // O feed lite passou a ser o catálogo mínimo completo para agents:
+    // coordenadas incluídas sem obrigar a descarregar spots-index.json (~1,2 MB).
+    const spotLiteSchema = spec.components?.schemas?.SpotLite as
+      | { required?: string[]; properties?: Record<string, unknown> }
+      | undefined;
+    expect(spotLiteSchema?.required).toEqual(
+      expect.arrayContaining(['slug', 'name', 'nameEn', 'region', 'regionEn', 'lat', 'lon']),
+    );
+    // Não se lê public/data/spots-lite.json aqui: o CI faz hydrate da branch
+    // ventu-data antes dos testes. Até o pipeline republicar esse feed com o
+    // novo gerador, o ficheiro hidratado ainda é o contrato antigo (sem
+    // coordenadas); o worker cobre essa transição via spots-index.json.
     const spotsIndex = JSON.parse(
       fs.readFileSync(path.join(PUBLIC_DIR, 'data', 'spots-index.json'), 'utf8'),
     ) as { spots?: Array<{ difficulty?: string }> };
@@ -107,6 +134,57 @@ describe('Agent Readiness static artifacts', () => {
     for (const value of published) {
       expect(declared).toContain(value);
     }
+  });
+
+  it('public/.well-known/mcp/server-card.json é híbrido SEP-2127 + compatibilidade SEP-1649 scanner', () => {
+    const filePath = path.join(WELL_KNOWN_DIR, 'mcp', 'server-card.json');
+    const card = JSON.parse(fs.readFileSync(filePath, 'utf8')) as {
+      $schema?: string;
+      name?: string;
+      version?: string;
+      description?: string;
+      remotes?: Array<{ type?: string; url?: string; supportedProtocolVersions?: string[] }>;
+      protocolVersion?: string;
+      serverInfo?: { name?: string; version?: string };
+      transport?: { type?: string; endpoint?: string };
+      capabilities?: { tools?: unknown };
+    };
+
+    // SEP-2127 (flat, canonical shape).
+    expect(card.$schema).toBe('https://static.modelcontextprotocol.io/schemas/v1/server-card.schema.json');
+    expect(card.name).toMatch(/^[a-zA-Z0-9.-]+\/[a-zA-Z0-9._-]+$/);
+    expect(card.version).toBe('1.0.0');
+    expect(card.description).toBeTruthy();
+    expect(card.remotes).toEqual([
+      {
+        type: 'streamable-http',
+        url: 'https://ventu.surf/mcp',
+        supportedProtocolVersions: ['2025-11-25', '2025-06-18', '2025-03-26'],
+      },
+    ]);
+
+    // Compatibilidade deliberada com scanners SEP-1649/isitagentready.
+    expect(card.protocolVersion).toBe('2025-11-25');
+    expect(card.serverInfo).toEqual({ name: 'ventu', version: '1.0.0' });
+    expect(card.transport).toEqual({ type: 'streamable-http', endpoint: 'https://ventu.surf/mcp' });
+    expect(card.capabilities?.tools).toBeDefined();
+  });
+
+  it('public/.well-known/ai-catalog.json aponta para o Server Card canónico SEP-2127', () => {
+    const filePath = path.join(WELL_KNOWN_DIR, 'ai-catalog.json');
+    const catalog = JSON.parse(fs.readFileSync(filePath, 'utf8')) as {
+      specVersion?: string;
+      entries?: Array<{ identifier?: string; type?: string; url?: string }>;
+    };
+    // AI Catalog v0.9 is the published release candidate; v1.0 is not final yet.
+    expect(catalog.specVersion).toBe('0.9');
+    expect(catalog.entries).toEqual([
+      {
+        identifier: 'urn:air:ventu.surf:mcp:conditions',
+        type: 'application/mcp-server-card+json',
+        url: 'https://ventu.surf/mcp/server-card',
+      },
+    ]);
   });
 
   it('public/.well-known/agent-skills/index.json segue v0.2.0 e o SHA-256 bate exatamente com SKILL.md (LF)', () => {
