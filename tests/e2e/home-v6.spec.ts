@@ -241,6 +241,7 @@ test.describe('#183 home v6 — 390 × 844', () => {
     await page.evaluate(() => localStorage.setItem('ventu.modalidade', 'surf'));
     await page.goto('/pt/');
     await expect(page.getByTestId('home-v6')).toHaveAttribute('data-modalidade', 'surf', { timeout: 15_000 });
+    await expect.poll(() => page.evaluate(() => localStorage.getItem('ventu.modalidade'))).toBe('{"d":"surf","v":{}}');
     expect(JSON.parse((await page.evaluate(() => localStorage.getItem('ventu.modalidade')))!)).toEqual({ d: 'surf', v: {} });
   });
 
