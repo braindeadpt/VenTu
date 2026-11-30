@@ -43,6 +43,7 @@ export default function DirectoryMap({ entries, locale, className }: Props) {
   const mapRef = useRef<import('leaflet').Map | null>(null);
   const clusterRef = useRef<MarkerClusterGroup | null>(null);
   const LRef = useRef<typeof import('leaflet') | null>(null);
+  const basemapWatchRef = useRef<(() => void) | null>(null);
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
@@ -51,6 +52,8 @@ export default function DirectoryMap({ entries, locale, className }: Props) {
     let cancelled = false;
 
     const teardown = () => {
+      basemapWatchRef.current?.();
+      basemapWatchRef.current = null;
       try {
         clusterRef.current?.clearLayers();
         mapRef.current?.remove();
@@ -105,7 +108,7 @@ export default function DirectoryMap({ entries, locale, className }: Props) {
         const dark = !document.documentElement.classList.contains('theme-ocean');
         const { url, ...opts } = rasterTileLayerOptions(dark);
         const rasterLayer = Leaflet.tileLayer(url, opts);
-        bindRasterTileFallback(rasterLayer, () => {
+        basemapWatchRef.current = bindRasterTileFallback(rasterLayer, () => {
           // Tile errors podem chegar depois do teardown (init falhou ou
           // unmount a meio do carregamento) — sem mapa vivo é no-op.
           if (!mapRef.current) return;
@@ -152,6 +155,11 @@ export default function DirectoryMap({ entries, locale, className }: Props) {
 
     const applyTheme = () => {
       const dark = !document.documentElement.classList.contains('theme-ocean');
+      // Cancela o watcher do layer anterior antes de o remover — sem isto o
+      // timer de stall de 3.5s sobrevivia ao theme swap e adicionava um layer
+      // Esri construído com o `dark` do tema anterior.
+      basemapWatchRef.current?.();
+      basemapWatchRef.current = null;
       map.eachLayer((layer) => {
         if (layer instanceof L.TileLayer) {
           map.removeLayer(layer);
@@ -159,7 +167,7 @@ export default function DirectoryMap({ entries, locale, className }: Props) {
       });
       const { url, ...opts } = rasterTileLayerOptions(dark);
       const rasterLayer = L.tileLayer(url, opts);
-      bindRasterTileFallback(rasterLayer, () => {
+      basemapWatchRef.current = bindRasterTileFallback(rasterLayer, () => {
         // Mesmo motivo do init: após teardown o mapa já não existe.
         if (!mapRef.current) return;
         try { map.removeLayer(rasterLayer); } catch { /* noop */ }
