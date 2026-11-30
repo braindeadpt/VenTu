@@ -58,7 +58,7 @@ async function verificaPilula(cred: Locator, contentor: Locator) {
 }
 
 test.describe('créditos de foto — 390 × 844', () => {
-  test.use({ viewport: { width: 390, height: 844 } });
+  test.use({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
 
   test('home: pílula «©» no hero e nos cartões, abre o crédito com ligações; a linha antiga fica escondida', async ({ page }) => {
     await fixtureMaquete(page);
@@ -111,6 +111,7 @@ test.describe('créditos de foto — 390 × 844', () => {
 });
 
 test.describe('créditos de foto — ≥ 640 px sem mudança', () => {
+  test.use({ serviceWorkers: 'block' });
   for (const w of [640, 1440]) {
     test(`${w}: a linha de texto de sempre, sem pílula`, async ({ page }) => {
       await page.setViewportSize({ width: w, height: 900 });

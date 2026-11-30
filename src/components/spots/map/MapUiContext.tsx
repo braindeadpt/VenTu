@@ -37,6 +37,10 @@ export interface MapUiData {
   hourScores: Map<string, number | null> | null;
   /** Spots visíveis após os filtros — fonte única dos marcadores e da lista. */
   visibleSpots: readonly MapSpotData[];
+  /** Spots após filtros de modalidade/região/nível, sem «Só a bombar» — usado
+      pelo chrome temporal para detectar noite e saltar para a próxima manhã mesmo
+      quando «Só a bombar» esconde todos os marcadores nocturnos. */
+  timeSpots?: readonly MapSpotData[];
   /** Deep link ?spot= — linha focada da lista. */
   focusSpotId?: string;
   /** Spot aberto na pré-visualização mobile (sheet de detalhe). */

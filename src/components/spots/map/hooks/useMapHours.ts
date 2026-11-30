@@ -118,6 +118,7 @@ export function useMapHours({
   const toggleHours = useCallback(() => {
     setEnabled((prev) => {
       const next = !prev;
+      if (!next) pendingDaylightRef.current = null;
       writeMapHoursEnabledPref(next);
       setPrefSet(true);
       return next;
@@ -126,6 +127,7 @@ export function useMapHours({
 
   const handleHoursFrameChange = useCallback(
     (value: number) => {
+      pendingDaylightRef.current = null;
       if (!file) return;
       const v = Math.max(0, Math.min(file.times.length - 1, value));
       frameRef.current = v;

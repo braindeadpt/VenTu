@@ -14,6 +14,8 @@ export const mapUiChrome = {
     timeNow: 'Agora',
     /** Atalho à noite para saltar para a primeira frame futura com luz. */
     nextMorning: 'Próxima manhã',
+    /** Anúncio aria-live após saltar para a próxima manhã — '{time}' = «qui 08h». */
+    nextMorningShowing: 'A mostrar {time}',
     /** Legenda textual do scrubber (junto à hora seleccionada). */
     scrubBestHint: 'melhor score na vista, de 3 em 3 h',
     /** Versão curta para o cabeçalho móvel (M7 — sem reticências). */
@@ -33,6 +35,7 @@ export const mapUiChrome = {
     zoomOut: 'Zoom out',
     timeNow: 'Now',
     nextMorning: 'Next morning',
+    nextMorningShowing: 'Showing {time}',
     scrubBestHint: 'best score in view, every 3 h',
     scrubBestHintShort: 'best in view, 3-hourly',
     scrubValueText: '{time} — best score in view {score}',
@@ -47,6 +50,7 @@ export const mapUiChrome = {
     zoomOut: 'Alejar',
     timeNow: 'Ahora',
     nextMorning: 'Próxima mañana',
+    nextMorningShowing: 'Mostrando {time}',
     scrubBestHint: 'mejor puntuación en vista, cada 3 h',
     scrubBestHintShort: 'mejor en vista, cada 3 h',
     scrubValueText: '{time} — mejor puntuación en vista {score}',
@@ -61,6 +65,7 @@ export const mapUiChrome = {
     zoomOut: 'Verkleinern',
     timeNow: 'Jetzt',
     nextMorning: 'Nächster Morgen',
+    nextMorningShowing: 'Zeige {time}',
     scrubBestHint: 'bester Score in der Ansicht, alle 3 h',
     scrubBestHintShort: 'bester im Blick, alle 3 h',
     scrubValueText: '{time} — bester Score in der Ansicht {score}',
@@ -74,7 +79,8 @@ export const mapUiChrome = {
     zoomIn: 'Zoom avant',
     zoomOut: 'Zoom arrière',
     timeNow: 'Maintenant',
-    nextMorning: 'Demain matin',
+    nextMorning: 'Prochaine matinée',
+    nextMorningShowing: 'Affichage : {time}',
     scrubBestHint: 'meilleur score en vue, toutes les 3 h',
     scrubBestHintShort: 'meilleur en vue, toutes les 3 h',
     scrubValueText: '{time} — meilleur score en vue {score}',

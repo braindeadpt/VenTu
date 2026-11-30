@@ -33,7 +33,7 @@ async function fixtureSoSurf(page: Page) {
 }
 
 test.describe('Home v6 — Smart Default (Opção B) + sinal da outra modalidade', () => {
-  test.use({ viewport: { width: 390, height: 844 } });
+  test.use({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
 
   test('1ª visita sem preferência com kite < 5 e surf >= 5 arranca em surf SEM gravar localStorage', async ({ page }) => {
     await fixtureSoSurf(page);

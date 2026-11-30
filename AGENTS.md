@@ -25,6 +25,11 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 An agent that ignores this invents API routes Pages can't run, livecam embeds
 that are banned, or changes the score formula without tests. Don't.
 
+## Git & PR workflow (non-negotiable)
+
+- **Never** run `git merge`, `gh pr merge`, or push directly to `main`.
+- Always work on a dedicated branch, open a PR with complete verification/tests, and wait for exhaustive review and merge exclusively by the user.
+
 ## Skills
 
 Skills live in `.agents/skills/` (Agent Skills standard). Same files for Claude, Cursor, Devin, Grok, Copilot.

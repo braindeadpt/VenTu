@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { CLUSTER_TOGGLE_NAME } from './helpers/map-sheet';
 import { preseedWindRingLegend } from './helpers/map-setup';
-import { interceptMapHours } from './helpers/conditions';
+import { interceptConditions, interceptMapHours } from './helpers/conditions';
 import { waitHydrated } from './helpers/hydration';
 import { expandMapHudFilters } from './helpers/map-hud';
 
@@ -47,7 +47,18 @@ const MAP_HOURS_STUB = {
   },
 };
 
-async function openMapa(page: Page, query = '', debug = true): Promise<void> {
+async function openMapa(
+  page: Page,
+  query = '',
+  debug = true,
+  opts: { daytimeFixture?: boolean } = {},
+): Promise<void> {
+  if (opts.daytimeFixture) {
+    // Hermético independentemente da hora do CI: de noite o build real põe os
+    // marcadores em modo «noite» (lua sem número) e os testes de score numérico
+    // em modo «Agora» falhariam.
+    await interceptConditions(page, { base: 'fixture' });
+  }
   await preseedWindRingLegend(page);
   await page.addInitScript((dbg) => {
     localStorage.setItem('ventu.map.cluster', '0');
@@ -56,6 +67,14 @@ async function openMapa(page: Page, query = '', debug = true): Promise<void> {
   await page.goto(`/pt/mapa/${query}`, { waitUntil: 'domcontentloaded', timeout: 60_000 });
   await page.waitForSelector('.leaflet-container', { timeout: 30_000 });
   await waitHydrated(page);
+  if (opts.daytimeFixture) {
+    await expect(page.locator('html[data-grid-live-deferred="done"]')).toBeAttached({
+      timeout: 20_000,
+    });
+    await expect(
+      page.locator('.leaflet-marker-icon.spot-marker [data-spot-score]').first(),
+    ).toBeAttached({ timeout: 20_000 });
+  }
   await page.waitForLoadState('networkidle', { timeout: 30_000 }).catch(() => {});
 }
 
@@ -162,7 +181,7 @@ test.describe('Lista sincronizada do /mapa — sheet mobile', { tag: '@core' }, 
   });
 
   test('«Melhor agora» = topo da lista = marcador de maior score na vista', async ({ page }) => {
-    await openMapa(page);
+    await openMapa(page, '', true, { daytimeFixture: true });
     await unclusterMarkers(page);
     const sheet = page.locator('[data-explore-sheet]');
     // Voltar a peek para ler o «Melhor agora».
@@ -186,8 +205,10 @@ test.describe('Lista sincronizada do /mapa — sheet mobile', { tag: '@core' }, 
     await expect
       .poll(
         async () => {
-          const cur = await page.locator('.leaflet-marker-icon.spot-marker').count();
-          const stable = cur === prevMarkerCount;
+          const cur = await page
+            .locator('.leaflet-marker-icon.spot-marker [data-spot-score]')
+            .count();
+          const stable = cur > 0 && cur === prevMarkerCount;
           prevMarkerCount = cur;
           return stable;
         },
@@ -486,7 +507,7 @@ test.describe('Lista sincronizada do /mapa — painel desktop', { tag: '@core' }
   });
 
   test('linhas ordenadas por score e iguais aos marcadores', async ({ page }) => {
-    await openMapa(page);
+    await openMapa(page, '', true, { daytimeFixture: true });
     const panel = page.locator('[data-map-panel="open"]');
     await expect(panel).toBeVisible({ timeout: 20_000 });
     // [role="option"] explícito — getByRole('option') também apanha os
@@ -506,7 +527,10 @@ test.describe('Lista sincronizada do /mapa — painel desktop', { tag: '@core' }
       .poll(
         async () => {
           const cur = await collect();
-          const stable = JSON.stringify(cur) === JSON.stringify(scores);
+          const stable =
+            cur.length > 0 &&
+            cur.every(Number.isFinite) &&
+            JSON.stringify(cur) === JSON.stringify(scores);
           scores = cur;
           return stable;
         },

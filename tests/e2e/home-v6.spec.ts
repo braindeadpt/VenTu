@@ -40,7 +40,7 @@ async function leituraLista(page: Page) {
 }
 
 test.describe('#183 home v6 — 390 × 844', () => {
-  test.use({ viewport: { width: 390, height: 844 } });
+  test.use({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
 
   test('primeiro ecrã: palavra, frase nacional e nº 1 (dados da maquete: «VAI.», Guincho 9)', async ({ page }) => {
     await fixtureMaquete(page);
@@ -266,7 +266,7 @@ test.describe('#183 home v6 — 390 × 844', () => {
 });
 
 test.describe('#183 home v6 — 1440 × 900', () => {
-  test.use({ viewport: { width: 1440, height: 900 } });
+  test.use({ viewport: { width: 1440, height: 900 }, serviceWorkers: 'block' });
 
   test('tudo acima da dobra: hero, nº 2 e nº 3, mapa ao lado e a régua', async ({ page }) => {
     await abreHome(page);
@@ -316,6 +316,7 @@ test.describe('#183 home v6 — 1440 × 900', () => {
 });
 
 test.describe('#183 home v6 — HTML estático, bundle, WebGL e movimento', () => {
+  test.use({ serviceWorkers: 'block' });
   test('palavra, frase nacional e nº 1 no HTML estático; MapLibre fora do bundle inicial', async ({ page, request }) => {
     const html = await (await request.get('/pt/')).text();
     expect(html).toMatch(/data-testid="home-palavra"[^>]*>(Vai\.|Dá\.|Não vai\.|Noite\.)/);
@@ -408,7 +409,7 @@ test.describe('#183 home v6 — HTML estático, bundle, WebGL e movimento', () =
 });
 
 test.describe('#460 home v6 unificada', () => {
-  test.use({ viewport: { width: 390, height: 844 } });
+  test.use({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
 
   test('líder mostra /10, tabular-nums activo, tema escuro sem corte branco em theme-ocean e régua sticky sai no fim', async ({
     page,
