@@ -14,6 +14,27 @@
           "type": "text/html"
         }
       ]
+    },
+    {
+      "anchor": "https://ventu.surf/mcp",
+      "service-desc": [
+        {
+          "href": "https://ventu.surf/.well-known/mcp/server-card.json",
+          "type": "application/mcp-server-card+json"
+        }
+      ],
+      "service-doc": [
+        {
+          "href": "https://ventu.surf/en/fontes/",
+          "type": "text/html"
+        }
+      ],
+      "status": [
+        {
+          "href": "https://ventu.surf/mcp",
+          "type": "application/json"
+        }
+      ]
     }
   ]
 }
