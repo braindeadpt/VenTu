@@ -83,6 +83,32 @@ function mergeVary(existing: string | null): string {
   return values.join(', ');
 }
 
+function headerTokens(value: string | null): string[] {
+  return (value ?? '')
+    .toLowerCase()
+    .split(',')
+    .map((token) => token.trim())
+    .filter(Boolean);
+}
+
+/**
+ * The Markdown cache key intentionally contains only URL + normalized Accept.
+ * Convert only responses that cannot depend on caller credentials or another
+ * non-Accept request header. `Accept-Encoding` is safe because this Worker
+ * always asks the origin for identity before conversion.
+ */
+function isShareableOriginResponse(response: Response): boolean {
+  if (response.headers.has('set-cookie')) return false;
+
+  const cacheDirectives = headerTokens(response.headers.get('cache-control')).map(
+    (token) => token.split('=', 1)[0],
+  );
+  if (cacheDirectives.includes('private') || cacheDirectives.includes('no-store')) return false;
+
+  const vary = headerTokens(response.headers.get('vary'));
+  return vary.every((token) => token === 'accept-encoding');
+}
+
 function convertedHeaders(origin: Response, markdownTtl: number): Headers {
   const headers = new Headers();
   const drop = new Set([
@@ -148,13 +174,22 @@ export async function handleMarkdownRequest(
   originUrl.pathname = incomingUrl.pathname;
   originUrl.search = incomingUrl.search;
   const originRequest = new Request(originUrl, request);
+  // The configured origin is a static public site. Do not forward caller
+  // credentials into a response that may be stored under a shared URL+Accept
+  // cache key; this also keeps logged-in browser cookies out of the converter.
+  originRequest.headers.delete('Cookie');
+  originRequest.headers.delete('Authorization');
+  originRequest.headers.delete('Proxy-Authorization');
   // The converter needs plain HTML text, not compressed bytes. This is the one
-  // deliberate transport-header adjustment; all page semantics (method, query,
-  // Accept, cookies, user agent, etc.) still come from the original request.
+  // other deliberate transport-header adjustment; page semantics such as
+  // method, query, Accept and user agent still come from the original request.
   originRequest.headers.set('Accept-Encoding', 'identity');
   const originResponse = await fetch(originRequest);
   const contentType = (originResponse.headers.get('content-type') ?? '').toLowerCase();
   if (originResponse.status !== 200 || !contentType.includes('text/html')) {
+    return originResponse;
+  }
+  if (!isShareableOriginResponse(originResponse)) {
     return originResponse;
   }
 

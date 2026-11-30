@@ -52,6 +52,8 @@ describe('worker routing and passthrough', () => {
           status: 200,
           headers: {
             'Content-Type': 'text/html; charset=utf-8',
+            'Cache-Control': 'max-age=600',
+            Vary: 'Accept-Encoding',
             ETag: 'abc',
             'Content-Length': '1000',
             'X-Origin-Test': 'preserved',
@@ -70,6 +72,57 @@ describe('worker routing and passthrough', () => {
     const body = await result.text();
     expect(body).toContain('agent:');
     expect(body).toContain('# Carcavelos');
+  });
+
+  it('does not forward caller credentials when fetching the static public origin', async () => {
+    let originRequest: Request | undefined;
+    vi.stubGlobal('fetch', async (input: unknown) => {
+      originRequest = input as Request;
+      return new Response(fixture, {
+        status: 200,
+        headers: { 'Content-Type': 'text/html; charset=utf-8' },
+      });
+    });
+
+    const result = await callWorker(
+      new Request('https://ventu.surf/pt/spots/carcavelos/', {
+        headers: {
+          Accept: 'text/markdown',
+          Cookie: 'session=secret',
+          Authorization: 'Bearer secret',
+          'Proxy-Authorization': 'Basic secret',
+        },
+      }),
+    );
+    expect(result.headers.get('content-type')).toBe('text/markdown; charset=utf-8');
+    expect(originRequest?.headers.get('cookie')).toBeNull();
+    expect(originRequest?.headers.get('authorization')).toBeNull();
+    expect(originRequest?.headers.get('proxy-authorization')).toBeNull();
+  });
+
+  it('does not convert private, cookied or caller-varying HTML responses', async () => {
+    const unsafeHeaders: Array<Record<string, string>> = [
+      { 'Cache-Control': 'private, max-age=60' },
+      { 'Cache-Control': 'no-store' },
+      { Vary: 'Cookie' },
+      { Vary: '*' },
+      { 'Set-Cookie': 'session=secret; Path=/' },
+    ];
+
+    for (const extraHeaders of unsafeHeaders) {
+      const origin = new Response(fixture, {
+        status: 200,
+        headers: {
+          'Content-Type': 'text/html; charset=utf-8',
+          ...extraHeaders,
+        },
+      });
+      vi.stubGlobal('fetch', async () => origin);
+      const result = await callWorker(
+        new Request('https://ventu.surf/pt/spots/carcavelos/', { headers: { Accept: 'text/markdown' } }),
+      );
+      expect(result).toBe(origin);
+    }
   });
 
   it('does not convert non-200 HTML responses', async () => {

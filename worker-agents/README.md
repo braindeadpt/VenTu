@@ -22,7 +22,7 @@ Endpoint público planeado: `https://ventu.surf/mcp`.
 - Respostas `POST`: um objeto JSON-RPC `application/json` por pedido (não SSE).
 - `Origin` de browser é validado conforme o aviso de segurança do transporte: same-origin ou ausente passa; origens externas recebem `403` (clientes MCP normais não-browser não enviam `Origin`).
 - `MCP-Protocol-Version` presente mas não suportado/malformado é rejeitado com HTTP `400`; ausência é tolerada porque o servidor é stateless e clientes simples/health checks não passam por uma sessão.
-- Clientes conformes enviam uma mensagem JSON-RPC por POST; batches são tolerados como extensão leniente e pedidos compostos só por notificações devolvem `202` sem corpo.
+- Clientes conformes enviam uma mensagem JSON-RPC por POST; batches são tolerados como extensão leniente até 10 mensagens e pedidos compostos só por notificações devolvem `202` sem corpo. O corpo JSON está limitado a 64 KiB.
 - Erros de protocolo usam JSON-RPC (`-32700`, `-32600`, `-32601`, `-32602`, `-32603`).
 - Erros de domínio de ferramentas (por exemplo slug desconhecido mas bem formado) são `CallToolResult` com `isError: true`, conforme MCP.
 - Versões negociadas: `2025-11-25` (preferida), `2025-06-18`, `2025-03-26`.
@@ -68,11 +68,11 @@ Ativado apenas quando:
 
 Fluxo:
 
-1. Faz fetch da página pública preservando path, query, headers e método. O host é canonicalizado para `DATA_ORIGIN`; em produção é exatamente o mesmo host e em `wrangler dev` evita recursão em `127.0.0.1`.
-2. Não converte se não for `200` ou `text/html`.
+1. Faz fetch da página pública preservando path, query, método e headers não sensíveis. O host é canonicalizado para `DATA_ORIGIN`; em produção é exatamente o mesmo host e em `wrangler dev` evita recursão em `127.0.0.1`. `Cookie`, `Authorization` e `Proxy-Authorization` são removidos porque a origem é estática/pública e a representação convertida é cacheável por URL+Accept.
+2. Não converte se não for `200` ou `text/html`, nem se a origem marcar a resposta como `private`/`no-store`, emitir `Set-Cookie`, ou variar por qualquer header que não `Accept-Encoding`.
 3. Limite de segurança: 1,5 MiB de HTML (resposta normal da home ~700 KiB).
-4. Extrai `<main>` por scanning balanceado (não regex de HTML completo). Se não existir, usa body/documento.
-5. Remove `script`, `style`, `nav`, `header`, `footer`, `svg`, `[hidden]`, `noscript`, template e elementos ARIA-hidden.
+4. Parseia o documento uma vez com Domino e seleciona `<main>` real. Se não existir, usa body/documento; `<main>` transportado em carriers `hidden` do streaming do Next/React é içado antes da limpeza.
+5. Remove como nós DOM `script`, `style`, `nav`, `header`, `footer`, `svg`, `[hidden]`, `noscript`, template e elementos ARIA-hidden.
 6. Extrai JSON-LD antes da remoção e acrescenta todos os blocos num único fenced block ` ```json` no fim.
 7. Converte com Turndown + GFM sobre DOM real fornecido por `@mixmark-io/domino` (workerd não tem `DOMParser`).
 8. Resolve URLs relativos contra a URL pública (`https://ventu.surf/...`), mesmo em dev.

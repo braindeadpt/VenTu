@@ -134,4 +134,32 @@ describe('MCP Streamable HTTP endpoint', () => {
     expect(body).not.toHaveProperty('serverInfo');
     expect(body).not.toHaveProperty('capabilities');
   });
+
+  it('rejects oversized JSON-RPC bodies before parsing them', async () => {
+    const response = await handleMcp(
+      new Request('https://ventu.surf/mcp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: `{"padding":"${'x'.repeat(70 * 1024)}"}`,
+      }),
+      ENV,
+    );
+    expect(response.status).toBe(413);
+    const body = (await response.json()) as { error?: { code: number; message: string } };
+    expect(body.error?.code).toBe(-32600);
+    expect(body.error?.message).toContain('64 KiB');
+  });
+
+  it('bounds JSON-RPC batch size before executing tool work', async () => {
+    const batch = Array.from({ length: 11 }, (_, index) => ({
+      jsonrpc: '2.0',
+      id: index + 1,
+      method: 'ping',
+    }));
+    const response = await handleMcp(rpc(batch), ENV);
+    expect(response.status).toBe(400);
+    const body = (await response.json()) as { error?: { code: number; message: string } };
+    expect(body.error?.code).toBe(-32600);
+    expect(body.error?.message).toContain('batch exceeds 10 messages');
+  });
 });

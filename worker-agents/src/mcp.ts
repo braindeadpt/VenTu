@@ -28,6 +28,47 @@ const MCP_JSON_HEADERS = {
   'Content-Type': 'application/json; charset=utf-8',
 } as const;
 
+// v1 tool arguments are intentionally small (a slug and, for forecasts, an
+// optional day count). These application-level limits keep unauthenticated
+// batch traffic bounded instead of relying only on platform/request limits.
+const MAX_MCP_BODY_BYTES = 64 * 1024;
+const MAX_MCP_BATCH_SIZE = 10;
+
+class McpBodyTooLargeError extends Error {
+  constructor() {
+    super('MCP request body exceeds limit');
+  }
+}
+
+async function readRequestTextLimited(request: Request, maxBytes: number): Promise<string> {
+  const declaredLength = Number(request.headers.get('content-length') ?? '0');
+  if (Number.isFinite(declaredLength) && declaredLength > maxBytes) {
+    throw new McpBodyTooLargeError();
+  }
+  if (!request.body) {
+    const text = await request.text();
+    if (new TextEncoder().encode(text).byteLength > maxBytes) throw new McpBodyTooLargeError();
+    return text;
+  }
+
+  const reader = request.body.getReader();
+  const decoder = new TextDecoder();
+  const chunks: string[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > maxBytes) {
+      void reader.cancel().catch(() => undefined);
+      throw new McpBodyTooLargeError();
+    }
+    chunks.push(decoder.decode(value, { stream: true }));
+  }
+  chunks.push(decoder.decode());
+  return chunks.join('');
+}
+
 function corsHeaders(extra: Record<string, string> = {}): Headers {
   return new Headers({
     'Access-Control-Allow-Origin': '*',
@@ -265,9 +306,26 @@ async function handleMcpPost(
     );
   }
 
+  let bodyText: string;
+  try {
+    bodyText = await readRequestTextLimited(request, MAX_MCP_BODY_BYTES);
+  } catch (error) {
+    if (error instanceof McpBodyTooLargeError) {
+      return jsonResponse(
+        jsonRpcError(
+          null,
+          JSON_RPC_INVALID_REQUEST,
+          `Invalid Request: body exceeds ${MAX_MCP_BODY_BYTES / 1024} KiB`,
+        ),
+        { status: 413 },
+      );
+    }
+    throw error;
+  }
+
   let payload: unknown;
   try {
-    payload = JSON.parse(await request.text()) as unknown;
+    payload = JSON.parse(bodyText) as unknown;
   } catch {
     return jsonResponse(jsonRpcError(null, JSON_RPC_PARSE_ERROR, 'Parse error'), { status: 400 });
   }
@@ -277,6 +335,16 @@ async function handleMcpPost(
       return jsonResponse(jsonRpcError(null, JSON_RPC_INVALID_REQUEST, 'Invalid Request: empty batch'), {
         status: 400,
       });
+    }
+    if (payload.length > MAX_MCP_BATCH_SIZE) {
+      return jsonResponse(
+        jsonRpcError(
+          null,
+          JSON_RPC_INVALID_REQUEST,
+          `Invalid Request: batch exceeds ${MAX_MCP_BATCH_SIZE} messages`,
+        ),
+        { status: 400 },
+      );
     }
     const responses = [];
     for (const item of payload) {
