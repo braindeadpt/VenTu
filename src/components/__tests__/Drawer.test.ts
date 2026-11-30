@@ -92,7 +92,7 @@ describe('Drawer — montagem, scroll lock e desmontagem (#455)', () => {
 
     act(flushRaf);
     // visible=true no frame seguinte: painel do lado direito no ecrã.
-    expect(dialog!.style.transform).toBe('translateX(0)');
+    expect(dialog!.style.transform).toMatch(/^translateX\(0(?:px)?\)$/);
   });
 
   it('Escape chama onClose', () => {

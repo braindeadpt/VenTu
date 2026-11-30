@@ -1,2 +1,5 @@
 # Git hook scripts must stay LF: a CRLF shebang breaks execution in Git Bash.
 .githooks/** text eol=lf
+# Agent skill manifests must stay LF so the SHA-256 digest in index.json matches across OSes.
+public/.well-known/agent-skills/** text eol=lf
+
