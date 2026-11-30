@@ -14,10 +14,21 @@ workers_dev = false
 # routing interno de `/mcp`. Manter também `/mcp*` é redundante mas inofensivo
 # (o padrão mais específico ganha, e ambos apontam para este worker).
 #
-# Etapa 1 (validação MCP sem impacto nas páginas):
-# routes = [
-#   { pattern = "ventu.surf/mcp*", zone_name = "ventu.surf" },
-# ]
+# Estado final — rotas estreitas em vez de catch-all ventu.surf/*:
+# cobre a root + todas as páginas de locale + MCP, mas NUNCA assets
+# (/_next/*), /data/*, /.well-known/* nem imagens — reduz invocações do
+# worker para uma fração (free plan: 100k/dia) e elimina passthrough inútil.
+# O routing interno do worker trata /mcp vs markdown; o catch-all não é
+# necessário porque todas as páginas HTML vivem na root e nos 5 locales.
+routes = [
+  { pattern = "ventu.surf/mcp*", zone_name = "ventu.surf" },
+  { pattern = "ventu.surf/", zone_name = "ventu.surf" },
+  { pattern = "ventu.surf/pt/*", zone_name = "ventu.surf" },
+  { pattern = "ventu.surf/en/*", zone_name = "ventu.surf" },
+  { pattern = "ventu.surf/es/*", zone_name = "ventu.surf" },
+  { pattern = "ventu.surf/de/*", zone_name = "ventu.surf" },
+  { pattern = "ventu.surf/fr/*", zone_name = "ventu.surf" },
+]
 #
 # Etapa 2 / estado final (Markdown nas páginas + MCP por routing interno):
 # routes = [
