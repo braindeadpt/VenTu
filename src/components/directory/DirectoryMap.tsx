@@ -106,6 +106,9 @@ export default function DirectoryMap({ entries, locale, className }: Props) {
         const { url, ...opts } = rasterTileLayerOptions(dark);
         const rasterLayer = Leaflet.tileLayer(url, opts);
         bindRasterTileFallback(rasterLayer, () => {
+          // Tile errors podem chegar depois do teardown (init falhou ou
+          // unmount a meio do carregamento) — sem mapa vivo é no-op.
+          if (!mapRef.current) return;
           try { map.removeLayer(rasterLayer); } catch { /* noop */ }
           const esri = getEsriRasterBasemap(dark);
           Leaflet.tileLayer(esri.url, { ...esri, maxZoom: MAX_ZOOM }).addTo(map);
@@ -157,6 +160,8 @@ export default function DirectoryMap({ entries, locale, className }: Props) {
       const { url, ...opts } = rasterTileLayerOptions(dark);
       const rasterLayer = L.tileLayer(url, opts);
       bindRasterTileFallback(rasterLayer, () => {
+        // Mesmo motivo do init: após teardown o mapa já não existe.
+        if (!mapRef.current) return;
         try { map.removeLayer(rasterLayer); } catch { /* noop */ }
         const esri = getEsriRasterBasemap(dark);
         L.tileLayer(esri.url, { ...esri, maxZoom: MAX_ZOOM }).addTo(map);
