@@ -29,10 +29,16 @@ test.describe('Noite fora do /mapa', () => {
 
   test('/spots tabela: lua no lugar do «0», faixa de noite, próxima janela; sem janela no fim', async ({ page }) => {
     await interceptConditions(page, { base: 'fixture', all: notaV6DeNoite });
-    // `?sport=all`: sem ele o HTML estático traz as 189 linhas do «Todos» e a
-    // hidratação aplica o filtro por omissão (surf, 147) — a contagem mudava a meio.
+    // `?sport=all`: o SSR/1.º render usa o filtro por omissão (surf) e o efeito
+    // de mount expande para «Todos». O refresh de noite e esse filtro podem
+    // cometer-se em passes separados — a faixa sozinha não prova a expansão.
     await page.goto('/pt/spots/?sport=all');
     const tabela = page.getByRole('region', { name: 'Ranking de spots', exact: true });
+    // O primeiro «Todos» é o pill de modalidade (a fila de regiões vem depois).
+    // `aria-pressed` e `sorted` mudam no mesmo render: com o pill activo, a
+    // contagem de linhas já é a do filtro `all` (sem números hardcoded).
+    const todosModalidade = page.getByRole('button', { name: 'Todos', exact: true }).first();
+    await expect(todosModalidade).toHaveAttribute('aria-pressed', 'true', { timeout: 20_000 });
     await expect(tabela.locator('[data-faixa-noite]')).toBeVisible({ timeout: 20_000 });
     await expect(tabela.getByText('Noite · pela próxima janela boa')).toBeVisible();
     const rows = tabela.locator('tbody tr');
