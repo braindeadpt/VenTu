@@ -14,7 +14,8 @@ import {
   bindRasterTileFallback,
 } from '@/lib/map-constants';
 import { clearLeafletContainer } from '@/lib/mapFullscreen';
-import { createClusterIconFunction } from '@/components/spots/MapClusterIcon';
+import { createClusterIconFunction, createClusterA11yLabel } from '@/components/spots/MapClusterIcon';
+import { loadMarkerClusterGroupCtor, type MarkerClusterGroup } from '@/lib/markercluster';
 import { getTranslation, pickLocale } from '@/lib/i18n';
 
 type Props = {
@@ -40,7 +41,7 @@ export default function DirectoryMap({ entries, locale, className }: Props) {
   const router = useRouter();
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<import('leaflet').Map | null>(null);
-  const clusterRef = useRef<import('leaflet').MarkerClusterGroup | null>(null);
+  const clusterRef = useRef<MarkerClusterGroup | null>(null);
   const LRef = useRef<typeof import('leaflet') | null>(null);
   const [ready, setReady] = useState(false);
 
@@ -67,13 +68,15 @@ export default function DirectoryMap({ entries, locale, className }: Props) {
       const mobile =
         typeof window !== 'undefined' && window.matchMedia('(max-width: 767px)').matches;
 
-      await Promise.all([
+      // leaflet.markercluster 2.x: `dist/MarkerCluster.css` deixou de existir
+      // (as animações já não dependem de CSS) e o plugin é ESM puro — a classe
+      // vem do export nomeado, não do side-effect em `L`.
+      const [, , Leaflet, MarkerClusterGroupCtor] = await Promise.all([
         import('leaflet/dist/leaflet.css'),
-        import('leaflet.markercluster/dist/MarkerCluster.css'),
         import('leaflet.markercluster/dist/MarkerCluster.Default.css'),
+        import('leaflet').then((m) => m.default),
+        loadMarkerClusterGroupCtor(),
       ]);
-      const Leaflet = (await import('leaflet')).default;
-      await import('leaflet.markercluster');
       if (cancelled || !containerRef.current) return;
 
       clearLeafletContainer(container);
@@ -106,10 +109,13 @@ export default function DirectoryMap({ entries, locale, className }: Props) {
       Leaflet.control.zoom({ position: 'bottomright' }).addTo(map);
       Leaflet.control.attribution({ position: 'bottomleft', prefix: false }).addTo(map);
 
-      const mcg = Leaflet.markerClusterGroup({
+      const mcg = new MarkerClusterGroupCtor({
         ...CLUSTER_CONFIG,
         ...(mobile ? { chunkInterval: 200, chunkDelay: 80, maxClusterRadius: 72 } : {}),
         iconCreateFunction: createClusterIconFunction(Leaflet, { simple: true, locale, kind: 'places' }),
+        // 2.x: sem ela o nome acessível do cluster era o default inglês do
+        // plugin (o aria-label ganha ao conteúdo do ícone).
+        clusterLabel: createClusterA11yLabel({ locale, kind: 'places' }),
       });
       map.addLayer(mcg);
       clusterRef.current = mcg;

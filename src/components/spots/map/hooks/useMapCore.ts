@@ -30,7 +30,8 @@ import {
   MAP_LABELS_PANE_Z,
   type BasemapLoadState,
 } from '@/lib/map-constants';
-import { createClusterIconFunction } from '@/components/spots/MapClusterIcon';
+import { createClusterIconFunction, createClusterA11yLabel } from '@/components/spots/MapClusterIcon';
+import { loadMarkerClusterGroupCtor, type MarkerClusterGroup } from '@/lib/markercluster';
 import { applyExploreMapFit, exploreFitPadding, resolveExploreChrome } from '@/components/spots/mapMarkers';
 import {
   MAP_AREA_BOUNDS,
@@ -84,7 +85,7 @@ interface UseMapCoreReturn {
   isMobile: boolean;
   handleBasemapChange: (mode: BasemapMode) => void;
   tileLayerRef: React.MutableRefObject<L.TileLayer | null>;
-  clusterGroupRef: React.MutableRefObject<L.MarkerClusterGroup | null>;
+  clusterGroupRef: React.MutableRefObject<MarkerClusterGroup | null>;
   markersGroupRef: React.MutableRefObject<L.LayerGroup | null>;
   radarOverlayRef: React.MutableRefObject<L.ImageOverlay | null>;
   isobathsLayerRef: React.MutableRefObject<L.LayerGroup | null>;
@@ -323,7 +324,7 @@ export function useMapCore({ containerRef, isHeroEmbed, locale = 'pt', initialVi
   const LRef = useRef<typeof L | null>(null);
   const tileLayerRef = useRef<L.TileLayer | null>(null);
   const auxLayersRef = useRef<L.LayerGroup | null>(null);
-  const clusterGroupRef = useRef<L.MarkerClusterGroup | null>(null);
+  const clusterGroupRef = useRef<MarkerClusterGroup | null>(null);
   const markersGroupRef = useRef<L.LayerGroup | null>(null);
   const radarOverlayRef = useRef<L.ImageOverlay | null>(null);
   const isobathsLayerRef = useRef<L.LayerGroup | null>(null);
@@ -647,7 +648,7 @@ export function useMapCore({ containerRef, isHeroEmbed, locale = 'pt', initialVi
         const exploreInit = !isHeroEmbed && (exploreChrome?.enabled ?? false);
         if (exploreInit) {
           clusterGroupRef.current =
-            Leaflet.layerGroup() as unknown as L.MarkerClusterGroup;
+            Leaflet.layerGroup() as unknown as MarkerClusterGroup;
           if (!cancelled && mountedRef.current) setClusterReady(true);
         } else {
           // Embeds/hero: o plugin continua a ser preciso, mas o eval +
@@ -655,14 +656,17 @@ export function useMapCore({ containerRef, isHeroEmbed, locale = 'pt', initialVi
           onIdle(() => {
             void (async () => {
               try {
-                await Promise.all([
-                  import('leaflet.markercluster/dist/MarkerCluster.css'),
+                // leaflet.markercluster 2.x: `dist/MarkerCluster.css` deixou
+                // de existir (animações já não dependem de CSS) e o plugin é
+                // ESM puro — a classe vem do export nomeado, não do
+                // side-effect em `L`.
+                const [, MarkerClusterGroupCtor] = await Promise.all([
                   import('leaflet.markercluster/dist/MarkerCluster.Default.css'),
-                  import('leaflet.markercluster'),
+                  loadMarkerClusterGroupCtor(),
                 ]);
                 if (cancelled || !created) return;
 
-                const mcg = Leaflet.markerClusterGroup({
+                const mcg = new MarkerClusterGroupCtor({
                   ...CLUSTER_CONFIG,
                   // UX v3 (M4): raio de agrupamento da maquete — 40 px
                   // desktop / 52 px mobile (o LOD por colisão do modo
@@ -677,6 +681,9 @@ export function useMapCore({ containerRef, isHeroEmbed, locale = 'pt', initialVi
                   ...(isHeroEmbed ? { zoomToBoundsOnClick: false, spiderfyOnMaxZoom: false } : {}),
                   ...(mobileInit ? { chunkInterval: 200, chunkDelay: 80 } : {}),
                   iconCreateFunction: createClusterIconFunction(Leaflet, { simple: mobileInit, locale }),
+                  // 2.x: sem ela o nome acessível do cluster era o default
+                  // inglês do plugin (aria-label ganha ao conteúdo do ícone).
+                  clusterLabel: createClusterA11yLabel({ locale }),
                 });
                 clusterGroupRef.current = mcg;
                 created.addLayer(mcg);
