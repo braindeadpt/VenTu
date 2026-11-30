@@ -2,6 +2,7 @@
 
 import { scoreToNota } from '@/lib/nota';
 import type L from 'leaflet';
+import type { MarkerCluster } from '@/lib/markercluster';
 import { getScoreRgb } from '@/lib/scoreThresholds';
 import { MAP_NIGHT_FILL, MAP_NIGHT_INK, MAP_NIGHT_MOON_PATH, mapNightCopy } from '@/lib/mapNight';
 
@@ -111,15 +112,35 @@ export function clusterLabel(
   return base;
 }
 
+/**
+ * Opção `clusterLabel` do markercluster 2.x: o plugin escreve o resultado no
+ * `aria-label` do ícone do cluster — que GANHA ao conteúdo no cálculo do nome
+ * acessível, por isso sem ela o nome passava a ser o default inglês
+ * «N markers» em vez do texto localizado. O texto é exactamente o do span
+ * sr-only que o ícone continua a levar (a prova e2e lê esse span).
+ */
+export function createClusterA11yLabel(
+  options: ClusterIconOptions = {},
+): (cluster: MarkerCluster) => string {
+  const locale = options.locale ?? 'pt';
+  const kind = options.kind ?? 'spots';
+  return (cluster) => {
+    const markers = cluster.getAllChildMarkers() as (L.Marker & { spotScore?: number; spotNight?: boolean })[];
+    const bestScore = kind === 'spots' ? bestClusterScore(markers) : null;
+    const night = kind === 'spots' && isNightCluster(markers);
+    return clusterLabel(markers.length, bestScore, locale, kind, night);
+  };
+}
+
 export function createClusterIconFunction(
   L: typeof import('leaflet'),
   options: ClusterIconOptions = {},
-): (cluster: L.MarkerCluster) => L.DivIcon {
+): (cluster: MarkerCluster) => L.DivIcon {
   const simple = options.simple === true;
   const locale = options.locale ?? 'pt';
   const kind = options.kind ?? 'spots';
 
-  return function (cluster: L.MarkerCluster) {
+  return function (cluster: MarkerCluster) {
     const markers = cluster.getAllChildMarkers() as (L.Marker & { spotScore?: number; spotNight?: boolean })[];
     const total = markers.length;
     // kind 'places' nunca tem spotScore → bestScore null → aspecto de hoje.

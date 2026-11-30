@@ -14,7 +14,7 @@ const nextConfig = {
   output: 'export',
   images: { unoptimized: true },
   trailingSlash: true,
-  transpilePackages: ['geist', 'leaflet'],
+  transpilePackages: ['geist', 'leaflet', 'leaflet.markercluster'],
   reactStrictMode: true,
   experimental: {
     // Use every available core for static generation (default is cores - 1,

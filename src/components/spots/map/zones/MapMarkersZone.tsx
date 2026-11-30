@@ -10,6 +10,7 @@
 import { useCallback, useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import type L from 'leaflet';
+import type { MarkerClusterGroup } from '@/lib/markercluster';
 import type { GridSportFilter } from '@/lib/sportRatings';
 import type { MapFullscreenHudProps } from '../../mapHudTypes';
 import { getTranslation } from '@/lib/i18n';
@@ -34,7 +35,7 @@ interface UseMapMarkersZoneParams {
   LRef: React.MutableRefObject<typeof L | null>;
   /** Contentor do mapa — detecta o modo hero (`data-map-hero-teaser`). */
   mapRef: React.RefObject<HTMLDivElement | null>;
-  clusterGroupRef: React.MutableRefObject<L.MarkerClusterGroup | null>;
+  clusterGroupRef: React.MutableRefObject<MarkerClusterGroup | null>;
   markersGroupRef: React.MutableRefObject<L.LayerGroup | null>;
   markersCacheRef: React.MutableRefObject<Map<string, L.Marker>>;
   onSpotSelectRef: React.MutableRefObject<((spotId: string) => void) | undefined>;

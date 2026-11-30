@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type L from 'leaflet';
+import type { MarkerClusterGroup } from '@/lib/markercluster';
 import type { MapSpotData } from '../../mapSpotData';
 import { getMapRankScore } from '../../mapSpotData';
 import type { MapMarkerWarning } from '@/lib/mapWindArrow';
@@ -59,7 +60,7 @@ function runChunkedMacrotask<T>(
 interface UseMapMarkersParams {
   mapInstanceRef: React.MutableRefObject<L.Map | null>;
   LRef: React.MutableRefObject<typeof L | null>;
-  clusterGroupRef: React.MutableRefObject<L.MarkerClusterGroup | null>;
+  clusterGroupRef: React.MutableRefObject<MarkerClusterGroup | null>;
   markersGroupRef: React.MutableRefObject<L.LayerGroup | null>;
   markersCacheRef: React.MutableRefObject<Map<string, L.Marker>>;
   visibleSpots: MapSpotData[];
