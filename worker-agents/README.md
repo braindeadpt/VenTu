@@ -125,17 +125,17 @@ main = "src/index.ts"
 compatibility_date = "2026-06-01"
 workers_dev = false
 
-[vars]
-DATA_ORIGIN = "https://ventu.surf"
-MARKDOWN_CACHE_TTL_SECONDS = "600"
-
-# Staged activation examples:
+# Staged activation examples (must stay top-level, before [vars]):
 # routes = [
 #   { pattern = "ventu.surf/mcp*", zone_name = "ventu.surf" }
 # ]
 # routes = [
 #   { pattern = "ventu.surf/*", zone_name = "ventu.surf" }
 # ]
+
+[vars]
+DATA_ORIGIN = "https://ventu.surf"
+MARKDOWN_CACHE_TTL_SECONDS = "600"
 ```
 
 `workers_dev = false` evita exposição acidental em `*.workers.dev`. O plano definitivo precisa de `ventu.surf/*` porque Markdown é content negotiation nas próprias páginas; uma rota apenas `ventu.surf/mcp` não vê `/pt/` nem `/en/`.
@@ -151,11 +151,11 @@ MARKDOWN_CACHE_TTL_SECONDS = "600"
 ## Riscos operacionais
 
 - **Passthrough:** mesmo passthrough consome invocações de Worker em todas as rotas. No free plan o limite é 100.000 requests/dia. Páginas HTML são poucas, mas assets e bots podem aumentar muito o volume.
-- **HTML grande:** home ~700 KiB; conversão é deliberadamente limitada a 1,5 MiB e usa `<main>` (~5% da home), reduzindo trabalho.
+- **HTML grande:** home ~700 KiB; conversão é deliberadamente limitada a 1,5 MiB. O documento é parseado uma vez com Domino (sem sanitização por regex) e só o `<main>` limpo é passado ao Turndown.
 - **CPU/bundle:** Turndown/domino correm em workerd; validado com `wrangler dev`, mas deve ser medido no dashboard após ativação. `wrangler deploy --dry-run` reporta ~628 KiB total / ~117 KiB gzip.
 - **Cache por colo:** eficaz para tráfego repetido, não garante dedupe global.
 - **Self-fetch:** fetch same-zone não reentra no mesmo Worker route nas condições normais da Cloudflare. Não criar hostnames alternativos que também correspondam à route.
-- **Coordenadas em produção:** `spots-lite.json` só passa a ter `lat`/`lon` quando este PR/site data deploy estiver live. `list_spots` tolera campos ausentes com `—` durante a janela de rollout.
+- **Coordenadas em produção:** `spots-lite.json` só passa a ter `lat`/`lon` quando este PR/site data deploy estiver live. Durante a janela de rollout `list_spots` faz fallback a `spots-index.json`; só mostra `—` se ambos os feeds falharem para um spot.
 - **Search for Agents:** bloco `agent:` não torna `/.well-known/search` real sem a feature Cloudflare ativa.
 
 ## Desenvolvimento

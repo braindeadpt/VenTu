@@ -61,7 +61,10 @@ async function readTextLimited(response: Response, maxBytes: number): Promise<st
     if (done) break;
     total += value.byteLength;
     if (total > maxBytes) {
-      await reader.cancel().catch(() => undefined);
+      // A tee'd response body can keep this promise pending until the sibling
+      // passthrough branch is also cancelled. Cancellation is best-effort;
+      // never let it block the fallback response.
+      void reader.cancel().catch(() => undefined);
       throw new HtmlTooLargeError();
     }
     chunks.push(decoder.decode(value, { stream: true }));

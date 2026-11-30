@@ -83,4 +83,33 @@ describe('worker routing and passthrough', () => {
     );
     expect(result).toBe(origin);
   });
+
+  it('returns the passthrough promptly when a streamed HTML body exceeds the conversion limit', async () => {
+    // Keep the source open: cancelling one branch of a Response.clone() tee only
+    // settles when the sibling branch is cancelled too. The handler must not
+    // await that cancellation before falling back to passthrough.
+    const stream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(new Uint8Array(1536 * 1024 + 1));
+      },
+    });
+    vi.stubGlobal(
+      'fetch',
+      async () =>
+        new Response(stream, {
+          status: 200,
+          headers: { 'Content-Type': 'text/html; charset=utf-8' },
+        }),
+    );
+
+    const result = await Promise.race([
+      callWorker(new Request('https://ventu.surf/pt/spots/carcavelos/', { headers: { Accept: 'text/markdown' } })),
+      new Promise<Response>((_resolve, reject) => {
+        setTimeout(() => reject(new Error('oversized passthrough timed out')), 250);
+      }),
+    ]);
+    expect(result.status).toBe(200);
+    expect(result.headers.get('content-type')).toBe('text/html; charset=utf-8');
+    await result.body?.cancel();
+  });
 });

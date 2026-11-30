@@ -96,6 +96,35 @@ describe('MCP tools', () => {
     expect(text).toContain('| Carcavelos | Cascais | 38.6810 | -9.4510 | `carcavelos` |');
   });
 
+  it('list_spots falls back to spots-index coordinates while ventu-data serves legacy spots-lite', async () => {
+    const originalLite = DATA['/data/spots-lite.json'];
+    const hadIndex = Object.prototype.hasOwnProperty.call(DATA, '/data/spots-index.json');
+    const originalIndex = DATA['/data/spots-index.json'];
+    DATA['/data/spots-lite.json'] = [
+      {
+        slug: 'carcavelos',
+        name: 'Carcavelos',
+        nameEn: 'Carcavelos',
+        region: 'Cascais',
+        regionEn: 'Cascais',
+      },
+    ];
+    DATA['/data/spots-index.json'] = {
+      spots: [{ slug: 'carcavelos', lat: 38.681, lon: -9.451 }],
+    };
+
+    try {
+      const result = await callTool('list_spots', {}, ENV);
+      expect(result.isError).toBe(false);
+      const text = (result.content as Array<{ text: string }>)[0].text;
+      expect(text).toContain('| Carcavelos | Cascais | 38.6810 | -9.4510 | `carcavelos` |');
+    } finally {
+      DATA['/data/spots-lite.json'] = originalLite;
+      if (hadIndex) DATA['/data/spots-index.json'] = originalIndex;
+      else delete DATA['/data/spots-index.json'];
+    }
+  });
+
   it('get_conditions returns /10 scores, wave, wind and tide', async () => {
     const result = await callTool('get_conditions', { spot: 'carcavelos' }, ENV);
     const text = (result.content as Array<{ text: string }>)[0].text;
@@ -104,6 +133,7 @@ describe('MCP tools', () => {
     expect(text).toContain('Onda: 1.5 m @ 9.2 s');
     expect(text).toContain('Vento do modelo: 5.0 m/s (10 kt)');
     expect(text).toContain('Maré: Maré a Subir');
+    expect(text).toContain('face ao nível médio do mar');
   });
 
   it('get_forecast clamps days to 10 and returns hourly rows', async () => {
@@ -111,6 +141,7 @@ describe('MCP tools', () => {
     const text = (result.content as Array<{ text: string }>)[0].text;
     expect(result.isError).toBe(false);
     expect(text).toContain('pedido 10 dia(s)');
+    expect(text).toContain('Horas locais do spot');
     expect(text).toContain('| Hora | Onda | Período |');
   });
 

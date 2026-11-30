@@ -32,7 +32,9 @@ export interface Env {
 
 export function dataOrigin(env: Env): string {
   const value = env.DATA_ORIGIN?.trim() || SITE_ORIGIN;
-  return value.replace(/\/+$/, '');
+  let end = value.length;
+  while (end > 0 && value[end - 1] === '/') end -= 1;
+  return value.slice(0, end);
 }
 
 export function integerEnv(value: string | undefined, fallback: number): number {

@@ -371,7 +371,7 @@ function renderConditions(spot: CatalogSpot, conditions: unknown): string {
     `- Vento do modelo: ${fmtWindMs(conditions.windSpeed)}, direção ${fmtDirection(conditions.windDirection)}, rajada ${fmtWindMs(conditions.windGust)}`,
     `- Água: ${fmtNumber(conditions.waterTemp, 1, ' °C')}`,
     `- Corrente: ${fmtNumber(conditions.currentSpeed, 2, ' m/s')}, direção ${fmtDirection(conditions.currentDir)}`,
-    `- Maré: ${escapeMd(conditions.tideLabel ?? conditions.tideStatus ?? '—')} (${fmtNumber(conditions.tideHeight, 2, ' m')} face ao zero hidrográfico)`,
+    `- Maré: ${escapeMd(conditions.tideLabel ?? conditions.tideStatus ?? '—')} (${fmtNumber(conditions.tideHeight, 2, ' m')} face ao nível médio do mar)`,
   ];
 
   if (observed) {
@@ -421,7 +421,7 @@ function renderForecast(spot: CatalogSpot, raw: unknown, days: number, now = new
     '',
     `Fonte: https://ventu.surf/data/forecasts/${spot.slug}.json · ${rows.length} horas mostradas · pedido ${days} dia(s)`,
     staleNote,
-    'Horas em UTC tal como publicadas. Vento em m/s, com conversão aproximada para nós.',
+    'Horas locais do spot tal como publicadas, com o offset UTC explícito em cada linha. Vento em m/s, com conversão aproximada para nós.',
     '',
     '| Hora | Onda | Período | Swell | Dir. onda | Vento | Rajada | Dir. vento | Maré | Água |',
     '|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|',

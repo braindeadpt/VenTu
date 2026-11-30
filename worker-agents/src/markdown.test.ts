@@ -1,15 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import fixture from '../test-fixtures/page.html?raw';
-import { buildFrontmatter, convertHtmlToMarkdown, extractJsonLd, extractMainSubtree } from './markdown';
+import { buildFrontmatter, convertHtmlToMarkdown, extractJsonLd } from './markdown';
 
 describe('HTML → Markdown conversion', () => {
-  it('extracts the balanced main subtree', () => {
-    const subtree = extractMainSubtree(fixture);
-    expect(subtree).toContain('<main id="main-content">');
-    expect(subtree).not.toContain('<footer>');
-    expect(subtree).not.toContain('<head>');
-  });
-
   it('extracts JSON-LD without stripping it as a normal script', () => {
     expect(extractJsonLd(fixture)).toEqual([
       '{"@context":"https://schema.org","@type":"Beach","name":"Carcavelos"}',
@@ -41,5 +34,49 @@ describe('HTML → Markdown conversion', () => {
     expect(result.markdown).not.toContain('secret hidden chrome');
     expect(result.markdown).not.toContain('window.tracking');
     expect(result.markdown).not.toContain('<svg');
+  });
+
+  it('keeps main content inside a hidden React/Next streaming transport wrapper', () => {
+    const html = `<!doctype html>
+<html><body>
+  <div hidden id="S:0"><main>
+    <h1>Conteúdo real</h1>
+    <div hidden>chrome interno escondido</div>
+    <p>texto público</p>
+  </main></div>
+</body></html>`;
+
+    const result = convertHtmlToMarkdown(html, 'https://ventu.surf/pt/');
+    expect(result.markdown).toContain('# Conteúdo real');
+    expect(result.markdown).toContain('texto público');
+    expect(result.markdown).not.toContain('chrome interno escondido');
+  });
+
+  it('removes scripts and styles through the DOM parser, including malformed script end tags', () => {
+    const newlineScriptEnd = '</script\nfoo>';
+    const tabNewlineScriptEnd = '</script\t\n bar>';
+    const html = `<!doctype html>
+<html><body><main>
+  <h1>Conteúdo seguro</h1>
+  <script>alert(1)</script>
+  <p>antes</p>
+  <script>alert(2)${newlineScriptEnd}
+  <p>depois</p>
+  <script>alert(3)${tabNewlineScriptEnd}
+  <style>.injected { color: red }</style>
+  <p>fim</p>
+</main></body></html>`;
+
+    const result = convertHtmlToMarkdown(html, 'https://ventu.surf/pt/');
+    expect(result.markdown).toContain('# Conteúdo seguro');
+    expect(result.markdown).toContain('antes');
+    expect(result.markdown).toContain('depois');
+    expect(result.markdown).toContain('fim');
+    expect(result.markdown).not.toContain('alert(1)');
+    expect(result.markdown).not.toContain('alert(2)');
+    expect(result.markdown).not.toContain('alert(3)');
+    expect(result.markdown).not.toContain('.injected');
+    expect(result.markdown).not.toContain('<script');
+    expect(result.markdown).not.toContain('<style');
   });
 });

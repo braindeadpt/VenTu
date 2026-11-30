@@ -10,8 +10,11 @@ const AGENT_DOCUMENTATION = 'https://developers.cloudflare.com/ai-search/how-to/
 
 interface DominoElement {
   parentNode: { removeChild(node: unknown): unknown } | null;
+  textContent?: string | null;
   getAttribute(name: string): string | null;
   setAttribute(name: string, value: string): void;
+  remove(): void;
+  appendChild(node: DominoElement): unknown;
   querySelector(selector: string): DominoElement | null;
   querySelectorAll(selector: string): ArrayLike<DominoElement>;
 }
@@ -20,7 +23,21 @@ interface DominoDocument {
   body?: DominoElement | null;
   documentElement?: DominoElement | null;
   querySelector(selector: string): DominoElement | null;
+  querySelectorAll(selector: string): ArrayLike<DominoElement>;
 }
+
+const NON_CONTENT_SELECTORS = [
+  'script',
+  'style',
+  'noscript',
+  'template',
+  'svg',
+  'nav',
+  'footer',
+  'header',
+  '[hidden]',
+  '[aria-hidden="true"]',
+] as const;
 
 const turndown = new TurndownService({
   headingStyle: 'atx',
@@ -34,53 +51,22 @@ const turndown = new TurndownService({
 });
 turndown.use(gfm);
 
-function decodeEntities(value: string): string {
-  const named: Record<string, string> = {
-    amp: '&',
-    lt: '<',
-    gt: '>',
-    quot: '"',
-    apos: "'",
-    nbsp: ' ',
-  };
-  return value.replace(/&(#x?[0-9a-f]+|[a-z][a-z0-9]+);/gi, (entity, body: string) => {
-    const lower = body.toLowerCase();
-    if (lower.startsWith('#x')) {
-      const code = Number.parseInt(lower.slice(2), 16);
-      return Number.isFinite(code) ? String.fromCodePoint(code) : entity;
-    }
-    if (lower.startsWith('#')) {
-      const code = Number.parseInt(lower.slice(1), 10);
-      return Number.isFinite(code) ? String.fromCodePoint(code) : entity;
-    }
-    return named[lower] ?? entity;
-  });
-}
-
-function parseAttributes(input: string): Record<string, string> {
-  const attributes: Record<string, string> = {};
-  const re = /([a-zA-Z_:][-a-zA-Z0-9_:.]*)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/g;
-  let match: RegExpExecArray | null;
-  while ((match = re.exec(input))) {
-    attributes[match[1].toLowerCase()] = decodeEntities(match[2] ?? match[3] ?? match[4] ?? '');
-  }
-  return attributes;
+function parseHtml(html: string): DominoDocument {
+  return createDocument(html, true) as DominoDocument;
 }
 
 function collapse(value: string): string {
   return value.replace(/\s+/g, ' ').trim();
 }
 
-/** Extracts the meta fields defined by Cloudflare Markdown for Agents. */
-export function extractMetaFields(html: string): Record<'title' | 'description' | 'image', string | undefined> {
+function extractMetaFieldsFromDocument(
+  document: DominoDocument,
+): Record<'title' | 'description' | 'image', string | undefined> {
   const values: Record<string, string> = {};
-  const metaRe = /<meta\b([^>]*)>/gi;
-  let match: RegExpExecArray | null;
-  while ((match = metaRe.exec(html))) {
-    const attrs = parseAttributes(match[1]);
-    const key = (attrs.name ?? attrs.property ?? '').toLowerCase();
-    const content = collapse(attrs.content ?? '');
-    if (!content) continue;
+  for (const meta of Array.from(document.querySelectorAll('meta'))) {
+    const key = (meta.getAttribute('name') ?? meta.getAttribute('property') ?? '').toLowerCase();
+    const content = collapse(meta.getAttribute('content') ?? '');
+    if (!key || !content) continue;
     if (!(key in values)) values[key] = content;
   }
 
@@ -89,6 +75,11 @@ export function extractMetaFields(html: string): Record<'title' | 'description' 
     description: values.description ?? values['og:description'],
     image: values['og:image'],
   };
+}
+
+/** Extracts the meta fields defined by Cloudflare Markdown for Agents. */
+export function extractMetaFields(html: string): Record<'title' | 'description' | 'image', string | undefined> {
+  return extractMetaFieldsFromDocument(parseHtml(html));
 }
 
 function yamlString(value: string): string {
@@ -102,8 +93,8 @@ function yamlString(value: string): string {
  * emitted because this worker itself provides the discovery representation;
  * title/description/image follow the documented meta-tag fallbacks.
  */
-export function buildFrontmatter(html: string): string {
-  const meta = extractMetaFields(html);
+function buildFrontmatterFromDocument(document: DominoDocument): string {
+  const meta = extractMetaFieldsFromDocument(document);
   const lines = ['---', 'agent:'];
   lines.push(`  instructions: ${yamlString(AGENT_INSTRUCTIONS)}`);
   lines.push(`  endpoint: ${yamlString(AGENT_ENDPOINT)}`);
@@ -116,56 +107,54 @@ export function buildFrontmatter(html: string): string {
   return lines.join('\n');
 }
 
-/** Extracts JSON-LD script bodies before all scripts are stripped. */
-export function extractJsonLd(html: string): string[] {
+export function buildFrontmatter(html: string): string {
+  return buildFrontmatterFromDocument(parseHtml(html));
+}
+
+function extractJsonLdFromDocument(document: DominoDocument): string[] {
   const blocks: string[] = [];
-  const scriptRe = /<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi;
-  let match: RegExpExecArray | null;
-  while ((match = scriptRe.exec(html))) {
-    const attrs = parseAttributes(match[1]);
-    if ((attrs.type ?? '').toLowerCase() !== 'application/ld+json') continue;
-    const body = match[2].trim();
+  for (const script of Array.from(document.querySelectorAll('script'))) {
+    const type = collapse(script.getAttribute('type') ?? '').toLowerCase();
+    if (type !== 'application/ld+json') continue;
+    const body = (script.textContent ?? '').trim();
     if (body) blocks.push(body);
   }
   return blocks;
 }
 
-function stripScriptsAndStyles(html: string): string {
-  return html
-    .replace(/<script\b[^>]*>[\s\S]*?<\/script\s*>/gi, '')
-    .replace(/<style\b[^>]*>[\s\S]*?<\/style\s*>/gi, '');
+/** Extracts JSON-LD script bodies before all scripts are removed from the DOM. */
+export function extractJsonLd(html: string): string[] {
+  return extractJsonLdFromDocument(parseHtml(html));
 }
 
-/** Returns the first balanced <main> subtree when one exists. */
-export function extractMainSubtree(html: string): string {
-  const open = /<main\b[^>]*>/i.exec(html);
-  if (!open) return html;
+function removeAll(root: DominoDocument | DominoElement, selector: string): void {
+  const nodes = Array.from(root.querySelectorAll(selector));
+  for (const node of nodes) node.remove();
+}
 
-  const tagRe = /<(\/?)main\b[^>]*>/gi;
-  tagRe.lastIndex = open.index + open[0].length;
-  let depth = 1;
-  let match: RegExpExecArray | null;
-  while ((match = tagRe.exec(html))) {
-    if (match[1]) depth -= 1;
-    else depth += 1;
-    if (depth === 0) {
-      return html.slice(open.index, match.index + match[0].length);
+/**
+ * React/Next streaming places the real streamed subtree in a hidden carrier
+ * such as <div hidden id="S:0">; runtime scripts later move it into the visible
+ * document. Hoist only main elements from those framework carriers before the
+ * semantic hidden-content cleanup, or static exports would lose their actual
+ * page body. Ordinary hidden content is still removed below.
+ */
+function hoistStreamingCarrierMains(document: DominoDocument): void {
+  const body = document.body;
+  if (!body) return;
+  for (const carrier of Array.from(document.querySelectorAll('div[hidden]'))) {
+    const id = carrier.getAttribute('id') ?? '';
+    if (!id.startsWith('S:')) continue;
+    for (const main of Array.from(carrier.querySelectorAll('main'))) {
+      main.parentNode?.removeChild(main);
+      body.appendChild(main);
     }
   }
-  return html.slice(open.index);
 }
 
-function removeAll(root: DominoElement, selector: string): void {
-  const nodes = Array.from(root.querySelectorAll(selector));
-  for (const node of nodes) {
-    node.parentNode?.removeChild(node);
-  }
-}
-
-function extractBaseHref(html: string, pageUrl: string): string {
-  const match = /<base\b([^>]*)>/i.exec(html);
-  if (!match) return pageUrl;
-  const href = parseAttributes(match[1]).href;
+function extractBaseHref(document: DominoDocument, pageUrl: string): string {
+  const base = document.querySelector('base');
+  const href = base?.getAttribute('href');
   if (!href) return pageUrl;
   try {
     return new URL(href, pageUrl).href;
@@ -207,33 +196,27 @@ export interface MarkdownConversion {
 
 /** Converts one HTML page to the Markdown-for-Agents-compatible document. */
 export function convertHtmlToMarkdown(html: string, pageUrl: string): MarkdownConversion {
-  const jsonLd = extractJsonLd(html);
-  const baseUrl = extractBaseHref(html, pageUrl);
-  const withoutScripts = stripScriptsAndStyles(html);
-  const subtree = extractMainSubtree(withoutScripts);
-  const document = createDocument(subtree, true) as DominoDocument;
+  // Domino is a real HTML parser, so raw-text edge cases such as whitespace or
+  // attributes in a closing </script> tag are tokenized according to the HTML
+  // algorithm. Security cleanup is exclusively DOM node removal below; no
+  // regular expression is used to sanitize untrusted markup.
+  const document = parseHtml(html);
+  const jsonLd = extractJsonLdFromDocument(document);
+  const baseUrl = extractBaseHref(document, pageUrl);
+  const frontmatter = buildFrontmatterFromDocument(document);
+
+  hoistStreamingCarrierMains(document);
+  for (const selector of NON_CONTENT_SELECTORS) removeAll(document, selector);
+
   const main = document.querySelector('main');
   const root = main ?? document.body ?? document.documentElement;
   if (!root) {
-    return { markdown: '', frontmatter: buildFrontmatter(html), jsonLd, bodyMarkdown: '' };
+    return { markdown: '', frontmatter, jsonLd, bodyMarkdown: '' };
   }
 
-  // Remove non-content chrome in the DOM (the regex pass above is only a
-  // size/CPU optimization; this is the semantic cleanup required by the spec).
-  removeAll(root, 'script');
-  removeAll(root, 'style');
-  removeAll(root, 'nav');
-  removeAll(root, 'footer');
-  removeAll(root, 'header');
-  removeAll(root, '[hidden]');
-  removeAll(root, '[aria-hidden="true"]');
-  removeAll(root, 'noscript');
-  removeAll(root, 'template');
-  removeAll(root, 'svg');
   resolveRelativeUrls(root, baseUrl);
 
   const bodyMarkdown = cleanWhitespace(turndown.turndown(root));
-  const frontmatter = buildFrontmatter(html);
   let markdown = `${frontmatter}\n\n${bodyMarkdown.trimEnd()}\n`;
   if (jsonLd.length) {
     markdown += `\n\`\`\`json\n${jsonLd.join('\n')}\n\`\`\`\n`;
