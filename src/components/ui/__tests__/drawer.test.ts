@@ -78,7 +78,7 @@ describe('Drawer — abrir/fechar (regressão #455)', () => {
     act(() => {
       vi.advanceTimersByTime(FRAME_MS);
     });
-    expect(dialog()!.style.transform).toBe('translateX(0)');
+    expect(dialog()!.style.transform).toMatch(/^translateX\(0(?:px)?\)$/);
   });
 
   it('o botão fechar mantém o alvo de toque de 44x44 px (ícone nos 20 px)', () => {
