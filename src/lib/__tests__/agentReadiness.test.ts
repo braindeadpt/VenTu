@@ -1,12 +1,37 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it, vi } from 'vitest';
+
+vi.mock('@/components/RootLocaleRedirect', () => ({ default: () => null }));
+
+import RootPage from '@/app/page';
 
 const PUBLIC_DIR = path.resolve(process.cwd(), 'public');
 const WELL_KNOWN_DIR = path.join(PUBLIC_DIR, '.well-known');
 
 describe('Agent Readiness static artifacts', () => {
+  it('a raiz / renderiza contacto, About e Organization JSON-LD em HTML estático', () => {
+    const html = renderToStaticMarkup(createElement(RootPage));
+
+    // agentsready.dev e crawlers simples leem `/` sem executar o redirect de
+    // locale — estes sinais não podem voltar a ficar fechados num <noscript>.
+    expect(html).toContain('href="mailto:contacto@ventu.surf"');
+    expect(html).toContain('contacto@ventu.surf</a>');
+    expect(html).toContain('Contacto:');
+    expect(html).toMatch(/href="\/pt\/about\/?"/);
+    expect(html).toContain('>Sobre</a>');
+    expect(html).toContain('type="application/ld+json"');
+    expect(html).toContain('"@type":"Organization"');
+    expect(html).not.toContain('<noscript>');
+
+    for (const locale of ['pt', 'en', 'es', 'de', 'fr']) {
+      expect(html).toMatch(new RegExp(`href="/${locale}/?"`));
+    }
+  });
+
   it('public/.well-known/api-catalog é JSON RFC 9727 válido apontando para ventu.surf', () => {
     const filePath = path.join(WELL_KNOWN_DIR, 'api-catalog');
     const raw = fs.readFileSync(filePath, 'utf8');

@@ -324,13 +324,22 @@ export function buildWebApplicationJsonLd(locale: Locale) {
   };
 }
 
-export function buildOrganizationJsonLd() {
+export function buildOrganizationJsonLd(locale: Locale = 'pt') {
+  const loc = validateLocale(locale);
   return {
     '@context': 'https://schema.org',
     '@type': 'Organization',
     name: SITE_NAME,
     url: SITE_URL,
-    logo: absoluteUrl('/og-image.png'),
+    description: pickLocale(loc, {
+      pt: 'Previsões e scores de condições para surf, kitesurf, windsurf e outros desportos náuticos em Portugal.',
+      en: 'Forecasts and condition scores for surfing, kitesurfing, windsurfing and other water sports in Portugal.',
+      es: 'Previsiones y scores de condiciones para surf, kitesurf, windsurf y otros deportes náuticos en Portugal.',
+      de: 'Vorhersagen und Bewertungen der Bedingungen für Surfen, Kitesurfen, Windsurfen und andere Wassersportarten in Portugal.',
+      fr: 'Prévisions et scores des conditions pour le surf, le kitesurf, la planche à voile et d’autres sports nautiques au Portugal.',
+    }),
+    logo: absoluteUrl('/icon-512.png'),
+    email: 'contacto@ventu.surf',
     sameAs: ['https://github.com/braindeadpt/ventu'],
   };
 }

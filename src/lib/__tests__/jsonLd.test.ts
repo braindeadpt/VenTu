@@ -1,7 +1,10 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { jsonLdHtml } from '../jsonLd';
-import { buildSpotJsonLd } from '../seo';
+import { buildOrganizationJsonLd, buildSpotJsonLd } from '../seo';
 import { getSpotBySlug } from '../spots';
+import { locales } from '../i18n';
 
 describe('jsonLdHtml (H1 — JSON-LD script breakout)', () => {
   it('neutralises a </script> breakout while staying valid JSON', () => {
@@ -39,6 +42,40 @@ describe('jsonLdHtml (H1 — JSON-LD script breakout)', () => {
       n: 42,
       s: 'Nazaré',
     });
+  });
+});
+
+describe('buildOrganizationJsonLd — sinais canónicos da organização', () => {
+  it('inclui identidade, descrição, contacto e logo raster quadrado', () => {
+    const org = buildOrganizationJsonLd('pt');
+
+    expect(org).toMatchObject({
+      '@context': 'https://schema.org',
+      '@type': 'Organization',
+      name: 'VenTu',
+      url: 'https://ventu.surf',
+      logo: 'https://ventu.surf/icon-512.png',
+      email: 'contacto@ventu.surf',
+    });
+    expect(org.description).toContain('Portugal');
+    expect(org.description.length).toBeGreaterThan(40);
+    expect(org.sameAs).toEqual(['https://github.com/braindeadpt/ventu']);
+  });
+
+  it('localiza a descrição nos cinco locales suportados', () => {
+    const descriptions = locales.map((locale) => buildOrganizationJsonLd(locale).description);
+
+    expect(new Set(descriptions).size).toBe(locales.length);
+    for (const description of descriptions) {
+      expect(description).toContain('Portugal');
+    }
+  });
+
+  it('o logo declarado existe em public/ para o static export', () => {
+    const logoPathname = new URL(buildOrganizationJsonLd('pt').logo).pathname.replace(/^\/+/, '');
+    const logoFile = path.join(process.cwd(), 'public', logoPathname);
+
+    expect(fs.existsSync(logoFile)).toBe(true);
   });
 });
 
