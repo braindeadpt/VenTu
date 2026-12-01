@@ -71,11 +71,16 @@ describe('buildOrganizationJsonLd — sinais canónicos da organização', () =>
     }
   });
 
-  it('o logo declarado existe em public/ para o static export', () => {
+  it('o logo declarado e gerado no build para o static export', () => {
+    // icon-512.png e artefacto gerado por scripts/generate-favicons.mjs a partir
+    // de public/apple-touch-icon.svg — nao e tracked nem existe antes do build.
+    // A garantia honesta: a fonte existe E o gerador produz o ficheiro declarado.
     const logoPathname = new URL(buildOrganizationJsonLd('pt').logo).pathname.replace(/^\/+/, '');
-    const logoFile = path.join(process.cwd(), 'public', logoPathname);
+    const sourceSvg = path.join(process.cwd(), 'public', 'apple-touch-icon.svg');
+    const generator = fs.readFileSync(path.join(process.cwd(), 'scripts', 'generate-favicons.mjs'), 'utf8');
 
-    expect(fs.existsSync(logoFile)).toBe(true);
+    expect(fs.existsSync(sourceSvg)).toBe(true);
+    expect(generator).toContain(logoPathname);
   });
 });
 
