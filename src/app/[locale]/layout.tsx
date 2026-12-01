@@ -53,7 +53,7 @@ export default async function LocaleLayout({
 
   const loc = validLocale as Locale
   const htmlLang = LOCALE_HTML_LANG[loc]
-  const jsonLd = [buildWebApplicationJsonLd(loc), buildOrganizationJsonLd()]
+  const jsonLd = [buildWebApplicationJsonLd(loc), buildOrganizationJsonLd(loc)]
 
   return (
     <ClientProviders>

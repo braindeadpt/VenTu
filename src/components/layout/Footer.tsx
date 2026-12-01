@@ -57,6 +57,16 @@ export default function Footer({ locale }: FooterProps) {
             <p className="text-sm text-fg-muted leading-relaxed">
               {t.footer.tagline.replace('{schedule}', pipelineSchedule(locale))}
             </p>
+            <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-fg-muted">
+              <span className="text-fg-subtle">{t.footer.contact}:</span>
+              <a
+                href="mailto:contacto@ventu.surf"
+                className="inline-flex min-h-[44px] md:min-h-0 items-center gap-2 text-fg-muted hover:text-fg transition-colors underline underline-offset-4"
+              >
+                <Mail className="w-4 h-4" aria-hidden />
+                contacto@ventu.surf
+              </a>
+            </p>
           </div>
 
           <FooterSection title={t.nav.explorar}>
@@ -187,13 +197,6 @@ export default function Footer({ locale }: FooterProps) {
               </li>
               <li>{t.footer.attribNews}</li>
               <li className="pt-2 flex flex-col gap-1">
-                <a
-                  href="mailto:contacto@ventu.surf"
-                  className="inline-flex items-center gap-2 min-h-[44px] md:min-h-0 text-sm text-fg-muted hover:text-fg transition-colors"
-                >
-                  <Mail className="w-4 h-4" />
-                  contacto@ventu.surf
-                </a>
                 <a
                   href="https://github.com/braindeadpt/ventu"
                   target="_blank"
