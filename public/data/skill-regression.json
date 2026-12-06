@@ -1,0 +1,212 @@
+{
+  "source": "forecast-skill-regression",
+  "checkedAt": "2026-12-06T16:07:01.934Z",
+  "windowDays": 60,
+  "recentDays": 7,
+  "baselineDays": 21,
+  "thresholds": {
+    "rmseWorseM": 0.3,
+    "meAbsWorseM": 0.3
+  },
+  "platformThresholds": {
+    "nCollapseFactor": 0.5,
+    "minBaselinePlatformN": 10,
+    "minRecentPlatformDays": 1,
+    "minBaselinePlatformDays": 3
+  },
+  "minRecentSnapshots": 2,
+  "minBaselineSnapshots": 3,
+  "byBuoy": {
+    "4": {
+      "name": "CSA92/D",
+      "origin": "ih",
+      "recent": {
+        "snapshots": 7,
+        "rmse": 0.6900000000000001,
+        "me": 0.5242857142857142,
+        "n": 622.1428571428571
+      },
+      "baseline": {
+        "snapshots": 21,
+        "rmse": 0.647142857142857,
+        "me": 0.46571428571428586,
+        "n": 594.5714285714286
+      },
+      "rmseDelta": 0.04,
+      "meAbsDelta": 0.06,
+      "verdict": "ok"
+    },
+    "19": {
+      "name": "CSA83/1D",
+      "origin": "ih",
+      "recent": {
+        "snapshots": 7,
+        "rmse": 0.3814285714285714,
+        "me": 0.20142857142857143,
+        "n": 671.1428571428571
+      },
+      "baseline": {
+        "snapshots": 21,
+        "rmse": 0.3566666666666666,
+        "me": 0.15476190476190477,
+        "n": 640.6190476190476
+      },
+      "rmseDelta": 0.02,
+      "meAbsDelta": 0.05,
+      "verdict": "ok"
+    },
+    "20": {
+      "name": "CSA82/D",
+      "origin": "ih",
+      "recent": {
+        "snapshots": 7,
+        "rmse": 0.3014285714285715,
+        "me": 0.13571428571428573,
+        "n": 670.1428571428571
+      },
+      "baseline": {
+        "snapshots": 21,
+        "rmse": 0.31476190476190463,
+        "me": 0.15428571428571425,
+        "n": 570.4285714285714
+      },
+      "rmseDelta": -0.01,
+      "meAbsDelta": -0.02,
+      "verdict": "ok"
+    },
+    "33": {
+      "name": "CSA94",
+      "origin": "ih",
+      "recent": {
+        "snapshots": 7,
+        "rmse": 0.4042857142857143,
+        "me": -0.3028571428571429,
+        "n": 663.4285714285714
+      },
+      "baseline": {
+        "snapshots": 21,
+        "rmse": 0.3933333333333333,
+        "me": -0.27,
+        "n": 635.8095238095239
+      },
+      "rmseDelta": 0.01,
+      "meAbsDelta": 0.03,
+      "verdict": "ok"
+    },
+    "86": {
+      "name": "BOND5",
+      "origin": "ih",
+      "recent": {
+        "snapshots": 7,
+        "rmse": 1.0985714285714285,
+        "me": 0.8785714285714287,
+        "n": 666.8571428571429
+      },
+      "baseline": {
+        "snapshots": 21,
+        "rmse": 1.0876190476190477,
+        "me": 0.8561904761904762,
+        "n": 636.1428571428571
+      },
+      "rmseDelta": 0.01,
+      "meAbsDelta": 0.02,
+      "verdict": "ok"
+    },
+    "6200084": {
+      "name": "Cabo Silleiro",
+      "origin": "wmo-es",
+      "recent": {
+        "snapshots": 7,
+        "rmse": 0.982857142857143,
+        "me": 0.7128571428571429,
+        "n": 308.42857142857144
+      },
+      "baseline": {
+        "snapshots": 21,
+        "rmse": 0.9233333333333337,
+        "me": 0.7533333333333334,
+        "n": 494
+      },
+      "rmseDelta": 0.06,
+      "meAbsDelta": -0.04,
+      "verdict": "ok"
+    },
+    "6200085": {
+      "name": "Golfo de Cádiz",
+      "origin": "wmo-es",
+      "recent": {
+        "snapshots": 7,
+        "rmse": 0.9085714285714286,
+        "me": 0.6814285714285715,
+        "n": 521.8571428571429
+      },
+      "baseline": {
+        "snapshots": 21,
+        "rmse": 0.8457142857142858,
+        "me": 0.703809523809524,
+        "n": 528.7142857142857
+      },
+      "rmseDelta": 0.06,
+      "meAbsDelta": -0.02,
+      "verdict": "ok"
+    },
+    "6200199": {
+      "name": "Nazaré Costeira (WMO)",
+      "recent": {
+        "snapshots": 7,
+        "rmse": 0.3742857142857142,
+        "me": 0.08714285714285715,
+        "n": 532.2857142857143
+      },
+      "baseline": {
+        "snapshots": 21,
+        "rmse": 0.34285714285714286,
+        "me": 0.04666666666666669,
+        "n": 498.0952380952381
+      },
+      "rmseDelta": 0.03,
+      "meAbsDelta": 0.04,
+      "verdict": "ok"
+    }
+  },
+  "regressions": [],
+  "platforms": {
+    "ih": {
+      "platform": "ih",
+      "name": "IH (Datawell)",
+      "recent": {
+        "days": 7,
+        "n": 3293.71,
+        "me": 0.2845619361554476
+      },
+      "baseline": {
+        "days": 21,
+        "n": 3077.57,
+        "me": 0.2713390273716134
+      },
+      "meAbsDelta": 0.01,
+      "nDeltaFraction": null,
+      "verdict": "ok",
+      "reasons": []
+    },
+    "wmo-es": {
+      "platform": "wmo-es",
+      "name": "WMO-ES (Copernicus)",
+      "recent": {
+        "days": 7,
+        "n": 1362.57,
+        "me": 0.4564436988886558
+      },
+      "baseline": {
+        "days": 21,
+        "n": 1520.81,
+        "me": 0.5048198014841719
+      },
+      "meAbsDelta": -0.05,
+      "nDeltaFraction": null,
+      "verdict": "ok",
+      "reasons": []
+    }
+  },
+  "platformAlerts": []
+}
