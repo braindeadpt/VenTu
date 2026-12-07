@@ -136,7 +136,7 @@
 /* no peek da folha 390 os dois interruptores são botões de estado (`.f-bt` da maquete): o
    mesmo role="switch"/aria-checked, o estado lê-se no contorno sol em vez do trilho */
 [data-pele='v6'] [data-mx='switch'][data-compacto]{
-  justify-content:center;gap:0;padding:0 10px;border-radius:12px;font:700 13.5px/1 var(--txt);
+  justify-content:center;gap:0;padding:0 10px;border-radius:12px;font:700 13.5px/1.35 var(--txt);
   background:rgba(243,248,251,.07);box-shadow:inset 0 0 0 1.5px rgba(243,248,251,.14);
 }
 [data-pele='v6'] [data-mx='switch'][data-compacto][aria-checked='true']{background:rgba(255,201,60,.12);box-shadow:inset 0 0 0 1.5px rgba(255,201,60,.6)}
@@ -426,7 +426,7 @@
 
 /* menu Camadas (popover portalizado): vidro, título v6, linhas com ícone em caixa e interruptor sol */
 [data-pele='v6'][data-map-layers-popover]{
-  width:min(350px,calc(100vw - 2rem));padding:14px 8px 10px;border:0;border-radius:16px;
+  width:min(350px,calc(100vw - 24px));padding:14px 8px 10px;border:0;border-radius:16px;
   background:rgba(3,14,24,.92);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
   box-shadow:inset 0 0 0 1.5px rgba(243,248,251,.12),0 18px 40px -18px rgba(0,0,0,.75);
   color:var(--espuma);font-family:var(--txt);
@@ -512,6 +512,11 @@
    A altura e a pseudo-área de toque de 44 px ficam as do componente. 17 px é o tamanho do
    telemóvel na maquete; sem @media aqui, fica o mesmo no desktop (cabe a 390 px). */
 [data-pele='v6'] [data-map-sea-mode]{border:0;background:rgba(3,14,24,.9);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:inset 0 0 0 1.5px rgba(243,248,251,.12),0 18px 40px -18px rgba(0,0,0,.75)}
+[data-pele='v6'] [data-map-sea-mode-compact]{background:transparent;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+[data-pele='v6'] [data-map-sea-mode-trigger]{border:0;background:rgba(3,14,24,.9);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:inset 0 0 0 1.5px rgba(243,248,251,.14),0 14px 32px -14px rgba(0,0,0,.78);font:800 italic 17px/1 var(--disp);text-transform:uppercase;letter-spacing:.02em;color:var(--espuma)}
+[data-pele='v6'] [data-map-sea-mode-compact]:not([data-map-sea-mode='none']) [data-map-sea-mode-trigger]{background:var(--sol);color:var(--abismo);box-shadow:0 12px 28px -12px rgba(0,0,0,.75)}
+[data-pele='v6'] [data-map-sea-mode-compact]:not([data-map-sea-mode='none']) [data-map-sea-mode-trigger] svg{color:var(--abismo)}
+[data-pele='v6'] [data-map-sea-mode-popover]{border:0;border-radius:16px;padding:6px;background:rgba(3,14,24,.94);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:inset 0 0 0 1.5px rgba(243,248,251,.14),0 18px 40px -14px rgba(0,0,0,.85)}
 [data-pele='v6'] [data-map-sea-mode-option]{padding:0 13px;font:800 italic 17px/1 var(--disp);text-transform:uppercase;letter-spacing:.02em;color:var(--espuma)}
 [data-pele='v6'] [data-map-sea-mode-option][aria-checked='true']{background:var(--sol);color:var(--abismo)}
 [data-pele='v6'] [data-map-sea-mode-option][aria-checked='false']:hover{background:rgba(243,248,251,.08);color:var(--sol)}

@@ -391,6 +391,15 @@ export default function MapLayersMenu({
       const r = triggerRef.current?.getBoundingClientRect();
       if (r) {
         const w = Math.min(320, window.innerWidth - 32);
+        // A classe max-h-[min(70vh,560px)] sozinha não garante que o fundo do
+        // painel fica dentro do viewport (os clamps de top assumem alturas
+        // fixas). Limitamos a altura ao espaço real disponível — sem mínimo,
+        // para o cap do viewport ser sempre efectivo.
+        const capH = (space: number) =>
+          Math.max(
+            0,
+            Math.min(560, Math.round(window.innerHeight * 0.7), Math.floor(space)),
+          );
         if (direction === 'up') {
           setPos({
             bottom: window.innerHeight - r.top + 8,
@@ -398,17 +407,35 @@ export default function MapLayersMenu({
               16,
               Math.min(window.innerWidth - w - 16, window.innerWidth - r.right),
             ),
+            maxHeight: capH(r.top - 16),
           });
         } else if (direction === 'left') {
-          // Pilha à direita (UX v3 §2): o painel abre à esquerda do trigger,
-          // topo alinhado — nunca cobre os botões restantes da pilha.
-          setPos({
-            top: Math.max(8, Math.min(window.innerHeight - 440, r.top)),
-            right: window.innerWidth - r.left + 8,
-          });
+          // Pilha à direita (UX v3 §2): em desktop abre à esquerda do trigger;
+          // em mobile/ecrãs estreitos onde não cabe à esquerda com margem de
+          // 12 px, centra dentro do viewport para nunca cortar à esquerda.
+          const popW = Math.min(350, window.innerWidth - 24);
+          if (r.left - 8 < popW + 12) {
+            const top = Math.max(
+              56,
+              Math.min(window.innerHeight - 420, r.bottom + 8),
+            );
+            setPos({
+              top,
+              left: Math.max(12, Math.round((window.innerWidth - popW) / 2)),
+              maxHeight: capH(window.innerHeight - top - 12),
+            });
+          } else {
+            const top = Math.max(8, Math.min(window.innerHeight - 440, r.top));
+            setPos({
+              top,
+              right: window.innerWidth - r.left + 8,
+              maxHeight: capH(window.innerHeight - top - 12),
+            });
+          }
         } else {
+          const top = r.bottom + 8;
           setPos({
-            top: r.bottom + 8,
+            top,
             left: Math.max(
               16,
               Math.min(
@@ -416,6 +443,7 @@ export default function MapLayersMenu({
                 r.left + r.width / 2 - w / 2,
               ),
             ),
+            maxHeight: capH(window.innerHeight - top - 12),
           });
         }
       }

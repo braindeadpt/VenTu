@@ -23,7 +23,7 @@ export const MAP_SST_PANE = 'sst';
 export const MAP_SST_PANE_Z = '348';
 
 export const MAP_SST_OPACITY = 0.88;
-export const MAP_SST_OPACITY_MOBILE = 0.64;
+export const MAP_SST_OPACITY_MOBILE = 0.84;
 /** Portugal SST scale: 13 °C winter north → 25 °C peak summer Algarve/islands. */
 export const MAP_SST_MIN = 13;
 export const MAP_SST_MAX = 25;
@@ -237,7 +237,10 @@ export function renderSstFieldTiles(
     if (rbox.east - rbox.west <= 0 || rbox.north - rbox.south <= 0) continue;
     const step = Math.min(baseStep, Math.max(0.004, (rbox.east - rbox.west) / (opts.mobile ? 150 : 260)));
     const viewKm = (rbox.east - rbox.west) * 85;
-    const maxDist = Math.min(fieldMaxDistKm(box.id, opts.mobile), Math.max(9, viewKm * 0.18 + 6));
+    const maxDist = Math.min(
+      Math.max(fieldMaxDistKm(box.id, opts.mobile), 68),
+      Math.max(14, viewKm * 0.25 + 10),
+    );
     const pad = maxDist / 111;
     const nearby = samples.filter(
       (s) =>

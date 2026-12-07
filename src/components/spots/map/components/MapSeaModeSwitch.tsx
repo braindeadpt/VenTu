@@ -108,7 +108,7 @@ export default function MapSeaModeSwitch({
           data-map-sea-mode-trigger
           onClick={() => setOpen((v) => !v)}
           className={cn(
-            'inline-flex h-11 items-center gap-1.5 rounded-pill border border-divider bg-bg-elevated px-3.5 text-[13px] font-semibold shadow-card',
+            'inline-flex h-11 items-center gap-1.5 rounded-pill border border-divider bg-bg-elevated px-4 text-[13px] font-semibold shadow-card',
             'transition-colors duration-150 motion-reduce:transition-none',
             value !== 'none' ? 'text-fg' : 'text-fg-muted',
           )}
@@ -120,7 +120,8 @@ export default function MapSeaModeSwitch({
           <div
             role="radiogroup"
             aria-label={labels.group}
-            className="absolute top-[calc(100%+6px)] left-1/2 -translate-x-1/2 z-[1160] flex flex-col gap-0.5 min-w-[148px] rounded-card border border-divider bg-bg-elevated p-1 shadow-card"
+            data-map-sea-mode-popover
+            className="absolute top-[calc(100%+6px)] left-1/2 -translate-x-1/2 z-[1160] flex flex-col gap-1 min-w-[156px] rounded-card border border-divider bg-bg-elevated p-1.5 shadow-card"
           >
             {MAP_SEA_MODES.map((mode, i) => {
               const active = value === mode;
@@ -142,7 +143,7 @@ export default function MapSeaModeSwitch({
                   }}
                   onKeyDown={(e) => onKeyDown(e, i)}
                   className={cn(
-                    'flex min-h-[44px] w-full items-center justify-between rounded-input px-3 text-[13px] font-medium text-left',
+                    'flex min-h-[44px] w-full items-center justify-between rounded-xl px-3.5 text-[13px] font-medium text-left',
                     'transition-colors duration-150 motion-reduce:transition-none',
                     active
                       ? 'bg-accent font-semibold text-bg-base'
