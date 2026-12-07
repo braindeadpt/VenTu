@@ -400,12 +400,21 @@ export default function MapLayersMenu({
             ),
           });
         } else if (direction === 'left') {
-          // Pilha à direita (UX v3 §2): o painel abre à esquerda do trigger,
-          // topo alinhado — nunca cobre os botões restantes da pilha.
-          setPos({
-            top: Math.max(8, Math.min(window.innerHeight - 440, r.top)),
-            right: window.innerWidth - r.left + 8,
-          });
+          // Pilha à direita (UX v3 §2): em desktop abre à esquerda do trigger;
+          // em mobile/ecrãs estreitos onde não cabe à esquerda com margem de
+          // 12 px, centra dentro do viewport para nunca cortar à esquerda.
+          const popW = Math.min(350, window.innerWidth - 24);
+          if (r.left - 8 < popW + 12) {
+            setPos({
+              top: Math.max(56, Math.min(window.innerHeight - 420, r.bottom + 8)),
+              left: Math.max(12, Math.round((window.innerWidth - popW) / 2)),
+            });
+          } else {
+            setPos({
+              top: Math.max(8, Math.min(window.innerHeight - 440, r.top)),
+              right: window.innerWidth - r.left + 8,
+            });
+          }
         } else {
           setPos({
             top: r.bottom + 8,

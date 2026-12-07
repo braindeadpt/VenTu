@@ -724,7 +724,7 @@ export default function MapExploreSheet({
         <div
           ref={attrStripRef}
           data-sheet-attribution
-          className="absolute inset-x-0 bottom-full -translate-y-1 rounded-input border border-divider bg-bg-elevated px-3 py-1.5 text-[10px] leading-snug text-fg-subtle shadow-card [&_a]:text-fg-muted [&_a]:underline"
+          className="absolute inset-x-0 bottom-full -translate-y-1 rounded-input border border-divider/60 bg-bg-base/80 px-2.5 py-0.5 text-[9.5px] leading-tight text-fg-subtle backdrop-blur-sm [&_a]:text-fg-muted [&_a]:underline"
           dangerouslySetInnerHTML={{ __html: attributionHtml }}
         />
       ) : null}
