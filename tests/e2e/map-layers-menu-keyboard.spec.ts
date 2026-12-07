@@ -172,20 +172,19 @@ test.describe('Menu Camadas — teclado (mobile 390)', { tag: '@core' }, () => {
     serviceWorkers: 'block',
   });
 
-  // No fullscreen mobile o MapControls (e o menu pill) não renderizam —
-  // as camadas vivem na grelha «Camadas» do sheet, botões nativos na ordem
-  // de Tab. O contrato teclável equivalente: focáveis via Tab e toggláveis
-  // com Enter/Space, com aria-pressed.
-  test('toggles de camadas do sheet são operáveis por teclado', async ({ page }) => {
+  // No fullscreen mobile as camadas vivem no menu «Camadas» da pilha direita
+  // (fonte única desktop + mobile), sem duplicação no sheet.
+  test('toggles do menu Camadas em mobile são operáveis por teclado', async ({ page }) => {
     await openMapa(page);
-    await page.locator('[data-sheet-grabber]').click(); // peek → half
-    const group = page
-      .locator('[data-explore-sheet]')
-      .getByRole('group', { name: 'Camadas' })
-      .first();
-    await expect(group).toBeVisible({ timeout: 20_000 });
+    const trigger = page.locator('[data-map-layers-menu]').first();
+    await expect(trigger).toBeVisible({ timeout: 20_000 });
+    await trigger.focus();
+    await page.keyboard.press('Enter');
 
-    const toggles = group.locator('button:not([disabled])');
+    const popover = page.locator('[data-map-layers-popover]');
+    await expect(popover).toBeVisible({ timeout: 15_000 });
+
+    const toggles = popover.locator('button[aria-pressed]:not([disabled])');
     expect(await toggles.count()).toBeGreaterThan(1);
 
     const first = toggles.first();

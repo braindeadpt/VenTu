@@ -616,7 +616,6 @@ test.describe('Explorar /mapa — garantias consolidadas (sheet mobile + painel 
         'half',
         { timeout: 15_000 },
       );
-      await expect(page.locator('[data-map-hours-toggle]')).toBeVisible({ timeout: 15_000 });
       const track = page.locator('[data-map-time-track-mode="hours"]');
       await expect(track).toBeVisible({ timeout: 15_000 });
       await expect(page.locator('[data-map-time-pill]')).toContainText(hhmm(0));

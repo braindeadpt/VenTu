@@ -57,9 +57,10 @@ for (const vp of [
 
     test('visível no topo-centro, dentro do ecrã e sem tapar a pilha nem a pill', async ({ page }) => {
       await openMapa(page, '?wind=1');
-      const g = group(page);
-      await expect(g).toBeVisible({ timeout: 15_000 });
-      const box = (await g.boundingBox())!;
+      const isMobile = vp.width < 768;
+      const surface = isMobile ? page.locator('[data-map-sea-mode-trigger]') : group(page);
+      await expect(surface).toBeVisible({ timeout: 15_000 });
+      const box = (await surface.boundingBox())!;
       expect(box.x).toBeGreaterThanOrEqual(0);
       expect(box.x + box.width).toBeLessThanOrEqual(vp.width);
       // Topo-centro da faixa LIVRE do mapa: sem painel, o centro do ecrã; com
@@ -79,34 +80,49 @@ for (const vp of [
       if (!panelBox) expect(Math.abs(box.x + box.width / 2 - vp.width / 2)).toBeLessThan(4);
       const stack = await page.locator('[data-map-control-stack]').boundingBox();
       if (stack) expect(box.x + box.width).toBeLessThanOrEqual(stack.x);
-      for (const name of ['Vento', 'Ondulação', 'Nenhum'] as const) {
-        const r = (await radio(page, name).boundingBox())!;
-        expect(r.height).toBeGreaterThanOrEqual(36);
+      if (isMobile) {
+        expect(box.height).toBeGreaterThanOrEqual(44);
+      } else {
+        for (const name of ['Vento', 'Ondulação', 'Água', 'Nenhum'] as const) {
+          const r = (await radio(page, name).boundingBox())!;
+          expect(r.height).toBeGreaterThanOrEqual(36);
+        }
       }
     });
 
     test('exclusivo: Ondulação desliga o vento e vice-versa; Nenhum desliga os dois', async ({ page }) => {
       await openMapa(page, '?wind=1');
+      const isMobile = vp.width < 768;
+      const pick = async (name: 'Vento' | 'Ondulação' | 'Água' | 'Nenhum') => {
+        if (isMobile) {
+          const trigger = page.locator('[data-map-sea-mode-trigger]');
+          await expect(trigger).toBeVisible({ timeout: 15_000 });
+          await trigger.click();
+        }
+        await radio(page, name).click();
+      };
       // `data-map-swell` vive no .leaflet-container (useMapSwellField);
       // `data-map-wind` é espelho do shell `[data-map-fullscreen]`, como
       // data-map-cluster/hs/sst — lê-se cada um no seu dono.
       const map = page.locator('.leaflet-container');
       const shell = page.locator('[data-map-fullscreen]');
-      await expect(radio(page, 'Vento')).toHaveAttribute('aria-checked', 'true', { timeout: 15_000 });
+      await expect(page.locator('[data-map-sea-mode]')).toHaveAttribute('data-map-sea-mode', 'wind', { timeout: 15_000 });
       await expect(shell).toHaveAttribute('data-map-wind', 'true');
 
-      await radio(page, 'Ondulação').click();
-      await expect(radio(page, 'Ondulação')).toHaveAttribute('aria-checked', 'true');
+      await pick('Ondulação');
+      await expect(page.locator('[data-map-sea-mode]')).toHaveAttribute('data-map-sea-mode', 'swell');
       await expect(shell).toHaveAttribute('data-map-wind', 'false');
       await expect(map).toHaveAttribute('data-map-swell', 'true', { timeout: 15_000 });
       await expect.poll(() => new URL(page.url()).searchParams.get('swell')).toBe('1');
 
-      await radio(page, 'Vento').click();
+      await pick('Vento');
+      await expect(page.locator('[data-map-sea-mode]')).toHaveAttribute('data-map-sea-mode', 'wind');
       await expect(shell).toHaveAttribute('data-map-wind', 'true');
       await expect(map).toHaveAttribute('data-map-swell', 'false', { timeout: 15_000 });
       await expect.poll(() => new URL(page.url()).searchParams.get('swell')).toBeNull();
 
-      await radio(page, 'Nenhum').click();
+      await pick('Nenhum');
+      await expect(page.locator('[data-map-sea-mode]')).toHaveAttribute('data-map-sea-mode', 'none');
       await expect(shell).toHaveAttribute('data-map-wind', 'false');
       await expect(map).toHaveAttribute('data-map-swell', 'false');
       await expect.poll(() => new URL(page.url()).searchParams.get('wind')).toBe('0');
