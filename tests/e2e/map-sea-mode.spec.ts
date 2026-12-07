@@ -45,7 +45,7 @@ async function openMapa(page: Page, query = '', storage: Record<string, string> 
 }
 
 const group = (page: Page) => page.getByRole('radiogroup', { name: 'Camada sobre o mar' });
-const radio = (page: Page, name: 'Vento' | 'Ondulação' | 'Nenhum') => group(page).getByRole('radio', { name });
+const radio = (page: Page, name: 'Vento' | 'Ondulação' | 'Água' | 'Nenhum') => group(page).getByRole('radio', { name });
 
 for (const vp of [
   { label: 'desktop 1440', width: 1440, height: 900 },

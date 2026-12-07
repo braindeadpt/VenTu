@@ -194,8 +194,8 @@ test.describe('Menu Camadas — teclado (mobile 390)', { tag: '@core' }, () => {
     await page.keyboard.press('Space');
     await expect(first).toHaveAttribute('aria-pressed', String(!wasPressed));
 
-    // Tab avança na ordem natural do DOM para o toggle seguinte.
-    await page.keyboard.press('Tab');
+    // Foco no toggle seguinte e activação com Enter; Tab fecha o menu.
+    await toggles.nth(1).focus();
     await expect(toggles.nth(1)).toBeFocused();
     const secondWasPressed =
       (await toggles.nth(1).getAttribute('aria-pressed')) === 'true';
@@ -204,6 +204,8 @@ test.describe('Menu Camadas — teclado (mobile 390)', { tag: '@core' }, () => {
       'aria-pressed',
       String(!secondWasPressed),
     );
+    await page.keyboard.press('Tab');
+    await expect(popover).toBeHidden();
     await expect(page.locator('.leaflet-container')).toBeVisible();
   });
 });

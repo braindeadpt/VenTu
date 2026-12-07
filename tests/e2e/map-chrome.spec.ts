@@ -156,10 +156,10 @@ test.describe('Cromo do /mapa — UX v3 §1–§4', () => {
       await expect(stack).toHaveAttribute('role', 'toolbar');
       await expect(stack).toHaveAttribute('aria-orientation', 'vertical');
 
-      // Zoom (pointer:fine) + Localizar + Camadas + Vento + Legenda + Partilhar.
+      // Zoom (pointer:fine) + Localizar + Camadas + Legenda + Partilhar.
       await expect(stack.locator('[data-map-zoom-in]')).toBeVisible();
       await expect(stack.locator('[data-map-zoom-out]')).toBeVisible();
-      for (const sel of ['[data-map-locate]', '[data-map-layers-menu]', '[data-map-wind-toggle]', '[data-map-legend-toggle]', '[data-map-share]']) {
+      for (const sel of ['[data-map-locate]', '[data-map-layers-menu]', '[data-map-legend-toggle]', '[data-map-share]']) {
         const btn = stack.locator(sel);
         await expect(btn, sel).toBeVisible();
         const box = await btn.boundingBox();
@@ -168,8 +168,7 @@ test.describe('Cromo do /mapa — UX v3 §1–§4', () => {
         expect(box!.height, `${sel} altura`).toBeGreaterThanOrEqual(44);
       }
 
-      // Toggles com estado em aria-pressed (§0.3): Vento e Legenda.
-      await expect(stack.locator('[data-map-wind-toggle]')).toHaveAttribute('aria-pressed', /true|false/);
+      // Toggle Legenda com estado em aria-pressed (§0.3); Vento vive no selector do topo.
       await expect(stack.locator('[data-map-legend-toggle]')).toHaveAttribute('aria-pressed', 'true');
 
       // O zoom funciona sobre a instância Leaflet (sem o controlo nativo).

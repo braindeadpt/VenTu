@@ -207,9 +207,10 @@ export default function MapChromeZone({
         <MapControls {...controls} />
       )}
 
-      {/* Selector «Vento | Ondulação | Água | Nenhum» — topo-centro (compacto no mobile). */}
+      {/* Selector «Vento | Ondulação | Água | Nenhum» — topo-centro (compacto no mobile).
+          z-[1160] acima da pill temporal (z-[1150]) para o popover compacto nunca ficar por baixo. */}
       {isFullscreen && !isHeroEmbed && seaMode && onSeaModeChange && (
-        <div data-map-sea-mode-switch className="absolute top-3 left-1/2 z-[1150] -translate-x-1/2">
+        <div data-map-sea-mode-switch className="absolute top-3 left-1/2 z-[1160] -translate-x-1/2">
           <MapSeaModeSwitch
             value={seaMode}
             onChange={onSeaModeChange}
