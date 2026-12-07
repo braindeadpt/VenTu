@@ -127,7 +127,13 @@ export default function MapControlStack({
         ))}
       </div>
 
-      <StackButton label={locateLabel} onClick={onLocate} busy={locating} attr="data-map-locate">
+      <StackButton
+        label={locateLabel}
+        onClick={onLocate}
+        busy={locating}
+        buttonRef={controls.windButtonRef}
+        attr="data-map-locate"
+      >
         {locating ? (
           <Loader2 className="w-[19px] h-[19px] animate-spin motion-reduce:animate-none" aria-hidden />
         ) : (

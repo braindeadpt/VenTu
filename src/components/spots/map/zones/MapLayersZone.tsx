@@ -212,6 +212,7 @@ interface UseMapLayersFieldsParams {
   isMobile: boolean;
   initialHsEnabled: boolean;
   initialSstEnabled: boolean;
+  initialSstDisabled?: boolean;
   initialCurrentsEnabled: boolean;
   /** Deep link `?swell=1` — camada «Ondulação». */
   initialSwellEnabled?: boolean;
@@ -228,6 +229,8 @@ interface UseMapLayersFieldsParams {
   windEnabled: boolean;
   /** Liga/desliga o vento (com pref opcional) — o selector «Vento | Ondulação | Água | Nenhum». */
   setWindOn?: (on: boolean, persist?: boolean) => void;
+  /** Notifica o orquestrador que o utilizador escolheu manualmente uma camada do mar. */
+  onManualSeaMode?: () => void;
   /** Pele v6 (PR B7): o vento em traços. Sem a pele, o campo de hoje. */
   pele?: MapPele | null;
   t: MapTranslation;
@@ -242,6 +245,7 @@ export function useMapLayersFields({
   isMobile,
   initialHsEnabled,
   initialSstEnabled,
+  initialSstDisabled = false,
   initialCurrentsEnabled,
   initialSwellEnabled = false,
   initialSwellDisabled = false,
@@ -251,6 +255,7 @@ export function useMapLayersFields({
   hsSpots,
   windEnabled,
   setWindOn,
+  onManualSeaMode,
   pele = null,
   t,
 }: UseMapLayersFieldsParams) {
@@ -286,6 +291,7 @@ export function useMapLayersFields({
     isHeroEmbed,
     isMobile,
     initialEnabled: initialSstEnabled,
+    initialDisabled: initialSstDisabled,
     hoursFile,
     hoursLive,
     hoursFrame,
@@ -370,11 +376,12 @@ export function useMapLayersFields({
   }, [hsEnabled, sstEnabled, swellWanted, toggleHsRaw, disableSst, disableSwell]);
 
   const toggleSst = useCallback(() => {
+    onManualSeaMode?.();
     if (!sstWanted && hsEnabled) disableHs();
     if (!sstWanted && swellWanted) disableSwell();
     if (!sstWanted && windEnabled) setWindOn?.(false);
     toggleSstRaw();
-  }, [sstWanted, hsEnabled, swellWanted, windEnabled, toggleSstRaw, disableHs, disableSwell, setWindOn]);
+  }, [onManualSeaMode, sstWanted, hsEnabled, swellWanted, windEnabled, toggleSstRaw, disableHs, disableSwell, setWindOn]);
 
   const toggleSwell = useCallback(() => {
     toggleSwellRaw();

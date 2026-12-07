@@ -110,7 +110,8 @@ export default function MapChromeZone({
   // topo do sheet, com scroll interno — nunca colide a 390 px.
   const [legendCap, setLegendCap] = useState<number | undefined>(undefined);
   useEffect(() => {
-    if (!isMobile || !legendOpen) {
+    // Em mobile fullscreen a legenda flutuante foi substituída pela MobileScaleBar.
+    if (!isMobile || isFullscreen || !legendOpen) {
       setLegendCap(undefined);
       return;
     }
@@ -134,7 +135,7 @@ export default function MapChromeZone({
     };
     raf = requestAnimationFrame(measure);
     return () => cancelAnimationFrame(raf);
-  }, [isMobile, legendOpen]);
+  }, [isMobile, isFullscreen, legendOpen]);
 
   // Se a faixa livre não chega a 120 px (sheet a meio/aberto + scrubber),
   // o cartão flutuante é suprimido — a preferência mantém-se e a legenda
@@ -150,12 +151,12 @@ export default function MapChromeZone({
   const prevSstVisibleRef = useRef(Boolean(legendLayerProps.sstVisible));
   useEffect(() => {
     const sstOn = Boolean(legendLayerProps.sstVisible);
-    if (sstOn && !prevSstVisibleRef.current) setLegendPref(true);
+    if (sstOn && !prevSstVisibleRef.current && !isMobile) setLegendPref(true);
     prevSstVisibleRef.current = sstOn;
-  }, [legendLayerProps.sstVisible, setLegendPref]);
+  }, [legendLayerProps.sstVisible, isMobile, setLegendPref]);
 
   useEffect(() => {
-    if (!isMobile || !legendVisible) return;
+    if (!isMobile || isFullscreen || !legendVisible) return;
     const map = mapInstanceRef.current;
     if (!map) return;
     const collapse = () => setLegendPref(false);
@@ -163,7 +164,7 @@ export default function MapChromeZone({
     return () => {
       map.off('dragstart', collapse);
     };
-  }, [isMobile, legendVisible, mapInstanceRef, setLegendPref]);
+  }, [isMobile, isFullscreen, legendVisible, mapInstanceRef, setLegendPref]);
 
   // Pill temporal: liga a camada «48 h» se ainda estiver desligada e
   // abre/fecha o scrubber (maquete: o toggle da camada é o interruptor

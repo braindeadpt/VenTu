@@ -41,6 +41,7 @@ export default function MapSeaModeSwitch({
 }) {
   const refs = useRef<Array<HTMLButtonElement | null>>([]);
   const wrapRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
@@ -49,7 +50,11 @@ export default function MapSeaModeSwitch({
       if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) setOpen(false);
     };
     const onEsc = (e: globalThis.KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(false);
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        setOpen(false);
+        triggerRef.current?.focus();
+      }
     };
     document.addEventListener('pointerdown', onPointerDown);
     document.addEventListener('keydown', onEsc);
@@ -95,6 +100,7 @@ export default function MapSeaModeSwitch({
     return (
       <div ref={wrapRef} className={cn('relative inline-flex flex-col items-center', className)} data-map-sea-mode={value} data-map-sea-mode-compact>
         <button
+          ref={triggerRef}
           type="button"
           aria-haspopup="true"
           aria-expanded={open}
@@ -132,6 +138,7 @@ export default function MapSeaModeSwitch({
                   onClick={() => {
                     onChange(mode);
                     setOpen(false);
+                    triggerRef.current?.focus();
                   }}
                   onKeyDown={(e) => onKeyDown(e, i)}
                   className={cn(

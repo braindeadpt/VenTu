@@ -114,7 +114,7 @@ export function mergeSeaModeParams(currentSearch: string, mode: 'wind' | 'swell'
   } else if (mode === 'wind') {
     params.delete('swell');
     params.delete('sst');
-    if (params.has('wind')) params.set('wind', '1');
+    params.set('wind', '1');
   } else {
     params.delete('swell');
     params.delete('sst');

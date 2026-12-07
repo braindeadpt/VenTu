@@ -24,6 +24,7 @@ interface UseMapSstFieldOptions {
   isHeroEmbed: boolean;
   isMobile: boolean;
   initialEnabled: boolean;
+  initialDisabled?: boolean;
   hoursFile: MapHoursFile | null;
   hoursLive: boolean;
   hoursFrame: number;
@@ -38,6 +39,7 @@ export function useMapSstField({
   isHeroEmbed,
   isMobile,
   initialEnabled,
+  initialDisabled = false,
   hoursFile,
   hoursLive,
   hoursFrame,
@@ -45,6 +47,7 @@ export function useMapSstField({
 }: UseMapSstFieldOptions) {
   const [enabled, setEnabled] = useState<boolean>(() => {
     if (initialEnabled) return true;
+    if (initialDisabled) return false;
     if (typeof window === 'undefined') return false;
     try {
       const v = localStorage.getItem(MAP_SST_LS_KEY);

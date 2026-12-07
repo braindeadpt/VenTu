@@ -498,13 +498,25 @@ export default function SpotMapInteractive({
     [visibleSpots],
   );
 
-  const sportDefaultSwell =
-    !initialWindEnabled &&
-    !initialWindDisabled &&
-    !initialSstEnabled &&
-    !isMobileViewport() &&
-    !hasStoredSeaModePref() &&
-    defaultDesktopSeaModeForSport(selectedSport) === 'swell';
+  const [initialSportDefaultSwell] = useState<boolean>(
+    () =>
+      !initialWindEnabled &&
+      !initialWindDisabled &&
+      !initialSstEnabled &&
+      !isMobileViewport() &&
+      !hasStoredSeaModePref() &&
+      defaultDesktopSeaModeForSport(selectedSport) === 'swell',
+  );
+  const userPinnedSeaModeRef = useRef<boolean>(
+    initialWindEnabled ||
+      initialWindDisabled ||
+      initialSwellEnabled ||
+      initialSstEnabled ||
+      hasStoredSeaModePref(),
+  );
+  const pinManualSeaMode = useCallback(() => {
+    userPinnedSeaModeRef.current = true;
+  }, []);
 
   // ── Zona de camadas: campos interpolados + itens do menu + legenda ──
   const fields = useMapLayersFields({
@@ -516,8 +528,9 @@ export default function SpotMapInteractive({
     isMobile,
     initialHsEnabled,
     initialSstEnabled,
+    initialSstDisabled: initialWindEnabled || initialWindDisabled || initialSwellEnabled,
     initialCurrentsEnabled,
-    initialSwellEnabled: initialSwellEnabled || sportDefaultSwell,
+    initialSwellEnabled: initialSwellEnabled || initialSportDefaultSwell,
     // ?wind=1 / ?wind=0 explícitos vencem a pref gravada da «Ondulação»
     // (o ?swell=1 continua a ganhar — initialSwellEnabled vem primeiro).
     initialSwellDisabled: initialWindEnabled || initialWindDisabled || initialSstEnabled,
@@ -527,6 +540,7 @@ export default function SpotMapInteractive({
     hsSpots,
     windEnabled,
     setWindOn,
+    onManualSeaMode: pinManualSeaMode,
     pele: mapHud?.pele ?? null,
     t,
   });
@@ -541,13 +555,6 @@ export default function SpotMapInteractive({
 
   // Desktop sem escolha manual prévia: a camada do mar acompanha a modalidade
   // (Surf/Bodyboard → Ondulação; restantes → Vento) até o utilizador escolher.
-  const userPinnedSeaModeRef = useRef<boolean>(
-    initialWindEnabled ||
-      initialWindDisabled ||
-      initialSwellEnabled ||
-      initialSstEnabled ||
-      hasStoredSeaModePref(),
-  );
   const handleSeaModeChange = useCallback(
     (mode: MapSeaMode) => {
       userPinnedSeaModeRef.current = true;

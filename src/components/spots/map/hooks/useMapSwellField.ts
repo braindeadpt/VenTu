@@ -117,10 +117,10 @@ export function useSwellToggle({ initialEnabled, initialDisabled = false }: UseS
   }, []);
   /** Estado explícito — o selector «Vento | Ondulação | Água | Nenhum». */
   const setSwell = useCallback((on: boolean, shouldPersist = true) => {
+    if (shouldPersist) persist(on);
     if (enabledRef.current === on) return;
     enabledRef.current = on;
     setEnabled(on);
-    if (shouldPersist) persist(on);
   }, []);
   return { swellWanted: enabled, toggleSwell: toggle, disableSwell, setSwell };
 }

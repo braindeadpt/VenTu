@@ -108,14 +108,14 @@ describe('camada «Ondulação» no URL', () => {
   it('mergeSeaModeParams: selector «Vento | Ondulação | Água | Nenhum» no URL', async () => {
     const { mergeSeaModeParams } = await import('../mapShareUrl');
     expect(mergeSeaModeParams('?sport=surf&wind=0', 'swell')).toBe('?sport=surf&swell=1');
-    expect(mergeSeaModeParams('?sport=surf&swell=1', 'wind')).toBe('?sport=surf');
+    expect(mergeSeaModeParams('?sport=surf&swell=1', 'wind')).toBe('?sport=surf&wind=1');
     expect(mergeSeaModeParams('?wind=0&z=7', 'wind')).toBe('?wind=1&z=7');
     expect(mergeSeaModeParams('?swell=1&z=7', 'sst')).toBe('?z=7&sst=1&wind=0');
     expect(mergeSeaModeParams('?sst=1&z=7', 'swell')).toBe('?z=7&swell=1');
     expect(mergeSeaModeParams('?swell=1&z=7', 'none')).toBe('?z=7&wind=0');
     // ?hs=1 legado sai (é a «Ondulação» agora)
     expect(mergeSeaModeParams('?hs=1', 'swell')).toBe('?swell=1');
-    expect(mergeSeaModeParams('', 'wind')).toBe('');
+    expect(mergeSeaModeParams('', 'wind')).toBe('?wind=1');
   });
 
   it('partilha do «Nenhum» leva wind=0; com vento ou ondulação não', () => {
