@@ -1,6 +1,6 @@
 'use client';
 
-import { Crosshair, List, Loader2, Minimize2, Minus, Plus, Share2, Wind } from 'lucide-react';
+import { Crosshair, List, Loader2, Minimize2, Minus, Plus, Share2 } from 'lucide-react';
 import MapLayersMenu from './MapLayersMenu';
 import MapControlButton from '@/components/ui/MapControlButton';
 import { buildLayerMenuItems, type MapControlsProps } from './MapControls';
@@ -64,10 +64,10 @@ export default function MapControlStack({
   legendOpen,
   onToggleLegend,
   legendLabel,
+  showLegendButton = true,
   controlsLabel,
   zoomInLabel,
   zoomOutLabel,
-  windToggleLabel,
   exitLabel,
   onExit,
 }: {
@@ -82,11 +82,10 @@ export default function MapControlStack({
   legendOpen: boolean;
   onToggleLegend: () => void;
   legendLabel: string;
+  showLegendButton?: boolean;
   controlsLabel: string;
   zoomInLabel: string;
   zoomOutLabel: string;
-  /** «Vento» — o estado vai em aria-pressed, não no label (spec §2). */
-  windToggleLabel: string;
   /** Sair do fullscreen — só nos overlays (grid /spots); na rota /mapa a
       saída é o logo/Esc (a maquete não tem botão de saída). */
   exitLabel?: string;
@@ -128,7 +127,13 @@ export default function MapControlStack({
         ))}
       </div>
 
-      <StackButton label={locateLabel} onClick={onLocate} busy={locating} attr="data-map-locate">
+      <StackButton
+        label={locateLabel}
+        onClick={onLocate}
+        busy={locating}
+        buttonRef={controls.windButtonRef}
+        attr="data-map-locate"
+      >
         {locating ? (
           <Loader2 className="w-[19px] h-[19px] animate-spin motion-reduce:animate-none" aria-hidden />
         ) : (
@@ -153,24 +158,16 @@ export default function MapControlStack({
         </span>
       </div>
 
-      <StackButton
-        label={windToggleLabel}
-        onClick={controls.toggleWind}
-        pressed={controls.windEnabled}
-        buttonRef={controls.windButtonRef}
-        attr="data-map-wind-toggle"
-      >
-        <Wind className="w-[19px] h-[19px]" aria-hidden />
-      </StackButton>
-
-      <StackButton
-        label={legendLabel}
-        onClick={onToggleLegend}
-        pressed={legendOpen}
-        attr="data-map-legend-toggle"
-      >
-        <List className="w-[19px] h-[19px]" aria-hidden />
-      </StackButton>
+      {showLegendButton && (
+        <StackButton
+          label={legendLabel}
+          onClick={onToggleLegend}
+          pressed={legendOpen}
+          attr="data-map-legend-toggle"
+        >
+          <List className="w-[19px] h-[19px]" aria-hidden />
+        </StackButton>
+      )}
 
       <StackButton label={shareLabel} onClick={onShare} attr="data-map-share">
         <Share2 className="w-[19px] h-[19px]" aria-hidden />

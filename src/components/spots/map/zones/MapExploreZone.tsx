@@ -11,7 +11,7 @@
 import { startTransition, useCallback, useEffect, useMemo, useState } from 'react';
 import type L from 'leaflet';
 import {
-  HelpCircle, Layers, MapPin, Wind,
+  HelpCircle, Layers, MapPin,
 } from 'lucide-react';
 import { getTranslation } from '@/lib/i18n';
 import { localizedSpotDisplayName, localizedSpotRegion } from '@/lib/localizedSpotText';
@@ -130,13 +130,6 @@ export function useMapExploreZone({
       onToggle: toggleCluster,
     },
     {
-      key: 'wind',
-      label: windEnabled ? t.map.hideWind : t.map.showWind,
-      icon: <Wind className="w-4 h-4" aria-hidden />,
-      pressed: windEnabled,
-      onToggle: toggleWind,
-    },
-    {
       key: 'windhelp',
       label: t.map.windRingLegend.help,
       icon: <HelpCircle className="w-4 h-4" aria-hidden />,
@@ -144,8 +137,8 @@ export function useMapExploreZone({
     },
   ], [
     clusterLabel, clusterEnabled, toggleCluster,
-    windEnabled, toggleWind, openWindLegend,
-    t.map.hideWind, t.map.showWind, t.map.windRingLegend.help,
+    openWindLegend,
+    t.map.windRingLegend.help,
   ]);
 
   // ── Lista sincronizada — mesma fonte dos marcadores (getBestScore com o

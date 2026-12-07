@@ -1,6 +1,7 @@
 import {
   MAP_CLUSTER_LS_KEY,
   MAP_WIND_LS_KEY,
+  MAP_SST_LS_KEY,
   MAP_ONLY_ON_LS_KEY,
   MAP_NAUTICAL_CHART_LS_KEY,
   MAP_ISOBATHS_LS_KEY,
@@ -8,6 +9,8 @@ import {
   MAP_BATHYMETRY_LS_KEY,
   MAP_SEAMARKS_LS_KEY,
 } from '@/lib/map-constants';
+import { MAP_SWELL_LS_KEY } from '@/lib/mapSwellField';
+import type { GridSportFilter } from '@/lib/sportRatings';
 
 const MOBILE_MQ = '(max-width: 767px)';
 
@@ -37,20 +40,40 @@ export function readClusterPref(): boolean {
   return true;
 }
 
+export function defaultDesktopSeaModeForSport(sport?: GridSportFilter): 'wind' | 'swell' {
+  return sport === 'surf' || sport === 'bodyboard' ? 'swell' : 'wind';
+}
+
+export function hasStoredSeaModePref(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    return (
+      localStorage.getItem(MAP_WIND_LS_KEY) !== null ||
+      localStorage.getItem(MAP_SWELL_LS_KEY) !== null ||
+      localStorage.getItem(MAP_SST_LS_KEY) !== null
+    );
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Mobile always starts with wind rings off — ignore localStorage.
  */
-export function readWindPref(): boolean {
-  if (typeof window === 'undefined') return true;
+export function readWindPref(sport?: GridSportFilter): boolean {
+  if (typeof window === 'undefined') return defaultDesktopSeaModeForSport(sport) === 'wind';
   if (isMobileViewport()) return false;
   try {
     const v = localStorage.getItem(MAP_WIND_LS_KEY);
     if (v === '0') return false;
     if (v === '1') return true;
+    if (localStorage.getItem(MAP_SWELL_LS_KEY) === '1' || localStorage.getItem(MAP_SST_LS_KEY) === '1') {
+      return false;
+    }
   } catch {
     /* noop */
   }
-  return true;
+  return defaultDesktopSeaModeForSport(sport) === 'wind';
 }
 
 export function readOnlyOnPref(): boolean {

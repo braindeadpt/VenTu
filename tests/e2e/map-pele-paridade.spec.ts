@@ -245,19 +245,19 @@ for (const pele of PELES) {
 
       test('Vento | Ondulação | Nenhum, traços, arcos e «Como ler o vento» (#13, #14, #16, #29, #49, #58)', async ({ page }) => {
         await abre(page, pele, '?sport=kitesurf&wind=1', { cluster: '0' });
-        await test.step('#13 selector Vento | Ondulação | Nenhum', async () => {
+        await test.step('#13 selector Vento | Ondulação | Água | Nenhum', async () => {
           const sw = page.locator('[data-map-sea-mode]').first();
           await expect(sw).toBeAttached({ timeout: 20_000 });
-          await expect(sw.locator('[data-map-sea-mode-option]')).toHaveCount(3);
+          await expect(sw.locator('[data-map-sea-mode-option]')).toHaveCount(4);
         });
         await test.step('#14/#58 traços de vento sobre a grelha assíncrona (o atributo chega depois)', async () => {
           await expect(page.locator('[data-map-wind="true"]')).toHaveCount(1, { timeout: 15_000 });
           await expect(page.locator('.leaflet-container')).toHaveAttribute('data-map-windfield', 'true', { timeout: 20_000 });
         });
-        await test.step('#29 botão Vento na pilha (aria-pressed)', async () => {
-          const b = page.locator('[data-map-wind-toggle]');
+        await test.step('#29 opção Vento no selector (aria-checked)', async () => {
+          const b = page.locator('[data-map-sea-mode-option="wind"]');
           await expect(b).toBeVisible();
-          await expect(b).toHaveAttribute('aria-pressed', /true|false/);
+          await expect(b).toHaveAttribute('aria-checked', 'true');
         });
         await test.step('#16/#49 arcos do vento nos pins + «Como ler o vento»', async () => {
           // Os arcos dependem do vento dos dados do build (calma = sem arcos):

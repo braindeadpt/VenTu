@@ -160,7 +160,7 @@ test.describe('/mapa pele v6 — vento em traços (B7)', () => {
   test('desligar o vento remove o canvas e o atributo', async ({ page }) => {
     await abre(page, true);
     await expect(mapa(page)).toHaveAttribute('data-map-windfield-estilo', 'v6', { timeout: 25_000 });
-    await page.locator('[data-map-wind-toggle]').first().click();
+    await page.locator('[data-map-sea-mode-option="none"]').first().click();
     await expect(mapa(page)).toHaveAttribute('data-map-windfield', 'false');
     await expect(mapa(page)).not.toHaveAttribute('data-map-windfield-estilo', /.*/);
     await expect(page.locator('canvas.ventu-windfield-canvas')).toHaveCount(0);
