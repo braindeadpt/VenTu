@@ -184,6 +184,8 @@ test.describe('/mapa pele v6 — base «Mapa» recolorida (B6)', () => {
 
   test('fluidez do pan com CPU 4×: o filtro não piora o p95 dos frames', async ({ browser, browserName }) => {
     test.skip(browserName !== 'chromium', 'CDP só no Chromium');
+    // 6 páginas sequenciais sob CPU 4× excedem 120 s em runners partilhados de CI.
+    test.setTimeout(240_000);
     const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, serviceWorkers: 'block', reducedMotion: 'reduce' });
     // Referência: a mesma base Esri sem filtro não existe atrás de flag; usa-se a base
     // de hoje (pele com o opt-out gravado). As duas medições correm no mesmo runner, em sequência.
