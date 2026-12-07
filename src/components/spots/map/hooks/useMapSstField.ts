@@ -99,14 +99,20 @@ export function useMapSstField({
     });
   }, []);
 
-  const disableSst = useCallback(() => {
-    setEnabled(false);
-    try {
-      localStorage.setItem(MAP_SST_LS_KEY, '0');
-    } catch {
-      /* noop */
+  const setSst = useCallback((on: boolean, shouldPersist = true) => {
+    setEnabled(on);
+    if (shouldPersist) {
+      try {
+        localStorage.setItem(MAP_SST_LS_KEY, on ? '1' : '0');
+      } catch {
+        /* noop */
+      }
     }
   }, []);
+
+  const disableSst = useCallback(() => {
+    setSst(false);
+  }, [setSst]);
 
   useEffect(() => {
     const map = mapInstanceRef.current;
@@ -224,8 +230,10 @@ export function useMapSstField({
 
   return {
     sstEnabled: sstOn,
+    sstWanted: enabled,
     sstUnavailable: fetchedFile === null || (!!file && !file.sst),
     toggleSst,
+    setSst,
     disableSst,
     sstMax: sampleMax,
     sstRange: sampleRange,

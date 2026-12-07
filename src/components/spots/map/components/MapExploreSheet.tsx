@@ -2,14 +2,13 @@
 
 import { scoreToNota } from '@/lib/nota';
 import { getTranslation } from '@/lib/i18n';
-import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ChevronDown, Minimize2, SlidersHorizontal, X } from 'lucide-react';
 import MapSpotList, { MapNightTile, type MapListJump, type MapSpotListRow } from './MapSpotList';
 import MapExploreFilters, {
   MapFilterSwitch,
   countActiveExploreFilters,
 } from './MapExploreFilters';
-import MapBasemapRadio from './MapBasemapRadio';
 import type { MapLayersMenuItem } from './MapLayersMenu';
 import type { MapFullscreenHudProps } from '../../mapHudTypes';
 import type { BasemapMode } from '../../MapLayerToggle';
@@ -131,60 +130,13 @@ function AttributionLine({ html }: { html: string }) {
   );
 }
 
-function LayerToggle({ item }: { item: MapLayersMenuItem }) {
-  return (
-    <button
-      type="button"
-      onClick={item.onToggle}
-      disabled={item.disabled}
-      aria-pressed={item.pressed}
-      title={item.hint}
-      {...(item.toggleAttr ? { [item.toggleAttr]: true } : {})}
-      className={cn(
-        'flex min-h-[44px] items-center gap-2 rounded-input border px-2.5 py-1.5 text-left text-meta-sm font-semibold transition-colors duration-150',
-        item.disabled && 'opacity-40 cursor-not-allowed',
-        item.pressed
-          ? 'border-divider-strong bg-surface-2/[0.08] text-fg'
-          : 'border-divider bg-surface-1/[0.04] text-fg-muted hover:text-fg',
-      )}
-    >
-      <span
-        aria-hidden
-        className={cn(
-          'flex h-4 w-4 shrink-0 items-center justify-center rounded border',
-          item.pressed ? 'border-transparent bg-accent/90' : 'border-fg-subtle',
-        )}
-      >
-        {item.pressed && (
-          <svg viewBox="0 0 10 8" className="h-2.5 w-2.5 fill-none stroke-bg-base stroke-2"><path d="M1 4l2.5 2.5L9 1" /></svg>
-        )}
-      </span>
-      <span className={cn('shrink-0', item.iconClass)}>{item.icon}</span>
-      {/* CORRECCOES-24SET (M5/M6): nome completo, nunca truncado. */}
-      <span className="min-w-0 text-left leading-snug">
-        {item.label}
-        {/* Estado da fonte (ex.: OpenSeaMap em baixo) — no telemóvel não há
-            hover, por isso o aviso tem de estar escrito. */}
-        {item.description && (
-          <span data-layer-status className="block text-[11px] font-normal leading-tight text-fg-subtle">
-            {item.description}
-          </span>
-        )}
-      </span>
-    </button>
-  );
-}
-
 export default function MapExploreSheet({
   state,
   onStateChange,
   rows,
   focusSpotId,
   onSelectRow,
-  layers,
   extras,
-  basemapMode,
-  onBasemapChange,
   exitFullscreenLabel,
   onExitFullscreen,
   onlyOnEnabled,
@@ -633,58 +585,20 @@ export default function MapExploreSheet({
           showClearFilters={showClearFilters}
           locale={locale}
         />
-        <div className="flex flex-col gap-1.5">
-          <span className="text-[10.5px] font-bold uppercase tracking-wide text-fg-subtle">
-            {t.spotsMap.layers}
-          </span>
-          {/* CORRECCOES-24SET (M5): o basemap saiu do «Ver também» para o
-              grupo «Base» da secção Camadas; os toggles agrupam-se por
-              Tempo/Mar/Navegação (item.group — maquete §8). */}
-          <span className="text-[10px] font-semibold uppercase tracking-[0.08em] text-fg-subtle">
-            {t.mapUiLayers.groupBase}
-          </span>
-          <MapBasemapRadio value={basemapMode} onChange={onBasemapChange} locale={locale} v6={v6} />
-          {/* CORRECCOES-24SET (M5/M6): mobile = 1 coluna com o nome
-              completo da camada — duas colunas truncavam «Altura
-              significativa (Hs)», «Sinalização náutica»… */}
-          <div
-            className="grid grid-cols-1 gap-1.5"
-            role="group"
-            aria-label={t.spotsMap.layers}
-          >
-            {(['time', 'sea', 'nav'] as const).map((g) => {
-              const groupItems = layers.filter((i) => i.group === g);
-              if (groupItems.length === 0) return null;
-              const groupLabel =
-                g === 'time'
-                  ? t.mapUiLayers.groupTime
-                  : g === 'sea'
-                    ? t.mapUiLayers.groupSea
-                    : t.mapUiLayers.groupNav;
-              return (
-                <Fragment key={g}>
-                  <span className="mt-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-fg-subtle">
-                    {groupLabel}
-                  </span>
-                  {groupItems.map((item) => <LayerToggle key={item.key} item={item} />)}
-                </Fragment>
-              );
-            })}
-            {layers.filter((i) => !i.group).map((item) => <LayerToggle key={item.key} item={item} />)}
+        {extras.filter((e) => e.key !== 'cluster').length > 0 && (
+          <div className="flex flex-col gap-1.5">
+            <span className="text-[10.5px] font-bold uppercase tracking-wide text-fg-subtle">
+              {t.spotsMap.seeAlso}
+            </span>
+            <div
+              className="grid grid-cols-1 gap-1.5"
+              role="group"
+              aria-label={t.spotsMap.seeAlso}
+            >
+              {extras.filter((e) => e.key !== 'cluster').map(toggleChip)}
+            </div>
           </div>
-        </div>
-        <div className="flex flex-col gap-1.5">
-          <span className="text-[10.5px] font-bold uppercase tracking-wide text-fg-subtle">
-            {t.spotsMap.seeAlso}
-          </span>
-          <div
-            className="grid grid-cols-1 gap-1.5"
-            role="group"
-            aria-label={t.spotsMap.seeAlso}
-          >
-            {extras.map(toggleChip)}
-          </div>
-        </div>
+        )}
         {legendNode && (
           <details className="rounded-input border border-divider bg-surface-1/[0.03] px-2.5 py-1.5">
             <summary className="flex min-h-[44px] cursor-pointer items-center text-meta-sm font-semibold text-fg-muted">

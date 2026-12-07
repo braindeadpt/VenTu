@@ -1,25 +1,28 @@
 'use client';
 
-import { useRef, type KeyboardEvent } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { ChevronDown } from 'lucide-react';
 import { cn } from '@/lib/cn';
 
 /**
- * Selector «Vento | Ondulação | Nenhum» — sempre visível no topo-centro do
- * /mapa (maquete aprovada). Liga uma camada de campo de cada vez: as duas
- * pintam o mar inteiro e a legenda segue a escolha.
+ * Selector «Vento | Ondulação | Água | Nenhum» — sempre visível no topo-centro
+ * do /mapa. Liga uma camada de campo de cada vez: todas pintam o mar inteiro e
+ * a legenda segue a escolha. Em mobile (`compact`), recolhe numa pill única
+ * com popover curto para libertar o topo do ecrã.
  *
  * Acessibilidade: role="radiogroup" + role="radio" com aria-checked,
  * tabindex itinerante (só o activo entra no Tab), setas ←/→/↑/↓, Home/End
  * (padrão WAI-ARIA radio group), alvos ≥ 44 px de altura no mobile.
  */
-export type MapSeaMode = 'wind' | 'swell' | 'none';
+export type MapSeaMode = 'wind' | 'swell' | 'sst' | 'none';
 
-export const MAP_SEA_MODES: readonly MapSeaMode[] = ['wind', 'swell', 'none'] as const;
+export const MAP_SEA_MODES: readonly MapSeaMode[] = ['wind', 'swell', 'sst', 'none'] as const;
 
 export interface MapSeaModeLabels {
   group: string;
   wind: string;
   swell: string;
+  sst: string;
   none: string;
 }
 
@@ -27,14 +30,34 @@ export default function MapSeaModeSwitch({
   value,
   onChange,
   labels,
+  compact = false,
   className,
 }: {
   value: MapSeaMode;
   onChange: (mode: MapSeaMode) => void;
   labels: MapSeaModeLabels;
+  compact?: boolean;
   className?: string;
 }) {
   const refs = useRef<Array<HTMLButtonElement | null>>([]);
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    if (!compact || !open) return;
+    const onPointerDown = (e: PointerEvent) => {
+      if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) setOpen(false);
+    };
+    const onEsc = (e: globalThis.KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    document.addEventListener('keydown', onEsc);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown);
+      document.removeEventListener('keydown', onEsc);
+    };
+  }, [compact, open]);
 
   const move = (to: number) => {
     const n = MAP_SEA_MODES.length;
@@ -67,6 +90,67 @@ export default function MapSeaModeSwitch({
         break;
     }
   };
+
+  if (compact) {
+    return (
+      <div ref={wrapRef} className={cn('relative inline-flex flex-col items-center', className)} data-map-sea-mode={value} data-map-sea-mode-compact>
+        <button
+          type="button"
+          aria-haspopup="true"
+          aria-expanded={open}
+          aria-label={`${labels.group}: ${labels[value]}`}
+          data-map-sea-mode-trigger
+          onClick={() => setOpen((v) => !v)}
+          className={cn(
+            'inline-flex h-11 items-center gap-1.5 rounded-pill border border-divider bg-bg-elevated px-3.5 text-[13px] font-semibold shadow-card',
+            'transition-colors duration-150 motion-reduce:transition-none',
+            value !== 'none' ? 'text-fg' : 'text-fg-muted',
+          )}
+        >
+          <span>{labels[value]}</span>
+          <ChevronDown className={cn('h-4 w-4 text-fg-subtle transition-transform duration-150', open && 'rotate-180')} aria-hidden />
+        </button>
+        {open && (
+          <div
+            role="radiogroup"
+            aria-label={labels.group}
+            className="absolute top-[calc(100%+6px)] left-1/2 -translate-x-1/2 z-[1160] flex flex-col gap-0.5 min-w-[148px] rounded-card border border-divider bg-bg-elevated p-1 shadow-card"
+          >
+            {MAP_SEA_MODES.map((mode, i) => {
+              const active = value === mode;
+              return (
+                <button
+                  key={mode}
+                  ref={(el) => {
+                    refs.current[i] = el;
+                  }}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
+                  tabIndex={active ? 0 : -1}
+                  data-map-sea-mode-option={mode}
+                  onClick={() => {
+                    onChange(mode);
+                    setOpen(false);
+                  }}
+                  onKeyDown={(e) => onKeyDown(e, i)}
+                  className={cn(
+                    'flex min-h-[44px] w-full items-center justify-between rounded-input px-3 text-[13px] font-medium text-left',
+                    'transition-colors duration-150 motion-reduce:transition-none',
+                    active
+                      ? 'bg-accent font-semibold text-bg-base'
+                      : 'text-fg-muted hover:bg-surface-2/[0.08] hover:text-fg',
+                  )}
+                >
+                  {labels[mode]}
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div

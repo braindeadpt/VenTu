@@ -21,7 +21,11 @@ import {
   readClusterPref,
   readWindPref,
   readOnlyOnPref,
+  defaultDesktopSeaModeForSport,
+  hasStoredSeaModePref,
+  isMobileViewport,
 } from './mapHudPrefs';
+import type { MapSeaMode } from './map/components/MapSeaModeSwitch';
 import { exploreViewBoundsFromSpots } from './mapMarkers';
 
 // ─── Orquestrador + compartimentos (docs/design/MAP-ZONES.md) ───
@@ -237,7 +241,7 @@ export default function SpotMapInteractive({
   const [clusterEnabled, setClusterEnabled] = useState(readClusterPref);
   // Deep link ?wind=1 — mesma semântica do ?radar=1: força ON sem gravar a pref.
   const [windEnabled, setWindEnabled] = useState<boolean>(
-    () => !initialWindDisabled && (initialWindEnabled || readWindPref()),
+    () => !initialWindDisabled && !initialSstEnabled && (initialWindEnabled || readWindPref(selectedSport)),
   );
   const [onlyOnEnabled, setOnlyOnEnabled] = useState(readOnlyOnPref);
   const [isFullscreen, setIsFullscreen] = useState(initialFullscreen);
@@ -352,10 +356,12 @@ export default function SpotMapInteractive({
       return next;
     });
   }, []);
-  // Estado explícito (selector «Vento | Ondulação | Nenhum» do /mapa).
-  const setWindOn = useCallback((on: boolean) => {
+  // Estado explícito (selector «Vento | Ondulação | Água | Nenhum» do /mapa).
+  const setWindOn = useCallback((on: boolean, persist = true) => {
     setWindEnabled(on);
-    try { localStorage.setItem(MAP_WIND_LS_KEY, on ? '1' : '0'); } catch { /* noop */ }
+    if (persist) {
+      try { localStorage.setItem(MAP_WIND_LS_KEY, on ? '1' : '0'); } catch { /* noop */ }
+    }
   }, []);
   const toggleOnlyOn = useCallback(() => {
     setOnlyOnEnabled((prev) => {
@@ -492,6 +498,14 @@ export default function SpotMapInteractive({
     [visibleSpots],
   );
 
+  const sportDefaultSwell =
+    !initialWindEnabled &&
+    !initialWindDisabled &&
+    !initialSstEnabled &&
+    !isMobileViewport() &&
+    !hasStoredSeaModePref() &&
+    defaultDesktopSeaModeForSport(selectedSport) === 'swell';
+
   // ── Zona de camadas: campos interpolados + itens do menu + legenda ──
   const fields = useMapLayersFields({
     mapInstanceRef,
@@ -503,10 +517,10 @@ export default function SpotMapInteractive({
     initialHsEnabled,
     initialSstEnabled,
     initialCurrentsEnabled,
-    initialSwellEnabled,
+    initialSwellEnabled: initialSwellEnabled || sportDefaultSwell,
     // ?wind=1 / ?wind=0 explícitos vencem a pref gravada da «Ondulação»
     // (o ?swell=1 continua a ganhar — initialSwellEnabled vem primeiro).
-    initialSwellDisabled: initialWindEnabled || initialWindDisabled,
+    initialSwellDisabled: initialWindEnabled || initialWindDisabled || initialSstEnabled,
     swellSpots,
     locale,
     base: layersBase,
@@ -524,6 +538,30 @@ export default function SpotMapInteractive({
     seaMode, setSeaMode,
     layerCopy, sheetLayers, legendLayerProps,
   } = fields;
+
+  // Desktop sem escolha manual prévia: a camada do mar acompanha a modalidade
+  // (Surf/Bodyboard → Ondulação; restantes → Vento) até o utilizador escolher.
+  const userPinnedSeaModeRef = useRef<boolean>(
+    initialWindEnabled ||
+      initialWindDisabled ||
+      initialSwellEnabled ||
+      initialSstEnabled ||
+      hasStoredSeaModePref(),
+  );
+  const handleSeaModeChange = useCallback(
+    (mode: MapSeaMode) => {
+      userPinnedSeaModeRef.current = true;
+      setSeaMode(mode);
+    },
+    [setSeaMode],
+  );
+  const prevSportForSeaRef = useRef<GridSportFilter | undefined>(selectedSport);
+  useEffect(() => {
+    if (prevSportForSeaRef.current === selectedSport) return;
+    prevSportForSeaRef.current = selectedSport;
+    if (!isFullscreen || isHeroEmbed || isMobile || userPinnedSeaModeRef.current) return;
+    setSeaMode(defaultDesktopSeaModeForSport(selectedSport), false);
+  }, [selectedSport, isFullscreen, isHeroEmbed, isMobile, setSeaMode]);
 
   // ── Zona de cromo: localizar/partilhar, legenda de vento, trilho temporal ──
   const chrome = useMapChromeZone({
@@ -896,7 +934,7 @@ export default function SpotMapInteractive({
               state={chrome}
               windButtonRef={windButtonRef}
               seaMode={seaMode}
-              onSeaModeChange={setSeaMode}
+              onSeaModeChange={handleSeaModeChange}
               pele={mapHud?.pele ?? null}
             />
 

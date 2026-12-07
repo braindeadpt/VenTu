@@ -55,9 +55,8 @@ describe('B5 · componentes', () => {
     expect(f).toContain('{v6 ? (\n              <h2 data-mc="titulo" aria-hidden="true">');
     expect(f).toMatch(/const GROUP_ORDER: MapLayerGroup\[\] = \['time', 'sea', 'nav'\];/);
   });
-  it('base da folha: segmentado só com a pele', () => {
+  it('base: segmentado só com a pele', () => {
     expect(ler('src/components/spots/map/components/MapBasemapRadio.tsx')).toContain("data-mc={v6 ? 'seg' : undefined}");
-    expect(ler('src/components/spots/map/components/MapExploreSheet.tsx')).toContain('locale={locale} v6={v6} />');
   });
   it('legenda: a variante v6 só entra pelo chrome com a pele; noite ou escala antiga', () => {
     expect(ler('src/components/spots/map/zones/MapChromeZoneView.tsx')).toMatch(/v6: pele === 'v6'\n\s+\? \{ noite: mapNightAppliesTo\(sport\)/);

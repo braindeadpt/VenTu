@@ -164,3 +164,102 @@ export function SstLegend({ range, copy, locale }: { range: Range; copy?: mapUiL
     </div>
   );
 }
+
+export interface MobileScaleBarProps {
+  locale: string;
+  v6?: boolean;
+  sstVisible?: boolean;
+  sstTitle?: string;
+  sstRange?: Range;
+  swellVisible?: boolean;
+  swellRange?: Range;
+  windVisible?: boolean;
+  windTitle?: string;
+  windRange?: Range;
+  radarVisible?: boolean;
+  radarTitle?: string;
+  seaLegendCopy?: mapUiLayersDict;
+}
+
+/**
+ * Barra compacta horizontal para mobile — mostra apenas a escala da camada
+ * activa sem tapar o mapa (substitui o cartão flutuante de 220 px no mobile).
+ */
+export function MobileScaleBar({
+  locale,
+  v6 = false,
+  sstVisible = false,
+  sstTitle,
+  sstRange = null,
+  swellVisible = false,
+  swellRange = null,
+  windVisible = false,
+  windTitle,
+  windRange = null,
+  radarVisible = false,
+  radarTitle,
+  seaLegendCopy,
+}: MobileScaleBarProps) {
+  let label: string | null = null;
+  let gradient: string | null = null;
+  let minTick = '';
+  let maxTick = '';
+  let nowText: string | null = null;
+  let kind: string | null = null;
+
+  if (sstVisible) {
+    kind = 'sst';
+    label = sstTitle || seaLegendCopy?.seaModeWater || '°C';
+    gradient = sstLegendGradient();
+    minTick = `${MAP_SST_MIN}°`;
+    maxTick = `${MAP_SST_MAX}+°`;
+    if (sstRange) nowText = `${fmt1(sstRange.min, locale)}–${fmt1(sstRange.max, locale)}°C`;
+  } else if (swellVisible) {
+    kind = 'swell';
+    const top = hsLegendTop(swellRange?.max ?? 0);
+    label = seaLegendCopy?.layerSwell || 'Hs';
+    gradient = legendGradient(HS_M_STOPS, top);
+    minTick = '0';
+    maxTick = `${top}m`;
+    if (swellRange) nowText = `${fmt1(swellRange.min, locale)}–${fmt1(swellRange.max, locale)} m`;
+  } else if (windVisible) {
+    kind = 'wind';
+    const top = windLegendTop(windRange?.max ?? 0);
+    const stops = v6 ? windV6LegendStops(top) : WIND_KT_STOPS;
+    label = seaLegendCopy?.seaModeWind || windTitle || 'kt';
+    gradient = legendGradient(stops, top);
+    minTick = '0';
+    maxTick = `${top}kn`;
+    if (windRange) nowText = `${Math.round(windRange.min)}–${Math.round(windRange.max)} kn`;
+  } else if (radarVisible) {
+    kind = 'radar';
+    label = radarTitle || seaLegendCopy?.layerRadar || 'Radar';
+    gradient =
+      'linear-gradient(to right, rgb(140 200 255 / 0.7), rgb(80 210 140 / 0.8) 30%, rgb(250 220 70 / 0.85) 52%, rgb(245 130 40 / 0.9) 72%, rgb(215 50 45 / 0.95))';
+    minTick = '0.5';
+    maxTick = '64+';
+  }
+
+  if (!kind || !gradient || !label) return null;
+
+  return (
+    <div
+      role="region"
+      aria-label={label}
+      data-map-mobile-scale-bar={kind}
+      className="flex items-center gap-2 rounded-pill border border-divider bg-bg-elevated/95 px-3 py-1.5 shadow-card backdrop-blur-sm"
+    >
+      <span className="shrink-0 text-[10px] font-semibold uppercase tracking-wide text-fg-muted">
+        {label}
+      </span>
+      <span className="shrink-0 font-mono text-[9px] tabular-nums text-fg-subtle">{minTick}</span>
+      <div className="h-2 min-w-[72px] flex-1 rounded-full" style={{ background: gradient }} aria-hidden />
+      <span className="shrink-0 font-mono text-[9px] tabular-nums text-fg-subtle">{maxTick}</span>
+      {nowText && (
+        <span className="shrink-0 border-l border-divider pl-2 font-mono text-[10px] font-semibold tabular-nums text-fg">
+          {nowText}
+        </span>
+      )}
+    </div>
+  );
+}
