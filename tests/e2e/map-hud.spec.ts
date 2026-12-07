@@ -472,16 +472,18 @@ test.describe('Explorar /mapa — garantias consolidadas (sheet mobile + painel 
         reducedMotion: 'reduce',
       });
 
-      // As camadas vivem inline no estado «half» do sheet — sem menu.
+      // As camadas vivem no menu «Camadas» da pilha direita (fonte única desktop + mobile).
       for (const t of [
         { name: 'correntes', attr: 'data-map-currents-toggle', lsKey: 'ventu.map.currents', lsValue: '1' },
         { name: 'temperatura (SST)', attr: 'data-map-sst-toggle', lsKey: 'ventu.map.sst', lsValue: '1' },
         { name: 'carta náutica', attr: 'data-map-nautical-chart-toggle', lsKey: 'ventu.map.nauticalChart', lsValue: '1' },
         { name: 'radar IPMA', attr: 'data-map-radar-toggle', lsKey: 'ventu.radar.state', lsValue: null },
       ]) {
-        test(`toggle «${t.name}» é o elemento de topo no sheet e persiste após recarga`, async ({ page }) => {
+        test(`toggle «${t.name}» é o elemento de topo no menu Camadas e persiste após recarga`, async ({ page }) => {
           await openMapa(page, { radar: true, layers: true });
-          await expandMapHudFilters(page); // sheet → half
+          const layersBtn = page.locator('[data-map-layers-menu]').first();
+          await expect(layersBtn).toBeVisible({ timeout: 15_000 });
+          await layersBtn.click();
 
           const toggle = page.locator(`[${t.attr}]`);
           await expect(toggle).toBeEnabled({ timeout: 15_000 });
@@ -506,7 +508,9 @@ test.describe('Explorar /mapa — garantias consolidadas (sheet mobile + painel 
           await page.reload({ waitUntil: 'domcontentloaded' });
           await page.waitForSelector('.leaflet-container', { timeout: 30_000 });
           await waitHydrated(page);
-          await expandMapHudFilters(page);
+          const layersBtnAfter = page.locator('[data-map-layers-menu]').first();
+          await expect(layersBtnAfter).toBeVisible({ timeout: 15_000 });
+          await layersBtnAfter.click();
 
           const after = page.locator(`[${t.attr}]`);
           await expect(after).toBeEnabled({ timeout: 15_000 });
@@ -612,7 +616,6 @@ test.describe('Explorar /mapa — garantias consolidadas (sheet mobile + painel 
         'half',
         { timeout: 15_000 },
       );
-      await expect(page.locator('[data-map-hours-toggle]')).toBeVisible({ timeout: 15_000 });
       const track = page.locator('[data-map-time-track-mode="hours"]');
       await expect(track).toBeVisible({ timeout: 15_000 });
       await expect(page.locator('[data-map-time-pill]')).toContainText(hhmm(0));

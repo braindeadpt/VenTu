@@ -212,6 +212,7 @@ interface UseMapLayersFieldsParams {
   isMobile: boolean;
   initialHsEnabled: boolean;
   initialSstEnabled: boolean;
+  initialSstDisabled?: boolean;
   initialCurrentsEnabled: boolean;
   /** Deep link `?swell=1` — camada «Ondulação». */
   initialSwellEnabled?: boolean;
@@ -226,8 +227,10 @@ interface UseMapLayersFieldsParams {
   hsSpots: FieldSpot[];
   /** Toggle de vento partilhado — o campo segue os anéis dos pins. */
   windEnabled: boolean;
-  /** Liga/desliga o vento (com pref) — o selector «Vento | Ondulação | Nenhum». */
-  setWindOn?: (on: boolean) => void;
+  /** Liga/desliga o vento (com pref opcional) — o selector «Vento | Ondulação | Água | Nenhum». */
+  setWindOn?: (on: boolean, persist?: boolean) => void;
+  /** Notifica o orquestrador que o utilizador escolheu manualmente uma camada do mar. */
+  onManualSeaMode?: () => void;
   /** Pele v6 (PR B7): o vento em traços. Sem a pele, o campo de hoje. */
   pele?: MapPele | null;
   t: MapTranslation;
@@ -242,6 +245,7 @@ export function useMapLayersFields({
   isMobile,
   initialHsEnabled,
   initialSstEnabled,
+  initialSstDisabled = false,
   initialCurrentsEnabled,
   initialSwellEnabled = false,
   initialSwellDisabled = false,
@@ -251,6 +255,7 @@ export function useMapLayersFields({
   hsSpots,
   windEnabled,
   setWindOn,
+  onManualSeaMode,
   pele = null,
   t,
 }: UseMapLayersFieldsParams) {
@@ -278,7 +283,7 @@ export function useMapLayersFields({
     hoursFrame,
     spots: hsSpots,
   });
-  const { sstEnabled, sstUnavailable, toggleSst: toggleSstRaw, disableSst } = useMapSstField({
+  const { sstEnabled, sstWanted, sstUnavailable, sstRange, toggleSst: toggleSstRaw, setSst, disableSst } = useMapSstField({
     mapInstanceRef,
     LRef,
     isReady,
@@ -286,6 +291,7 @@ export function useMapLayersFields({
     isHeroEmbed,
     isMobile,
     initialEnabled: initialSstEnabled,
+    initialDisabled: initialSstDisabled,
     hoursFile,
     hoursLive,
     hoursFrame,
@@ -370,10 +376,12 @@ export function useMapLayersFields({
   }, [hsEnabled, sstEnabled, swellWanted, toggleHsRaw, disableSst, disableSwell]);
 
   const toggleSst = useCallback(() => {
-    if (!sstEnabled && hsEnabled) disableHs();
-    if (!sstEnabled && swellWanted) disableSwell();
+    onManualSeaMode?.();
+    if (!sstWanted && hsEnabled) disableHs();
+    if (!sstWanted && swellWanted) disableSwell();
+    if (!sstWanted && windEnabled) setWindOn?.(false);
     toggleSstRaw();
-  }, [sstEnabled, hsEnabled, swellWanted, toggleSstRaw, disableHs, disableSwell]);
+  }, [onManualSeaMode, sstWanted, hsEnabled, swellWanted, windEnabled, toggleSstRaw, disableHs, disableSwell, setWindOn]);
 
   const toggleSwell = useCallback(() => {
     toggleSwellRaw();
@@ -389,33 +397,60 @@ export function useMapLayersFields({
     setSwell(true);
   }, [hsEnabled, disableHs, setSwell]);
 
-  // Vento e «Ondulação» são exclusivos no /mapa (selector no topo): a última
-  // a ser ligada ganha; no arranque com as duas ligadas (pref + ?swell=1) ganha
-  // a «Ondulação».
+  // Vento, «Ondulação» e «Água (SST)» são exclusivos no /mapa (selector no topo):
+  // a última a ser ligada ganha; no arranque com conflito ganha SST > Ondulação > Vento.
   const prevWindRef = useRef(windEnabled);
   const prevSwellRef = useRef(swellWanted);
+  const prevSstRef = useRef(sstWanted);
   useEffect(() => {
     const windTurnedOn = windEnabled && !prevWindRef.current;
     const swellTurnedOn = swellWanted && !prevSwellRef.current;
+    const sstTurnedOn = sstWanted && !prevSstRef.current;
     prevWindRef.current = windEnabled;
     prevSwellRef.current = swellWanted;
-    if (!fieldsSurface || !windEnabled || !swellWanted) return;
-    if (windTurnedOn && !swellTurnedOn) disableSwell();
-    else setWindOn?.(false);
-  }, [fieldsSurface, windEnabled, swellWanted, disableSwell, setWindOn]);
+    prevSstRef.current = sstWanted;
+    if (!fieldsSurface) return;
+    if (sstTurnedOn) {
+      if (windEnabled) setWindOn?.(false);
+      if (swellWanted) disableSwell();
+      return;
+    }
+    if (windTurnedOn && !swellTurnedOn) {
+      if (swellWanted) disableSwell();
+      if (sstWanted) disableSst();
+      return;
+    }
+    if (swellTurnedOn) {
+      if (windEnabled) setWindOn?.(false);
+      if (sstWanted) disableSst();
+      return;
+    }
+    if (sstWanted && (windEnabled || swellWanted)) {
+      if (windEnabled) setWindOn?.(false);
+      if (swellWanted) disableSwell();
+    } else if (windEnabled && swellWanted) {
+      setWindOn?.(false);
+    }
+  }, [fieldsSurface, windEnabled, swellWanted, sstWanted, disableSwell, disableSst, setWindOn]);
 
-  const seaMode: MapSeaMode = swellWanted ? 'swell' : windEnabled ? 'wind' : 'none';
+  const seaMode: MapSeaMode = sstWanted ? 'sst' : swellWanted ? 'swell' : windEnabled ? 'wind' : 'none';
   const setSeaMode = useCallback(
-    (mode: MapSeaMode) => {
+    (mode: MapSeaMode, persist = true) => {
       if (mode === 'swell') {
-        setWindOn?.(false);
-        setSwell(true);
+        setWindOn?.(false, persist);
+        setSst(false, persist);
+        setSwell(true, persist);
+      } else if (mode === 'sst') {
+        setWindOn?.(false, persist);
+        setSwell(false, persist);
+        setSst(true, persist);
       } else {
-        setSwell(false);
-        setWindOn?.(mode === 'wind');
+        setSwell(false, persist);
+        setSst(false, persist);
+        setWindOn?.(mode === 'wind', persist);
       }
     },
-    [setSwell, setWindOn],
+    [setSwell, setSst, setWindOn],
   );
 
   // URL acompanha o selector (merge — os outros params ficam): um reload ou
@@ -617,6 +652,7 @@ export function useMapLayersFields({
     hsVisible: hsEnabled,
     sstTitle: t.map.sstLegend,
     sstVisible: sstEnabled,
+    sstRange,
     currentsTitle: t.map.currentsLegend,
     currentsVisible: currentsEnabled,
     windTitle: t.map.windLegend,

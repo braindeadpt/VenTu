@@ -100,7 +100,7 @@ describe('mapToggleAttributes (selectores estáveis dos toggles de camada)', () 
     }
   });
 
-  it('o menu «Camadas» aterra cada item num <button> real com estado', () => {
+  it('o menu «Camadas» aterra cada item num <button> real com estado (fonte única desktop + mobile)', () => {
     // A indirecção config→menu só vale se o MapLayersMenu continuar a
     // renderizar um controlo real: toggleAttr espalhado no botão, onToggle
     // como onClick e pressed como aria-pressed.
@@ -109,11 +109,7 @@ describe('mapToggleAttributes (selectores estáveis dos toggles de camada)', () 
     expect(layersMenu).toContain('aria-pressed={item.pressed}');
   });
 
-  it('o sheet aterra cada item num <button> real com estado', () => {
-    // Mesma indirecção no mobile: o LayerToggle do MapExploreSheet espalha
-    // o toggleAttr, liga onToggle a onClick e pressed a aria-pressed.
-    expect(sheet).toContain('item.toggleAttr');
-    expect(sheet).toContain('onClick={item.onToggle}');
-    expect(sheet).toContain('aria-pressed={item.pressed}');
+  it('o sheet mobile não duplica o menu de camadas (fica no MapLayersMenu da pilha)', () => {
+    expect(sheet).not.toContain('function LayerToggle');
   });
 });

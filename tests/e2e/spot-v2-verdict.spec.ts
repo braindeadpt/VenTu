@@ -101,7 +101,7 @@ test.describe('S2A — régua de 48 h comanda o veredicto', () => {
     await openSpot(page);
     const rail = slider(page);
     await expect(reguaHora(page)).toContainText(/^Agora · /);
-    await expect(page.getByTestId('spot-quando')).toContainText(/· agora$/);
+    await expect(page.getByTestId('spot-quando')).toContainText(/· agora(\s·|$)/);
 
     await rail.focus();
     await rail.press('End');
@@ -111,7 +111,7 @@ test.describe('S2A — régua de 48 h comanda o veredicto', () => {
     await rail.press('Home');
     expect(await rail.getAttribute('aria-valuenow')).toBe('0');
     await expect(reguaHora(page)).toContainText(/^Agora · /);
-    await expect(page.getByTestId('spot-quando')).toContainText(/· agora$/);
+    await expect(page.getByTestId('spot-quando')).toContainText(/· agora(\s·|$)/);
   });
 
   test('a barra escolhida tem a cor da nota do veredicto (nunca preto)', async ({ page }) => {

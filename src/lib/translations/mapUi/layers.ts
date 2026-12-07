@@ -45,6 +45,7 @@ export const mapUiLayers = {
     // Selector «Vento | Ondulação | Nenhum» no topo do /mapa (radiogroup)
     seaModeGroup: 'Camada sobre o mar',
     seaModeWind: 'Vento',
+    seaModeWater: 'Água',
     seaModeNone: 'Nenhum',
     swellLegend: 'Ondulação · Hs (m)',
     legendNowRange: 'Agora: {range} na grelha',
@@ -90,6 +91,7 @@ export const mapUiLayers = {
     // Selector «Vento | Ondulação | Nenhum» no topo do /mapa (radiogroup)
     seaModeGroup: 'Layer over the sea',
     seaModeWind: 'Wind',
+    seaModeWater: 'Water',
     seaModeNone: 'None',
     swellLegend: 'Swell · Hs (m)',
     legendNowRange: 'Now: {range} on the grid',
@@ -135,6 +137,7 @@ export const mapUiLayers = {
     // Selector «Vento | Ondulação | Nenhum» no topo do /mapa (radiogroup)
     seaModeGroup: 'Capa sobre el mar',
     seaModeWind: 'Viento',
+    seaModeWater: 'Agua',
     seaModeNone: 'Ninguno',
     swellLegend: 'Mar de fondo · Hs (m)',
     legendNowRange: 'Ahora: {range} en la rejilla',
@@ -180,6 +183,7 @@ export const mapUiLayers = {
     // Selector «Vento | Ondulação | Nenhum» no topo do /mapa (radiogroup)
     seaModeGroup: 'Ebene über dem Meer',
     seaModeWind: 'Wind',
+    seaModeWater: 'Wasser',
     seaModeNone: 'Keine',
     swellLegend: 'Dünung · Hs (m)',
     legendNowRange: 'Jetzt: {range} im Raster',
@@ -225,6 +229,7 @@ export const mapUiLayers = {
     // Selector «Vento | Ondulação | Nenhum» no topo do /mapa (radiogroup)
     seaModeGroup: 'Couche sur la mer',
     seaModeWind: 'Vent',
+    seaModeWater: 'Eau',
     seaModeNone: 'Aucun',
     swellLegend: 'Houle · Hs (m)',
     legendNowRange: 'Maintenant : {range} sur la grille',

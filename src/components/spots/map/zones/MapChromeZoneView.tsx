@@ -10,12 +10,13 @@
  * fora da tarefa única de avaliação do chunk principal.
  */
 
-import { useEffect, useState, type ComponentProps } from 'react';
+import { useEffect, useRef, useState, type ComponentProps } from 'react';
 import type { MapPele } from '@/lib/mapPele';
 import { usePathname } from 'next/navigation';
 import MapControls from '../components/MapControls';
 import MapControlStack from '../components/MapControlStack';
 import MapLegend from '../../MapLegend';
+import { MobileScaleBar } from '../../SeaFieldLegend';
 import { mapNightAppliesTo } from '@/lib/mapNight';
 import { getSportLabel } from '@/lib/homepageSport';
 import { useMapUiData } from '../MapUiContext';
@@ -109,7 +110,8 @@ export default function MapChromeZone({
   // topo do sheet, com scroll interno — nunca colide a 390 px.
   const [legendCap, setLegendCap] = useState<number | undefined>(undefined);
   useEffect(() => {
-    if (!isMobile || !legendOpen) {
+    // Em mobile fullscreen a legenda flutuante foi substituída pela MobileScaleBar.
+    if (!isMobile || isFullscreen || !legendOpen) {
       setLegendCap(undefined);
       return;
     }
@@ -133,7 +135,7 @@ export default function MapChromeZone({
     };
     raf = requestAnimationFrame(measure);
     return () => cancelAnimationFrame(raf);
-  }, [isMobile, legendOpen]);
+  }, [isMobile, isFullscreen, legendOpen]);
 
   // Se a faixa livre não chega a 120 px (sheet a meio/aberto + scrubber),
   // o cartão flutuante é suprimido — a preferência mantém-se e a legenda
@@ -146,8 +148,15 @@ export default function MapChromeZone({
   // fechado é o default no mobile e o toggle da pilha volta a abri-lo.
   // pointer-events:none não serve: o cartão tem scroll próprio.
   const { mapInstanceRef, setLegendPref } = state;
+  const prevSstVisibleRef = useRef(Boolean(legendLayerProps.sstVisible));
   useEffect(() => {
-    if (!isMobile || !legendVisible) return;
+    const sstOn = Boolean(legendLayerProps.sstVisible);
+    if (sstOn && !prevSstVisibleRef.current && !isMobile) setLegendPref(true);
+    prevSstVisibleRef.current = sstOn;
+  }, [legendLayerProps.sstVisible, isMobile, setLegendPref]);
+
+  useEffect(() => {
+    if (!isMobile || isFullscreen || !legendVisible) return;
     const map = mapInstanceRef.current;
     if (!map) return;
     const collapse = () => setLegendPref(false);
@@ -155,7 +164,7 @@ export default function MapChromeZone({
     return () => {
       map.off('dragstart', collapse);
     };
-  }, [isMobile, legendVisible, mapInstanceRef, setLegendPref]);
+  }, [isMobile, isFullscreen, legendVisible, mapInstanceRef, setLegendPref]);
 
   // Pill temporal: liga a camada «48 h» se ainda estiver desligada e
   // abre/fecha o scrubber (maquete: o toggle da camada é o interruptor
@@ -187,10 +196,10 @@ export default function MapChromeZone({
           legendOpen={legendVisible}
           onToggleLegend={() => state.setLegendPref(!legendOpen)}
           legendLabel={t.spotsMap.mapLegend}
+          showLegendButton={!isMobile}
           controlsLabel={t.mapUiChrome.controlsLabel}
           zoomInLabel={t.mapUiChrome.zoomIn}
           zoomOutLabel={t.mapUiChrome.zoomOut}
-          windToggleLabel={t.map.wind}
           exitLabel={isMapRoute ? undefined : t.map.exitFullscreen}
           onExit={isMapRoute ? undefined : controls.exitFullscreen}
         />
@@ -198,17 +207,19 @@ export default function MapChromeZone({
         <MapControls {...controls} />
       )}
 
-      {/* Selector «Vento | Ondulação | Nenhum» — topo-centro, sempre visível
-          (maquete aprovada); a pill de tempo fica logo por baixo. */}
+      {/* Selector «Vento | Ondulação | Água | Nenhum» — topo-centro (compacto no mobile).
+          z-[1160] acima da pill temporal (z-[1150]) para o popover compacto nunca ficar por baixo. */}
       {isFullscreen && !isHeroEmbed && seaMode && onSeaModeChange && (
-        <div data-map-sea-mode-switch className="absolute top-3 left-1/2 z-[1150] -translate-x-1/2">
+        <div data-map-sea-mode-switch className="absolute top-3 left-1/2 z-[1160] -translate-x-1/2">
           <MapSeaModeSwitch
             value={seaMode}
             onChange={onSeaModeChange}
+            compact={isMobile}
             labels={{
               group: t.mapUiLayers.seaModeGroup,
               wind: t.mapUiLayers.seaModeWind,
               swell: t.mapUiLayers.layerSwell,
+              sst: t.mapUiLayers.seaModeWater,
               none: t.mapUiLayers.seaModeNone,
             }}
           />
@@ -263,23 +274,50 @@ export default function MapChromeZone({
         </div>
       )}
 
-      {/* UX v3 §4 — legenda flutuante controlada pela pilha: bottom-right
-          no desktop (acima do scrubber aberto), top-right no mobile. Nos
-          embeds/hero mantém-se o comportamento anterior (colapsável). */}
+      {/* UX v3 §4 — legenda: cartão flutuante no desktop; barra compacta horizontal
+          da camada activa no mobile (sem tapar metade do mapa). */}
       {isFullscreen ? (
-        <MapLegend
-          locale={locale}
-          chrome={{
-            open: legendVisible,
-            mobile: isMobile,
-            bottomOffset: legendBottom,
-            maxHeight: isMobile ? legendCap : undefined,
-            v6: pele === 'v6'
-              ? { noite: mapNightAppliesTo(sport), sportLabel: getSportLabel(sport, locale) }
-              : null,
-          }}
-          {...legendLayerProps}
-        />
+        isMobile ? (
+          <div
+            className="pointer-events-auto absolute left-1/2 z-[1130] w-max max-w-[calc(100%-24px)] -translate-x-1/2"
+            style={{
+              bottom:
+                state.scrubOpen && state.hoursOn
+                  ? `calc(var(--sheet-lift, 148px) + ${state.scrubH + 12}px)`
+                  : 'var(--sheet-lift, 148px)',
+              transition: 'bottom var(--sheet-snap-ms, 0ms) cubic-bezier(0.32,0.72,0,1)',
+            }}
+          >
+            <MobileScaleBar
+              locale={locale}
+              v6={pele === 'v6'}
+              sstVisible={legendLayerProps.sstVisible}
+              sstTitle={legendLayerProps.sstTitle}
+              sstRange={legendLayerProps.sstRange}
+              swellVisible={legendLayerProps.swellVisible}
+              swellRange={legendLayerProps.swellRange}
+              windVisible={legendLayerProps.windVisible}
+              windTitle={legendLayerProps.windTitle}
+              windRange={legendLayerProps.windRange}
+              radarVisible={legendLayerProps.radarVisible}
+              radarTitle={legendLayerProps.radarTitle}
+              seaLegendCopy={legendLayerProps.seaLegendCopy}
+            />
+          </div>
+        ) : (
+          <MapLegend
+            locale={locale}
+            chrome={{
+              open: legendVisible,
+              mobile: false,
+              bottomOffset: legendBottom,
+              v6: pele === 'v6'
+                ? { noite: mapNightAppliesTo(sport), sportLabel: getSportLabel(sport, locale) }
+                : null,
+            }}
+            {...legendLayerProps}
+          />
+        )
       ) : (
         (!isHeroEmbed || (nauticalChartEnabled && isobathsData != null)) && (
           <MapLegend

@@ -459,32 +459,26 @@ test.describe('Lista sincronizada do /mapa — sheet mobile', { tag: '@core' }, 
     await expect(page.locator('[data-sheet-half] [data-sheet-count]')).toContainText(/\d+ spots/);
   });
 
-  test('half: o chip do cluster em «Ver também» declara o nome = modo', async ({ page }) => {
+  test('half: o switch do cluster nos filtros declara o nome = modo', async ({ page }) => {
     await openMapa(page);
     const sheet = page.locator('[data-explore-sheet]');
     await expect(sheet).toHaveAttribute('data-explore-sheet', 'peek');
     await page.locator('[data-sheet-grabber]').click();
     await expect(sheet).toHaveAttribute('data-explore-sheet', 'half');
 
-    // O CHIP dos extras só existe no half (no peek vive o switch gémeo, no
-    // open não há toggle) — escopo no [data-sheet-half] para não apanhar a
-    // cópia fantasma do cross-fade.
+    // No half existe um único switch «Agrupar spots» (sem botão duplicado em «Ver também»).
     const half = page.locator('[data-sheet-half]');
-    const chip = half.getByRole('button', { name: CLUSTER_TOGGLE_NAME });
-    await expect(chip).toBeVisible({ timeout: 20_000 });
+    const sw = half.getByRole('switch', { name: CLUSTER_TOGGLE_NAME });
+    await expect(sw).toBeVisible({ timeout: 20_000 });
 
-    // Nome DECLARADO (aria-label = o MODO) e não herdado do texto do chip:
-    // era o único controlo do mapa sem nome próprio no DOM.
-    await expect(chip).toHaveAttribute('aria-label', CLUSTER_TOGGLE_NAME);
-    // Mobile arranca agrupado; o estado vive no aria-pressed, não no nome.
-    await expect(chip).toHaveAttribute('aria-pressed', 'true');
+    // Mobile arranca agrupado; o estado vive no aria-checked, não no nome.
+    await expect(sw).toHaveAttribute('aria-checked', 'true');
     await expect(page.locator('[data-map-cluster]').first()).toHaveAttribute('data-map-cluster', 'true');
 
-    // Desagrupar: mesmo nome, só o aria-pressed (e o espelho do shell) mudam.
-    await chip.click();
-    const off = half.getByRole('button', { name: CLUSTER_TOGGLE_NAME });
-    await expect(off).toHaveAttribute('aria-pressed', 'false', { timeout: 15_000 });
-    await expect(off).toHaveAttribute('aria-label', CLUSTER_TOGGLE_NAME);
+    // Desagrupar: mesmo nome, só o aria-checked (e o espelho do shell) mudam.
+    await sw.click();
+    const off = half.getByRole('switch', { name: CLUSTER_TOGGLE_NAME });
+    await expect(off).toHaveAttribute('aria-checked', 'false', { timeout: 15_000 });
     await expect(page.locator('[data-map-cluster]').first()).toHaveAttribute('data-map-cluster', 'false', {
       timeout: 15_000,
     });

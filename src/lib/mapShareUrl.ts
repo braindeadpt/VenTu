@@ -100,24 +100,31 @@ export function setMapLayerUrlParam(key: string, on: boolean): void {
  *   none  → `wind=0` (sem `swell`)
  * O `hs=1` legado sai sempre (agora é a «Ondulação»).
  */
-export function mergeSeaModeParams(currentSearch: string, mode: 'wind' | 'swell' | 'none'): string {
+export function mergeSeaModeParams(currentSearch: string, mode: 'wind' | 'swell' | 'sst' | 'none'): string {
   const params = new URLSearchParams(currentSearch);
   params.delete('hs');
   if (mode === 'swell') {
     params.set('swell', '1');
     params.delete('wind');
+    params.delete('sst');
+  } else if (mode === 'sst') {
+    params.set('sst', '1');
+    params.delete('swell');
+    params.set('wind', '0');
   } else if (mode === 'wind') {
     params.delete('swell');
-    if (params.has('wind')) params.set('wind', '1');
+    params.delete('sst');
+    params.set('wind', '1');
   } else {
     params.delete('swell');
+    params.delete('sst');
     params.set('wind', '0');
   }
   const qs = params.toString();
   return qs ? `?${qs}` : '';
 }
 
-export function setMapSeaModeUrlParams(mode: 'wind' | 'swell' | 'none'): void {
+export function setMapSeaModeUrlParams(mode: 'wind' | 'swell' | 'sst' | 'none'): void {
   if (typeof window === 'undefined') return;
   const search = mergeSeaModeParams(window.location.search, mode);
   if (search === window.location.search || (search === '' && window.location.search === '')) return;

@@ -2,10 +2,13 @@ import { describe, expect, it } from 'vitest';
 import {
   sstFill,
   sstNorm,
+  sstRange,
+  sstLegendGradient,
   idwSst,
   collectSstSamples,
   MAP_SST_MIN,
   MAP_SST_MAX,
+  SST_COLOR_STOPS,
 } from '@/lib/mapSstField';
 import { landAwareFalloff, isOceanFieldSpot } from '@/lib/mapHsField';
 import type { MapHoursFile } from '@/lib/mapHours';
@@ -27,19 +30,53 @@ describe('mapSstField', () => {
     expect(idwSst(samples, 32.6, -16.9, 80)).toBeNull();
   });
 
-  it('sstFill goes cyan → amber on the PT scale', () => {
+  it('sstFill differentiates very cold, cold, mild, warm and very warm', () => {
     expect(sstFill(0).a).toBe(0);
-    const cold = sstFill(MAP_SST_MIN);
-    const warm = sstFill(MAP_SST_MAX);
-    expect(cold.r).toBe(34);
-    expect(cold.b).toBe(238);
-    expect(warm.r).toBe(251);
-    expect(warm.b).toBe(36);
-    expect(warm.a).toBeGreaterThan(cold.a);
-    const mid = sstFill(18);
-    expect(mid.r).toBeLessThan(80);
-    expect(mid.b).toBeGreaterThan(180);
-    expect(sstNorm(18)).toBeCloseTo(0.5, 5);
+    const veryCold = sstFill(MAP_SST_MIN);
+    const cold = sstFill(15);
+    const cool = sstFill(17);
+    const mild = sstFill(19);
+    const warm = sstFill(21);
+    const veryWarm = sstFill(23);
+    const extreme = sstFill(MAP_SST_MAX);
+
+    expect(veryCold).toMatchObject({ r: 29, g: 78, b: 216 });
+    expect(cold).toMatchObject({ r: 2, g: 132, b: 199 });
+    expect(cool).toMatchObject({ r: 34, g: 211, b: 238 });
+    expect(mild).toMatchObject({ r: 52, g: 211, b: 153 });
+    expect(warm).toMatchObject({ r: 250, g: 204, b: 21 });
+    expect(veryWarm).toMatchObject({ r: 249, g: 115, b: 22 });
+    expect(extreme).toMatchObject({ r: 239, g: 68, b: 68 });
+
+    // Adjacent bands must be visually distinct (Euclidean RGB distance ≥ 60)
+    const dist = (a: { r: number; g: number; b: number }, b: { r: number; g: number; b: number }) =>
+      Math.hypot(a.r - b.r, a.g - b.g, a.b - b.b);
+    expect(dist(veryCold, cold)).toBeGreaterThanOrEqual(60);
+    expect(dist(cold, cool)).toBeGreaterThanOrEqual(60);
+    expect(dist(cool, mild)).toBeGreaterThanOrEqual(60);
+    expect(dist(mild, warm)).toBeGreaterThanOrEqual(60);
+    expect(dist(warm, veryWarm)).toBeGreaterThanOrEqual(60);
+    expect(dist(veryWarm, extreme)).toBeGreaterThanOrEqual(45);
+
+    expect(veryCold.a).toBeGreaterThanOrEqual(0.65);
+    expect(extreme.a).toBeGreaterThan(veryCold.a);
+    expect(sstNorm(19)).toBeCloseTo(0.5, 5);
+  });
+
+  it('sstLegendGradient and sstRange reflect stops and samples', () => {
+    const grad = sstLegendGradient();
+    expect(grad.startsWith('linear-gradient(to right,')).toBe(true);
+    for (const s of SST_COLOR_STOPS) {
+      expect(grad).toContain(`rgb(${s.r} ${s.g} ${s.b})`);
+    }
+    expect(sstRange([])).toBeNull();
+    expect(
+      sstRange([
+        { lat: 38.7, lon: -9.4, sst: 16.2 },
+        { lat: 37.0, lon: -7.9, sst: 21.8 },
+        { lat: 41.1, lon: -8.6, sst: 14.5 },
+      ]),
+    ).toEqual({ min: 14.5, max: 21.8 });
   });
 
   it('collectSstSamples follows the hour index', () => {
