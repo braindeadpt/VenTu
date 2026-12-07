@@ -278,7 +278,7 @@ export function useMapLayersFields({
     hoursFrame,
     spots: hsSpots,
   });
-  const { sstEnabled, sstUnavailable, toggleSst: toggleSstRaw, disableSst } = useMapSstField({
+  const { sstEnabled, sstUnavailable, sstRange, toggleSst: toggleSstRaw, disableSst } = useMapSstField({
     mapInstanceRef,
     LRef,
     isReady,
@@ -617,6 +617,7 @@ export function useMapLayersFields({
     hsVisible: hsEnabled,
     sstTitle: t.map.sstLegend,
     sstVisible: sstEnabled,
+    sstRange,
     currentsTitle: t.map.currentsLegend,
     currentsVisible: currentsEnabled,
     windTitle: t.map.windLegend,

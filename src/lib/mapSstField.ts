@@ -24,17 +24,39 @@ export const MAP_SST_PANE_Z = '348';
 
 export const MAP_SST_OPACITY = 0.88;
 export const MAP_SST_OPACITY_MOBILE = 0.64;
-/** Portugal west-coast SST: 14 °C winter north → 22 °C late-summer Algarve. */
-export const MAP_SST_MIN = 14;
-export const MAP_SST_MAX = 22;
+/** Portugal SST scale: 13 °C winter north → 25 °C peak summer Algarve/islands. */
+export const MAP_SST_MIN = 13;
+export const MAP_SST_MAX = 25;
 /** Skip lake/error zeros; real Atlantic SST is never this cold. */
 export const MAP_SST_SANE_MIN = 8;
 export const MAP_SST_SANE_MAX = 32;
 
-/** `--data-water` cyan-400 — cold end. */
-const SST_COLD = { r: 34, g: 211, b: 238 } as const;
-/** `--data-period` amber-400 — warm end. */
-const SST_WARM = { r: 251, g: 191, b: 36 } as const;
+export interface SstColorStop {
+  c: number;
+  r: number;
+  g: number;
+  b: number;
+}
+
+/** Multi-stop oceanographic ramp shared 1:1 between canvas tiles and legend. */
+export const SST_COLOR_STOPS: readonly SstColorStop[] = [
+  { c: 13, r: 29, g: 78, b: 216 },
+  { c: 15, r: 2, g: 132, b: 199 },
+  { c: 17, r: 34, g: 211, b: 238 },
+  { c: 19, r: 52, g: 211, b: 153 },
+  { c: 21, r: 250, g: 204, b: 21 },
+  { c: 23, r: 249, g: 115, b: 22 },
+  { c: 25, r: 239, g: 68, b: 68 },
+];
+
+export function sstLegendGradient(): string {
+  const span = MAP_SST_MAX - MAP_SST_MIN;
+  const parts = SST_COLOR_STOPS.map((s) => {
+    const pct = Math.round(((s.c - MAP_SST_MIN) / span) * 100);
+    return `rgb(${s.r} ${s.g} ${s.b}) ${pct}%`;
+  });
+  return `linear-gradient(to right, ${parts.join(', ')})`;
+}
 
 export interface SstSample {
   lat: number;
@@ -56,21 +78,29 @@ export function sstFill(
   sst: number,
   opacityScale = 1,
 ): { r: number; g: number; b: number; a: number } {
+  const first = SST_COLOR_STOPS[0];
   if (!(sst >= MAP_SST_SANE_MIN) || sst > MAP_SST_SANE_MAX) {
-    return { ...SST_COLD, a: 0 };
+    return { r: first.r, g: first.g, b: first.b, a: 0 };
   }
+  const last = SST_COLOR_STOPS[SST_COLOR_STOPS.length - 1];
   const t = sstNorm(sst);
-  // Hold `--data-water` through typical west-coast 16–18 °C. Linear RGB
-  // cyan→amber would pass through olive at the midpoint — unreadable and
-  // not Atlantic. Amber only on the warm tail (Algarve / late summer).
-  const u = t <= 0.45 ? 0 : (t - 0.45) / 0.55;
-  const s = u * u * (3 - 2 * u);
-  return {
-    r: Math.round(SST_COLD.r + (SST_WARM.r - SST_COLD.r) * s),
-    g: Math.round(SST_COLD.g + (SST_WARM.g - SST_COLD.g) * s),
-    b: Math.round(SST_COLD.b + (SST_WARM.b - SST_COLD.b) * s),
-    a: (0.24 + t * 0.52) * opacityScale,
-  };
+  const a = (0.68 + t * 0.16) * opacityScale;
+  if (sst <= first.c) return { r: first.r, g: first.g, b: first.b, a };
+  if (sst >= last.c) return { r: last.r, g: last.g, b: last.b, a };
+  for (let i = 0; i < SST_COLOR_STOPS.length - 1; i++) {
+    const lo = SST_COLOR_STOPS[i];
+    const hi = SST_COLOR_STOPS[i + 1];
+    if (sst <= hi.c) {
+      const f = (sst - lo.c) / (hi.c - lo.c);
+      return {
+        r: Math.round(lo.r + (hi.r - lo.r) * f),
+        g: Math.round(lo.g + (hi.g - lo.g) * f),
+        b: Math.round(lo.b + (hi.b - lo.b) * f),
+        a,
+      };
+    }
+  }
+  return { r: last.r, g: last.g, b: last.b, a };
 }
 
 export function idwSstAt(
@@ -132,6 +162,17 @@ export function maxSst(samples: SstSample[]): number {
   let m = 0;
   for (const s of samples) if (s.sst > m) m = s.sst;
   return m;
+}
+
+export function sstRange(samples: SstSample[]): { min: number; max: number } | null {
+  if (!samples.length) return null;
+  let min = Infinity;
+  let max = -Infinity;
+  for (const s of samples) {
+    if (s.sst < min) min = s.sst;
+    if (s.sst > max) max = s.sst;
+  }
+  return Number.isFinite(min) && Number.isFinite(max) ? { min, max } : null;
 }
 
 function softenFieldCanvas(canvas: HTMLCanvasElement, radiusPx: number): void {

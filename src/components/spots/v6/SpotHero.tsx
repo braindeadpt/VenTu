@@ -28,9 +28,11 @@ export interface SpotHeroProps {
   semDados?: boolean;
   /** #nivel-ui: aviso (spot acima do nível) ou dica (sem nível) dentro do `.ver`, ao lado da palavra e da frase. */
   aviso?: ReactNode;
+  /** Temperatura da água (°C) da hora seleccionada (ou primeira hora válida). */
+  agua?: number;
 }
 
-export default function SpotHero({ nome, quando, n, banda, palavra, resto, apoio, foto, locale, copy, faltaTxt, semDados, aviso }: SpotHeroProps) {
+export default function SpotHero({ nome, quando, n, banda, palavra, resto, apoio, foto, locale, copy, faltaTxt, semDados, aviso, agua }: SpotHeroProps) {
   const fotoStyle = foto
     ? ({ '--up': foto.up ?? 0, '--fl': `${foto.fl ?? 0}%`, '--pd': foto.posd || foto.pos || '50% 50%' } as CSSProperties)
     : undefined;
@@ -63,6 +65,12 @@ export default function SpotHero({ nome, quando, n, banda, palavra, resto, apoio
         <p className="quando" data-testid="spot-quando">
           {quando.local} · {quando.dia} · <b>{quando.hora}</b>
           {quando.agora ? ` · ${copy.agora}` : ''}
+          {agua != null ? (
+            <span data-testid="spot-water-temp">
+              {' · '}
+              {copy.agua} {Math.round(agua)} °C
+            </span>
+          ) : null}
         </p>
         <div className="ver" aria-live="polite" aria-atomic="true" data-testid="spot-veredicto" data-banda={banda}>
           <Nota n={n} ariaLabel={ariaNota} semDados={semDados} />

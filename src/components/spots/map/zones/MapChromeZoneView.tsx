@@ -10,7 +10,7 @@
  * fora da tarefa única de avaliação do chunk principal.
  */
 
-import { useEffect, useState, type ComponentProps } from 'react';
+import { useEffect, useRef, useState, type ComponentProps } from 'react';
 import type { MapPele } from '@/lib/mapPele';
 import { usePathname } from 'next/navigation';
 import MapControls from '../components/MapControls';
@@ -146,6 +146,13 @@ export default function MapChromeZone({
   // fechado é o default no mobile e o toggle da pilha volta a abri-lo.
   // pointer-events:none não serve: o cartão tem scroll próprio.
   const { mapInstanceRef, setLegendPref } = state;
+  const prevSstVisibleRef = useRef(Boolean(legendLayerProps.sstVisible));
+  useEffect(() => {
+    const sstOn = Boolean(legendLayerProps.sstVisible);
+    if (sstOn && !prevSstVisibleRef.current) setLegendPref(true);
+    prevSstVisibleRef.current = sstOn;
+  }, [legendLayerProps.sstVisible, setLegendPref]);
+
   useEffect(() => {
     if (!isMobile || !legendVisible) return;
     const map = mapInstanceRef.current;

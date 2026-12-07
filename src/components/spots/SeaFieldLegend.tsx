@@ -8,6 +8,12 @@ import {
   legendGradient,
   windLegendTop,
 } from '@/lib/mapSwellField';
+import {
+  MAP_SST_MAX,
+  MAP_SST_MIN,
+  SST_COLOR_STOPS,
+  sstLegendGradient,
+} from '@/lib/mapSstField';
 import type { mapUiLayersDict } from '@/lib/translations/mapUi/layers';
 import { windV6LegendStops } from '@/lib/mapWindV6';
 
@@ -123,6 +129,38 @@ export function SwellLegend({ range, copy, locale }: { range: Range; copy: mapUi
           </li>
         ))}
       </ul>
+    </div>
+  );
+}
+
+export function SstLegend({ range, copy, locale }: { range: Range; copy?: mapUiLayersDict; locale: string }) {
+  const span = MAP_SST_MAX - MAP_SST_MIN;
+  const l = range ? Math.max(0, Math.min(100, ((range.min - MAP_SST_MIN) / span) * 100)) : 0;
+  const r = range ? Math.max(0, Math.min(100, ((range.max - MAP_SST_MIN) / span) * 100)) : 0;
+  const now = range ? `${fmt1(range.min, locale)}–${fmt1(range.max, locale)} °C` : null;
+  const ticks = SST_COLOR_STOPS.map((s, i) => (i === SST_COLOR_STOPS.length - 1 ? `${s.c}+` : String(s.c)));
+  return (
+    <div data-map-sst-scale>
+      <div>
+        <div className="relative h-2.5 rounded mb-1" style={{ background: sstLegendGradient() }} aria-hidden>
+          {range && (
+            <span
+              className="absolute -top-0.5 -bottom-0.5 rounded-sm border border-white/90 shadow-[0_0_0_1px_rgb(6_18_31/0.6)]"
+              style={{ left: `calc(${l.toFixed(1)}% - 2px)`, width: `calc(${Math.max(0.5, r - l).toFixed(1)}% + 4px)` }}
+            />
+          )}
+        </div>
+        <div className="flex justify-between text-[9px] font-mono tabular-nums text-fg-subtle">
+          {ticks.map((x) => (
+            <span key={x}>{x}</span>
+          ))}
+        </div>
+      </div>
+      {now && copy && (
+        <p className="mt-1 text-[10px] leading-snug text-fg-muted">
+          <NowRange template={copy.legendNowRange} value={now} />
+        </p>
+      )}
     </div>
   );
 }

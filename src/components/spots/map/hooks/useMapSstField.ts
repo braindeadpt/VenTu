@@ -12,6 +12,7 @@ import {
   collectSstSamples,
   maxSst,
   renderSstFieldTiles,
+  sstRange,
   type FieldSpot,
 } from '@/lib/mapSstField';
 
@@ -83,6 +84,7 @@ export function useMapSstField({
     [sstOn, file, spots, frame],
   );
   const sampleMax = maxSst(samples);
+  const sampleRange = useMemo(() => sstRange(samples), [samples]);
   const opacity = isMobile ? MAP_SST_OPACITY_MOBILE : MAP_SST_OPACITY;
 
   const toggleSst = useCallback(() => {
@@ -226,5 +228,6 @@ export function useMapSstField({
     toggleSst,
     disableSst,
     sstMax: sampleMax,
+    sstRange: sampleRange,
   };
 }
