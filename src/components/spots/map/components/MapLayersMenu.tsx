@@ -1,6 +1,7 @@
 'use client';
 
 import { HS_M_STOPS, legendGradient } from '@/lib/mapSwellField';
+import { SST_COLOR_STOPS, sstLegendGradient } from '@/lib/mapSstField';
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Layers, Map as MapIcon, RotateCcw, Satellite } from 'lucide-react';
@@ -231,8 +232,8 @@ function miniLegendFor(key: string, t: Translation): React.ReactNode {
     case 'sst':
       return (
         <LegendRamp
-          gradient="linear-gradient(to right, rgb(var(--data-water) / 0.55), rgb(var(--data-water) / 0.8) 48%, rgb(var(--data-period) / 0.92))"
-          labels={['14', '18', '22+']}
+          gradient={sstLegendGradient()}
+          labels={SST_COLOR_STOPS.map((s, i) => (i === SST_COLOR_STOPS.length - 1 ? `${s.c}+` : String(s.c)))}
         />
       );
     case 'currents':
