@@ -141,8 +141,8 @@ export function SstLegend({ range, copy, locale }: { range: Range; copy?: mapUiL
   const ticks = SST_COLOR_STOPS.map((s, i) => (i === SST_COLOR_STOPS.length - 1 ? `${s.c}+` : String(s.c)));
   return (
     <div data-map-sst-scale>
-      <div aria-hidden>
-        <div className="relative h-2.5 rounded mb-1" style={{ background: sstLegendGradient() }}>
+      <div>
+        <div className="relative h-2.5 rounded mb-1" style={{ background: sstLegendGradient() }} aria-hidden>
           {range && (
             <span
               className="absolute -top-0.5 -bottom-0.5 rounded-sm border border-white/90 shadow-[0_0_0_1px_rgb(6_18_31/0.6)]"
