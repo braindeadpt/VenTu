@@ -1,6 +1,6 @@
 'use client';
 
-import { SwellLegend, WindKtLegend } from '@/components/spots/SeaFieldLegend';
+import { SstLegend, SwellLegend, WindKtLegend } from '@/components/spots/SeaFieldLegend';
 import type { mapUiLayersDict } from '@/lib/translations/mapUi/layers';
 import { getTranslation } from '@/lib/i18n';
 import { useEffect, useState } from 'react';
@@ -64,6 +64,7 @@ interface MapLegendProps {
   hsVisible?: boolean;
   sstTitle?: string;
   sstVisible?: boolean;
+  sstRange?: { min: number; max: number } | null;
   currentsTitle?: string;
   currentsVisible?: boolean;
   windTitle?: string;
@@ -182,6 +183,7 @@ export default function MapLegend({
   hsVisible = false,
   sstTitle,
   sstVisible = false,
+  sstRange = null,
   currentsTitle,
   currentsVisible = false,
   windTitle,
@@ -277,18 +279,7 @@ export default function MapLegend({
           <p className="text-[10px] font-semibold uppercase tracking-wide text-fg-subtle mb-1">
             {sstTitle}
           </p>
-          <div
-            className="h-2 rounded mb-1"
-            style={{
-              background:
-                'linear-gradient(to right, rgb(var(--data-water) / 0.55), rgb(var(--data-water) / 0.8) 48%, rgb(var(--data-period) / 0.92))',
-            }}
-          />
-          <div className="flex justify-between text-[9px] font-mono tabular-nums text-fg-subtle">
-            <span>14</span>
-            <span>18</span>
-            <span>22+</span>
-          </div>
+          <SstLegend range={sstRange} copy={seaLegendCopy} locale={locale} />
         </div>
       )}
       {currentsVisible && currentsTitle && (

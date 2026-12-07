@@ -260,6 +260,10 @@ export default function SpotV6({ spot, nome, local, locale, linhas, agoraMs, fot
   const fotoHero = fotos[dBase] ?? fotos.surf ?? fotos.kite;
   const mostrarMaisModos = compativeis.length > opcoesTop.length;
   const localHero = !opcoesTop.includes(d) ? `${local} · ${copy.modalidades[d] ?? d}` : local;
+  const aguaHero =
+    typeof h.agua === 'number' && Number.isFinite(h.agua) && h.agua > 0
+      ? h.agua
+      : H.find((x) => typeof x.agua === 'number' && Number.isFinite(x.agua) && x.agua > 0)?.agua;
 
   return (
     <div
@@ -298,6 +302,7 @@ export default function SpotV6({ spot, nome, local, locale, linhas, agoraMs, fot
         copy={copy}
         faltaTxt={dados.semAgora ? copy.semPrevisao : null}
         semDados={!!r.semDados}
+        agua={aguaHero}
         aviso={
           acimaNivel || dicaNivel ? (
             <NivelAviso
