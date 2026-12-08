@@ -10,7 +10,7 @@
  * - Colunas ordenadas pelo que mais pesa na modalidade (Surf/Bodyboard → Onda
  *   primeiro; restantes → Vento primeiro), com setas de rumo e tendência da maré.
  */
-import { useEffect, useMemo, useState, type CSSProperties } from 'react';
+import { useMemo, useState, type CSSProperties } from 'react';
 import type { AvaliacaoHora } from '@/lib/modalidades';
 import type { SpotModalidadeAtiva } from '@/lib/spotV6Modalidade';
 import type { HoraSpot } from '@/lib/horaSpot';
@@ -25,6 +25,8 @@ export interface TabelaHorariaV6Props {
   onEscolhe: (i: number) => void;
   d: SpotModalidadeAtiva;
   aguaInterior?: boolean;
+  /** «Agora» fora da cobertura: usa datas explícitas em vez de «Hoje»/«Amanhã». */
+  semAgora?: boolean;
   copy: SpotPageV6Copy;
   locale: string;
 }
@@ -57,6 +59,7 @@ export default function TabelaHorariaV6({
   onEscolhe,
   d,
   aguaInterior = false,
+  semAgora = false,
   copy: c,
   locale,
 }: TabelaHorariaV6Props) {
@@ -70,20 +73,16 @@ export default function TabelaHorariaV6({
   }, [horas]);
 
   const diaSel = horas[i]?.t.slice(0, 10) ?? dias[0] ?? '';
-  // `'all'` = mostrar todas as 48 h; caso contrário chave `YYYY-MM-DD`.
-  const [filtro, setFiltro] = useState<string>(diaSel);
-
-  // Quando o utilizador arrasta a régua 48 h para outro dia, a tabela segue-o
-  // automaticamente (excepto se escolheu explicitamente ver as «48 h»).
-  useEffect(() => {
-    if (filtro !== 'all' && diaSel && filtro !== diaSel) {
-      setFiltro(diaSel);
-    }
-  }, [diaSel, filtro]);
+  // Derivado sincronamente de `diaSel` (sem useEffect): mudar a régua para outro
+  // dia actualiza imediatamente as linhas visíveis no mesmo render.
+  const [modo48h, setModo48h] = useState(false);
+  const filtro = modo48h ? 'all' : diaSel;
 
   const rotuloDia = (isoDia: string, idx: number) => {
-    if (idx === 0) return c.hoje;
-    if (idx === 1) return c.amanhaCap;
+    if (!semAgora) {
+      if (idx === 0) return c.hoje;
+      if (idx === 1) return c.amanhaCap;
+    }
     return `${diaCurto(c, `${isoDia}T12:00`)} ${+isoDia.slice(8, 10)}`;
   };
 
@@ -116,7 +115,7 @@ export default function TabelaHorariaV6({
               data-dia-aba={iso}
               aria-pressed={filtro === iso}
               onClick={() => {
-                setFiltro(iso);
+                setModo48h(false);
                 if (diaSel !== iso) {
                   const primeiro = horas.findIndex((x) => x.t.slice(0, 10) === iso);
                   if (primeiro >= 0) onEscolhe(primeiro);
@@ -130,14 +129,19 @@ export default function TabelaHorariaV6({
             type="button"
             data-dia-aba="all"
             aria-pressed={filtro === 'all'}
-            onClick={() => setFiltro('all')}
+            onClick={() => setModo48h(true)}
           >
             {c.todas48h}
           </button>
         </div>
       </div>
 
-      <div className="tabela" tabIndex={0} aria-label={c.previsaoHoraria} data-modo={filtro === 'all' ? 'all' : 'dia'}>
+      <div
+        className="tabela"
+        tabIndex={0}
+        aria-label={c.previsaoHoraria}
+        data-modo={filtro === 'all' || semAgora ? 'all' : 'dia'}
+      >
         <table>
           <thead>
             <tr>
@@ -178,7 +182,7 @@ export default function TabelaHorariaV6({
               const sel = j === i;
               const mudaDia = filtro === 'all' && idx > 0 && horaDe(h.t) === 0;
               const horaFmt =
-                filtro === 'all'
+                filtro === 'all' || semAgora
                   ? `${diaCurto(c, h.t)}, ${horaTxt(c, horaDe(h.t))}`
                   : horaTxt(c, horaDe(h.t));
 
@@ -227,18 +231,20 @@ export default function TabelaHorariaV6({
                   key={`${h.t}#${j}`}
                   className={`${sel ? 'sel' : ''}${mudaDia ? ' dia' : ''}`}
                   data-hora={j}
-                  aria-selected={sel}
-                  tabIndex={0}
                   onClick={() => onEscolhe(j)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      onEscolhe(j);
-                    }
-                  }}
                 >
                   <td className="th-fix" data-col="hora">
-                    {horaFmt}
+                    <button
+                      type="button"
+                      className="th-btn"
+                      aria-pressed={sel}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onEscolhe(j);
+                      }}
+                    >
+                      {horaFmt}
+                    </button>
                   </td>
                   <td className="n th-fix-n" data-col="nota" style={bandaVars(b) as CSSProperties}>
                     <span>{r.n == null ? '–' : r.n}</span>

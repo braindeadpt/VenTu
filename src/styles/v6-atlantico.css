@@ -256,7 +256,8 @@
 .v6 .horaria .tabela tbody tr{cursor:pointer}
 .v6 .horaria .tabela tbody tr:hover td{background:color-mix(in srgb,var(--espuma) 6%,var(--fundo))}
 .v6 .horaria .tabela tbody tr.sel td{background:color-mix(in srgb,var(--sol) 14%,var(--fundo))}
-.v6 .horaria .tabela tbody tr:focus-visible{outline:2px solid var(--gelo);outline-offset:-2px}
+.v6 .horaria .th-btn{display:inline-flex;align-items:center;padding:0;border:0;background:none;color:inherit;font:inherit;cursor:pointer;white-space:nowrap}
+.v6 .horaria .th-btn:focus-visible{outline:2px solid var(--gelo);outline-offset:3px;border-radius:4px}
 .v6 .horaria .th-fix{position:sticky;left:0;z-index:2;background:var(--fundo);width:var(--th-w);min-width:var(--th-w);max-width:var(--th-w);padding-left:8px;font-weight:700;box-sizing:border-box}
 .v6 .horaria .th-fix-n{position:sticky;left:var(--th-w);z-index:2;background:var(--fundo);min-width:54px;box-shadow:4px 0 10px -6px rgba(0,0,0,.55);box-sizing:border-box}
 .v6 .horaria thead .th-fix,.v6 .horaria thead .th-fix-n{z-index:4;background:var(--fundo)}

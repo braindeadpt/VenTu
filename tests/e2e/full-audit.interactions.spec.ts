@@ -123,9 +123,9 @@ test.describe('UI interactions audit', () => {
     // «Estudar o spot» (tabela hora a hora) substituem «Instrumentos» e «Hora a
     // hora»; a «Logística» vive em «Chegar e estar» (com «Localização»).
     await expect(page.getByRole('heading', { name: /^Porquê|^Why/i })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /^Hora a hora$|^Hour by hour$/i })).toBeVisible();
     await expect(page.getByRole('heading', { name: /^Estudar o spot$|^Study the spot$/i })).toBeVisible();
     await expect(page.getByRole('heading', { name: /^Instrumentos$|^Instruments$/i })).toHaveCount(0);
-    await expect(page.getByRole('heading', { name: /^Hora a hora$|^Hour by hour$/i })).toHaveCount(0);
     const bestWindows = page.getByRole('heading', { name: /Melhores janelas|Best windows/i });
     if ((await bestWindows.count()) > 0) {
       await expect(bestWindows).toHaveCount(1);
