@@ -120,6 +120,8 @@ export interface LinhaForecast {
   precipitation?: number;
   /** Nebulosidade (%). Presente = a hora tem dados de tempo (marca da chuva a 0). */
   cloudCover?: number;
+  /** Pressão atmosférica reduzida ao nível médio do mar (hPa inteiro, Open-Meteo `pressure_msl`). */
+  pressureMsl?: number;
 }
 
 export interface HoraSpot extends HoraModalidade {
@@ -131,6 +133,10 @@ export interface HoraSpot extends HoraModalidade {
   agua?: number;
   /** Temperatura do ar (°C), quando existe. */
   ar?: number;
+  /** Pressão atmosférica (hPa inteiro), quando existe na série. */
+  pressao?: number;
+  /** Tendência barométrica em 3 h: +1 a subir (≥ +1 hPa), −1 a descer (≤ −1 hPa), 0 estável. */
+  pressaoTend?: -1 | 0 | 1;
 }
 
 export interface MareExtremo {
@@ -329,6 +335,29 @@ export function horaDeLinha(
   const semDados: Array<'vento' | 'onda'> = [];
   if (num(l.windSpeed) == null) semDados.push('vento');
   if (num(l.waveHeight) == null) semDados.push('onda');
+  const pRaw = num(l.pressureMsl);
+  const pressao = pRaw != null ? Math.round(pRaw) : undefined;
+  let pressaoTend: -1 | 0 | 1 | undefined;
+  if (pressao != null) {
+    // Referência a ±3 h pelo timestamp real (ms), resistente a horas saltadas.
+    const findAtOffsetH = (offsetH: number): number | undefined => {
+      const target = instanteMs + offsetH * 3_600_000;
+      const step = offsetH < 0 ? -1 : 1;
+      for (let k = j + step; k >= 0 && k < validas.length && Math.abs(k - j) <= 6; k += step) {
+        const km = instanteLisboa(validas[k].time);
+        const diff = Math.abs(km - target);
+        if (diff <= 45 * 60_000) return num(validas[k].pressureMsl);
+        if ((offsetH < 0 && km < target - 45 * 60_000) || (offsetH > 0 && km > target + 45 * 60_000)) break;
+      }
+      return undefined;
+    };
+    const pAnt = findAtOffsetH(-3);
+    const pDep = findAtOffsetH(3);
+    if (pAnt != null || pDep != null) {
+      const delta = pAnt != null ? pressao - Math.round(pAnt) : Math.round(pDep!) - pressao;
+      pressaoTend = delta >= 1 ? 1 : delta <= -1 ? -1 : 0;
+    }
+  }
   return {
     ...(semDados.length ? { semDados } : {}),
     t,
@@ -348,6 +377,7 @@ export function horaDeLinha(
     sunAz: s.az,
     agua: num(l.waterTemp),
     ar: num(l.airTemp),
+    ...(pressao != null ? { pressao, ...(pressaoTend != null ? { pressaoTend } : {}) } : {}),
   };
 }
 

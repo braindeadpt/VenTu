@@ -527,10 +527,10 @@ for (const viewport of ['desktop', 'mobile'] as Viewport[]) {
 
       // Títulos de secção únicos (<h2>, ou o <summary> do «Estudar o spot»).
       // #quando é a régua de 48 h («48 horas»).
-      for (const title of [/^48 horas$/, /^Porquê/, /^Estudar o spot$/, /^No local$/, /^Chegar e estar$/, /^Perto daqui$/]) {
+      for (const title of [/^48 horas$/, /^Porquê/, /^Hora a hora$/, /^Estudar o spot$/, /^No local$/, /^Chegar e estar$/, /^Perto daqui$/]) {
         await expect(page.locator('h2, details > summary').filter({ hasText: title }), String(title)).toHaveCount(1);
       }
-      for (const title of [/Previsão horária/, /^Hora a hora$/, /Como sabemos/, /^Agora$/]) {
+      for (const title of [/Previsão horária/, /Como sabemos/, /^Agora$/]) {
         await expect(page.locator('h2').filter({ hasText: title }), `título retirado ${title}`).toHaveCount(0);
       }
 

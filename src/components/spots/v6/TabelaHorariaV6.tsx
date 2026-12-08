@@ -96,6 +96,7 @@ export default function TabelaHorariaV6({
   }, [horas, NS, filtro]);
 
   const ondaPrimeiro = !aguaInterior && (d === 'surf' || d === 'bodyboard');
+  const temPressao = useMemo(() => horas.some((x) => typeof x.pressao === 'number'), [horas]);
   const nf = (x: number) => (Number.isFinite(x) ? `${fmtNum(x, locale)} m` : '–');
 
   return (
@@ -174,6 +175,7 @@ export default function TabelaHorariaV6({
                 </>
               )}
               {!aguaInterior ? <th scope="col">{c.colMare}</th> : null}
+              {temPressao ? <th scope="col">{c.colPressao}</th> : null}
             </tr>
           </thead>
           <tbody>
@@ -275,6 +277,11 @@ export default function TabelaHorariaV6({
                       ) : (
                         '–'
                       )}
+                    </td>
+                  ) : null}
+                  {temPressao ? (
+                    <td data-col="pressao" className="th-press">
+                      {typeof h.pressao === 'number' ? h.pressao : '–'}
                     </td>
                   ) : null}
                 </tr>

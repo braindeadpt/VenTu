@@ -349,6 +349,8 @@ export default function SpotV6({ spot, nome, local, locale, linhas, agoraMs, fot
           ehNoite={temNoite}
           vizinhos={vizinhos}
           h={h}
+          mares={dados.mares}
+          melhorMare={melhorMare}
           banda={b}
           d={dBase}
           copy={copy}
