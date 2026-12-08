@@ -51,4 +51,10 @@ describe('horaDeLinha — pressão atmosférica e tendência barométrica 3h', (
     ];
     expect(horaDeLinha(serie, 3, LOCAL)).toMatchObject({ pressao: 1012, pressaoTend: -1 });
   });
+
+  it('omite pressaoTend quando não existem amostras a ±3 h (distinto de estável)', () => {
+    const h = horaDeLinha([linha(12, 1018)], 0, LOCAL);
+    expect(h.pressao).toBe(1018);
+    expect(h.pressaoTend).toBeUndefined();
+  });
 });

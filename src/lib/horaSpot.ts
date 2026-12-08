@@ -353,8 +353,10 @@ export function horaDeLinha(
     };
     const pAnt = findAtOffsetH(-3);
     const pDep = findAtOffsetH(3);
-    const delta = pAnt != null ? pressao - Math.round(pAnt) : pDep != null ? Math.round(pDep) - pressao : 0;
-    pressaoTend = delta >= 1 ? 1 : delta <= -1 ? -1 : 0;
+    if (pAnt != null || pDep != null) {
+      const delta = pAnt != null ? pressao - Math.round(pAnt) : Math.round(pDep!) - pressao;
+      pressaoTend = delta >= 1 ? 1 : delta <= -1 ? -1 : 0;
+    }
   }
   return {
     ...(semDados.length ? { semDados } : {}),
@@ -375,7 +377,7 @@ export function horaDeLinha(
     sunAz: s.az,
     agua: num(l.waterTemp),
     ar: num(l.airTemp),
-    ...(pressao != null ? { pressao, pressaoTend } : {}),
+    ...(pressao != null ? { pressao, ...(pressaoTend != null ? { pressaoTend } : {}) } : {}),
   };
 }
 

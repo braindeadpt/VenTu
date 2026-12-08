@@ -427,9 +427,16 @@ export default function PraiaCena3D({ spotId, locale, mapaSport, nome, ll, idEst
     ? fmtCopy(proxMare.tipo === 'PM' ? c.chipMarePm : c.chipMareBm, { t: hmTxt(c, proxMare.t, locale) })
     : '';
   const temPressaoHud = typeof h.pressao === 'number' && Number.isFinite(h.pressao);
-  const pressaoSeta = h.pressaoTend === 1 ? '↗' : h.pressaoTend === -1 ? '↘' : '→';
+  const pressaoSeta =
+    h.pressaoTend === 1 ? '↗' : h.pressaoTend === -1 ? '↘' : h.pressaoTend === 0 ? '→' : null;
   const pressaoAria =
-    h.pressaoTend === 1 ? c.pressaoSubir : h.pressaoTend === -1 ? c.pressaoDescer : c.pressaoEstavel;
+    h.pressaoTend === 1
+      ? c.pressaoSubir
+      : h.pressaoTend === -1
+        ? c.pressaoDescer
+        : h.pressaoTend === 0
+          ? c.pressaoEstavel
+          : null;
   const sportQs = mapaSport ?? (d === 'kite' ? 'kitesurf' : 'surf');
   const mapaHref = getAssetPath(`/${locale}/mapa/?spot=${encodeURIComponent(spotId)}&sport=${encodeURIComponent(sportQs)}`);
   const sub = semOndas ? c.cenaSubInterior : d === 'kite' ? c.cenaSubKite : c.cenaSubSurf;
@@ -570,14 +577,16 @@ export default function PraiaCena3D({ spotId, locale, mapaSport, nome, ll, idEst
               <span
                 className="cena-hud-chip"
                 data-testid="cena-pressao-chip"
-                aria-label={`${h.pressao} ${c.colPressao}, ${pressaoAria}`}
+                aria-label={pressaoAria ? `${h.pressao} ${c.colPressao}, ${pressaoAria}` : `${h.pressao} ${c.colPressao}`}
               >
                 <span>
                   {h.pressao} {c.colPressao}
                 </span>
-                <span className={`press-seta t${h.pressaoTend ?? 0}`} aria-hidden="true">
-                  {pressaoSeta}
-                </span>
+                {pressaoSeta ? (
+                  <span className={`press-seta t${h.pressaoTend}`} aria-hidden="true">
+                    {pressaoSeta}
+                  </span>
+                ) : null}
               </span>
             ) : null}
           </div>
