@@ -39,6 +39,7 @@ import {
 import { useMapChromeZone } from './map/zones/MapChromeZone';
 import { useMapExploreZone } from './map/zones/MapExploreZone';
 import { useMapMarkersZone } from './map/zones/MapMarkersZone';
+import { useMapPressureIsobars } from './map/hooks/useMapPressureIsobars';
 
 // #458: a pele v6 mora neste componente também fora do /mapa (mapa embebido
 // das listagens) — sem o CSS os ganchos `data-ms`/`data-pele` ficavam por
@@ -110,6 +111,7 @@ interface SpotMapInteractiveProps {
   initialStormsEnabled?: boolean;
   initialWarnAreasEnabled?: boolean;
   initialCoastalWarningsEnabled?: boolean;
+  initialIsobarsEnabled?: boolean;
   initialBasemap?: BasemapMode;
   focusSpotId?: string;
   /** `?spot=…&de=home` (#273): o deep link abre o detalhe do spot (pré-visualização / sheet). */
@@ -148,6 +150,7 @@ export default function SpotMapInteractive({
   initialStormsEnabled = false,
   initialWarnAreasEnabled = false,
   initialCoastalWarningsEnabled = false,
+  initialIsobarsEnabled = false,
   initialBasemap,
   focusSpotId,
   openSpotDetail = false,
@@ -570,6 +573,22 @@ export default function SpotMapInteractive({
     setSeaMode(defaultDesktopSeaModeForSport(selectedSport), false);
   }, [selectedSport, isFullscreen, isHeroEmbed, isMobile, setSeaMode]);
 
+  // ── Overlay de pressão atmosférica (isóbaras 4 em 4 hPa + centros H/L) ──
+  const {
+    isobarsEnabled,
+    isobarsUnavailable,
+    toggleIsobars,
+  } = useMapPressureIsobars({
+    mapInstanceRef,
+    LRef,
+    isReady,
+    isFullscreen,
+    isHeroEmbed,
+    initialEnabled: initialIsobarsEnabled,
+    activeTimeIso: hoursLive ? (hoursTimes[hoursFrame] ?? null) : null,
+    basemapMode,
+  });
+
   // ── Zona de cromo: localizar/partilhar, legenda de vento, trilho temporal ──
   const chrome = useMapChromeZone({
     mapInstanceRef,
@@ -600,6 +619,7 @@ export default function SpotMapInteractive({
     swellEnabled,
     basemapMode,
     goesIrEnabled,
+    isobarsEnabled,
     stormsEnabled,
     warnAreasEnabled,
     coastalWarningsEnabled,
@@ -824,6 +844,13 @@ export default function SpotMapInteractive({
     goesIrEnabled,
     goesIrLabel: layerCopy.satIrLabel,
     goesIrHint: layerCopy.satIrHint,
+    isobarsEnabled,
+    isobarsUnavailable,
+    isobarsLabel: t.mapUiLayers.layerIsobars,
+    isobarsHint: isobarsUnavailable
+      ? `${t.mapUiLayers.isobarsHint} — ${t.mapUiLayers.unavailable}`
+      : t.mapUiLayers.isobarsHint,
+    toggleIsobars,
     stormsEnabled,
     stormsLabel: layerCopy.stormsLabel,
     // Sem tempestades na região ou ficheiro stale → hint «indisponível»
@@ -899,6 +926,7 @@ export default function SpotMapInteractive({
         data-map-sst={sstEnabled ? 'true' : 'false'}
         data-map-currents={currentsEnabled ? 'true' : 'false'}
         data-map-nautical-chart={nauticalChartEnabled ? 'true' : 'false'}
+        data-map-isobars={isobarsEnabled ? 'true' : 'false'}
         data-map-bathymetry={nauticalChartEnabled && !isHeroEmbed ? 'true' : 'false'}
         data-map-seamarks={nauticalChartEnabled && !isHeroEmbed ? 'true' : 'false'}
         data-map-hero-teaser={isHeroEmbed ? 'true' : undefined}

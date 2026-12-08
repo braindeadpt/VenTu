@@ -115,6 +115,7 @@ export default defineConfig({
       'scripts/lib/__tests__/ihHealthGate.test.js',
       'scripts/lib/__tests__/cronDelivery.test.js',
       'scripts/lib/__tests__/seaGrid.test.js',
+      'scripts/lib/__tests__/pressureIsobars.test.js',
       'scripts/lib/__tests__/oceanMaskBake.test.js',
     ],
   },

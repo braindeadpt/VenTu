@@ -75,6 +75,7 @@ function readMapSearchParams(): {
   storms: boolean;
   warnAreas: boolean;
   coastalWarnings: boolean;
+  isobars: boolean;
   basemapSat: boolean;
   /** `?nivel=` partilhado: aplica-se só na visita (não grava a pref). */
   nivel: MapDifficultyFilter | undefined;
@@ -100,6 +101,7 @@ function readMapSearchParams(): {
     storms: false,
     warnAreas: false,
     coastalWarnings: false,
+    isobars: false,
     basemapSat: false,
     nivel: undefined,
     spot: undefined,
@@ -143,6 +145,7 @@ function readMapSearchParams(): {
     storms: params.get('storms') === '1',
     warnAreas: params.get('warnAreas') === '1',
     coastalWarnings: params.get('coastalWarnings') === '1',
+    isobars: params.get('isobars') === '1',
     basemapSat: params.get('basemap') === 'sat',
     nivel: nivelFromUrlParam(params.get('nivel')),
     spot,
@@ -211,6 +214,7 @@ export default function MapaFullscreenClient({
   const [initialStorms, setInitialStorms] = useState(false);
   const [initialWarnAreas, setInitialWarnAreas] = useState(false);
   const [initialCoastalWarnings, setInitialCoastalWarnings] = useState(false);
+  const [initialIsobars, setInitialIsobars] = useState(false);
   const [initialBasemap, setInitialBasemap] = useState<'map' | 'satellite' | undefined>();
   const [focusSpotId, setFocusSpotId] = useState<string | undefined>();
   const [openSpotDetail, setOpenSpotDetail] = useState(false);
@@ -257,6 +261,7 @@ export default function MapaFullscreenClient({
     setInitialStorms(s.storms);
     setInitialWarnAreas(s.warnAreas);
     setInitialCoastalWarnings(s.coastalWarnings);
+    setInitialIsobars(s.isobars);
     setInitialBasemap(s.basemapSat ? 'satellite' : undefined);
     setFocusSpotId(s.spot);
     setOpenSpotDetail(s.openSpotDetail);
@@ -418,6 +423,7 @@ export default function MapaFullscreenClient({
         initialStormsEnabled={initialStorms}
         initialWarnAreasEnabled={initialWarnAreas}
         initialCoastalWarningsEnabled={initialCoastalWarnings}
+        initialIsobarsEnabled={initialIsobars}
         initialBasemap={initialBasemap}
         focusSpotId={focusSpotId}
         openSpotDetail={openSpotDetail}
