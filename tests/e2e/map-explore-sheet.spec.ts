@@ -247,10 +247,9 @@ test.describe('Lista sincronizada do /mapa — sheet mobile', { tag: '@core' }, 
     );
     await expect(markerScore).toHaveAttribute('data-spot-score', '20', { timeout: 15_000 });
 
-    // Sheet aberto → a linha da Nazaré mostra o MESMO 20 do marcador.
+    // `unclusterMarkers` deixa o sheet em «half» — 1 clique leva a «open».
     const sheet = page.locator('[data-explore-sheet]');
-    await expect(sheet).toHaveAttribute('data-explore-sheet', 'peek', { timeout: 15_000 });
-    await page.locator('[data-sheet-grabber]').click(); // peek → half
+    await expect(sheet).toHaveAttribute('data-explore-sheet', 'half', { timeout: 15_000 });
     await page.locator('[data-sheet-grabber]').click(); // half → open
     const row = page.locator('[role="option"][data-spot-id="nazare"]');
     await expect(row).toBeVisible({ timeout: 15_000 });

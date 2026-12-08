@@ -63,6 +63,10 @@ interface MapChromeZoneProps {
   onSeaModeChange?: (mode: MapSeaMode) => void;
   /** Pele v6 da fase B (`?pele=v6`) — só a régua de 48 h a lê (B3). */
   pele?: MapPele | null;
+  /** Em mobile, `true` quando o bottom sheet está em `half`/`open` (scrubber oculto). */
+  mobileSheetExpanded?: boolean;
+  /** Recolhe o bottom sheet para `peek` ao abrir o scrubber a partir da pill temporal. */
+  onCollapseSheetToPeek?: () => void;
 }
 
 export default function MapChromeZone({
@@ -83,6 +87,8 @@ export default function MapChromeZone({
   seaMode,
   onSeaModeChange,
   pele = null,
+  mobileSheetExpanded = false,
+  onCollapseSheetToPeek,
 }: MapChromeZoneProps) {
   const { sport } = useMapUiData();
   const {
@@ -168,9 +174,15 @@ export default function MapChromeZone({
 
   // Pill temporal: liga a camada «48 h» se ainda estiver desligada e
   // abre/fecha o scrubber (maquete: o toggle da camada é o interruptor
-  // principal, a pill é a vista).
+  // principal, a pill é a vista). Em mobile com o sheet em «half», recolhe
+  // o sheet para «peek» para revelar o scrubber em vez de o manter oculto.
   const toggleScrub = () => {
     if (!state.hoursOn) controls.toggleHours();
+    if (mobileSheetExpanded) {
+      onCollapseSheetToPeek?.();
+      state.setScrubOpen(true);
+      return;
+    }
     state.setScrubOpen(!state.scrubOpen);
   };
 
@@ -249,7 +261,7 @@ export default function MapChromeZone({
             state.jumpToNextDaylight(sport, spotIds);
             state.setScrubOpen(true);
           }}
-          scrubOpen={state.scrubOpen}
+          scrubOpen={state.scrubOpen && !mobileSheetExpanded}
           onToggleScrub={toggleScrub}
           onSizeChange={state.setScrubH}
           timeTrackChips={state.timeTrackChips}
