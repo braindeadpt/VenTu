@@ -440,21 +440,27 @@ jobs:
         with:
           node-version: '22'
 
-      - name: Build sea grid (GFS 10 m wind + WaveWatch III, PacIOOS ERDDAP)
+      - name: Build sea grid (GFS 10 m wind + WaveWatch III + MSLP isobars, PacIOOS ERDDAP)
         id: build
         timeout-minutes: 6
         run: |
-          before=$(sha1sum public/data/sea-grid.json 2>/dev/null || true)
+          before_grid=$(sha1sum public/data/sea-grid.json 2>/dev/null || true)
+          before_iso=$(sha1sum public/data/pressure-isobars.json 2>/dev/null || true)
           node scripts/build-sea-grid.js
-          after=$(sha1sum public/data/sea-grid.json 2>/dev/null || true)
-          if [ -n "$after" ] && [ "$before" != "$after" ]; then echo "fresh=true" >> "$GITHUB_OUTPUT"; fi
+          after_grid=$(sha1sum public/data/sea-grid.json 2>/dev/null || true)
+          after_iso=$(sha1sum public/data/pressure-isobars.json 2>/dev/null || true)
+          if ([ -n "$after_grid" ] && [ "$before_grid" != "$after_grid" ]) || ([ -n "$after_iso" ] && [ "$before_iso" != "$after_iso" ]); then
+            echo "fresh=true" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Upload sea grid artifact
         if: steps.build.outputs.fresh == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ventu-sea-grid
-          path: public/data/sea-grid.json
+          path: |
+            public/data/sea-grid.json
+            public/data/pressure-isobars.json
           if-no-files-found: ignore
           retention-days: 1
 
@@ -621,12 +627,18 @@ jobs:
           else
             echo "MTG: sem artefacto neste run — ficam as frames do último commit"
           fi
-          # Grelha do mar: o job sea-grid só publica artefacto quando a refez.
-          if [ -f /tmp/ventu-sea-grid/sea-grid.json ] && node -e "const f=require('/tmp/ventu-sea-grid/sea-grid.json');process.exit(f.v===3&&f.n>0&&f.nt>=17?0:1)"; then
-            cp /tmp/ventu-sea-grid/sea-grid.json public/data/sea-grid.json
+          # Grelha do mar e isóbaras de pressão: o job sea-grid só publica artefacto quando os refez.
+          sg=/tmp/ventu-sea-grid
+          if [ -d "$sg/public/data" ]; then sg="$sg/public/data"; fi
+          if [ -f "$sg/sea-grid.json" ] && node -e "const f=require(process.argv[1]);process.exit(f.v===3&&f.n>0&&f.nt>=17?0:1)" "$sg/sea-grid.json"; then
+            cp "$sg/sea-grid.json" public/data/sea-grid.json
             echo "sea-grid: grelha deste run aplicada"
           else
             echo "sea-grid: sem artefacto neste run — fica a grelha do último commit"
+          fi
+          if [ -f "$sg/pressure-isobars.json" ] && node -e "const f=require(process.argv[1]);process.exit(f.v===1&&Array.isArray(f.frames)&&f.frames.length>=1?0:1)" "$sg/pressure-isobars.json"; then
+            cp "$sg/pressure-isobars.json" public/data/pressure-isobars.json
+            echo "pressure-isobars: isóbaras deste run aplicadas"
           fi
 
       - name: Commit and Push
