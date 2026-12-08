@@ -1,6 +1,6 @@
 'use client';
 
-import { Maximize2, Minimize2, MapPin, Layers, Wind, HelpCircle, CloudRain, RotateCcw, Zap, Anchor, Clock, LifeBuoy, Navigation, Thermometer, Sailboat, SatelliteDish, CloudLightning, AlertTriangle } from 'lucide-react';
+import { Maximize2, Minimize2, MapPin, Layers, Wind, HelpCircle, CloudRain, RotateCcw, Zap, Anchor, Clock, LifeBuoy, Navigation, Thermometer, Sailboat, SatelliteDish, CloudLightning, AlertTriangle, Gauge } from 'lucide-react';
 import MapLayersMenu, { type MapLayersMenuItem } from './MapLayersMenu';
 
 export interface MapControlsProps {
@@ -54,6 +54,11 @@ export interface MapControlsProps {
   goesIrEnabled: boolean;
   goesIrLabel: string;
   goesIrHint: string;
+  isobarsEnabled?: boolean;
+  isobarsUnavailable?: boolean;
+  isobarsLabel?: string;
+  isobarsHint?: string;
+  toggleIsobars?: () => void;
   stormsEnabled: boolean;
   stormsLabel: string;
   stormsHint: string;
@@ -144,6 +149,19 @@ export function buildLayerMenuItems(p: MapControlsProps): MapLayersMenuItem[] {
             toggleAttr: 'data-map-goes-ir-toggle',
             iconClass: 'text-data-period',
           },
+          ...(p.toggleIsobars && p.isobarsLabel
+            ? [{
+                key: 'isobars',
+                label: p.isobarsLabel,
+                hint: p.isobarsHint ?? p.isobarsLabel,
+                icon: <Gauge className="w-4 h-4" aria-hidden />,
+                pressed: Boolean(p.isobarsEnabled),
+                disabled: Boolean(p.isobarsUnavailable),
+                onToggle: p.toggleIsobars,
+                toggleAttr: 'data-map-isobars-toggle',
+                iconClass: 'text-data-waves',
+              } satisfies MapLayersMenuItem]
+            : []),
           // Camada sazonal: sem tempestades activas esconde-se em vez de
           // ficar desactivada na lista (mesmo padrão do sheet — Fase 3).
           ...(p.stormsUnavailable ? [] : [{

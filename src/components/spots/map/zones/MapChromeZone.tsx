@@ -74,6 +74,7 @@ interface UseMapChromeZoneParams {
   // Camadas restantes do contrato de partilha (?<layer>=1) + basemap.
   basemapMode: BasemapMode;
   goesIrEnabled: boolean;
+  isobarsEnabled?: boolean;
   stormsEnabled: boolean;
   warnAreasEnabled: boolean;
   coastalWarningsEnabled: boolean;
@@ -114,6 +115,7 @@ export function useMapChromeZone({
   swellEnabled = false,
   basemapMode,
   goesIrEnabled,
+  isobarsEnabled = false,
   stormsEnabled,
   warnAreasEnabled,
   coastalWarningsEnabled,
@@ -284,6 +286,7 @@ export function useMapChromeZone({
         windOff: !windEnabled && !swellEnabled,
         nauticalChart: nauticalChartEnabled,
         goesIr: goesIrEnabled,
+        isobars: isobarsEnabled,
         storms: stormsEnabled,
         warnAreas: warnAreasEnabled,
         coastalWarnings: coastalWarningsEnabled,
@@ -304,7 +307,7 @@ export function useMapChromeZone({
     mapInstanceRef, locale, selectedSport, selectedRegion, selectedDifficulty,
     radarEnabled, nauticalChartEnabled, hoursOn, buoysEnabled,
     hsEnabled, sstEnabled, currentsEnabled, swellEnabled, windEnabled, basemapMode,
-    goesIrEnabled,
+    goesIrEnabled, isobarsEnabled,
     stormsEnabled, warnAreasEnabled, coastalWarningsEnabled,
     showToast, t.map.shareCopied,
   ]);

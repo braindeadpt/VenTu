@@ -26,6 +26,7 @@ export interface MapShareLayers {
   windOff?: boolean;
   nauticalChart?: boolean;
   goesIr?: boolean;
+  isobars?: boolean;
   storms?: boolean;
   warnAreas?: boolean;
   coastalWarnings?: boolean;
@@ -56,7 +57,7 @@ export function buildMapShareSearch(view: MapShareView): string {
   }
   for (const key of [
     'radar', 'hours', 'buoys', 'hs', 'sst', 'currents', 'swell',
-    'wind', 'nauticalChart', 'goesIr',
+    'wind', 'nauticalChart', 'goesIr', 'isobars',
     'storms', 'warnAreas', 'coastalWarnings',
   ] as const) {
     if (view.layers?.[key]) params.set(key, '1');

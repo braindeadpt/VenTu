@@ -1,0 +1,72 @@
+import { getAssetPath } from './paths';
+
+export interface PressureIsobarLine {
+  /** Pressão em hPa (múltiplo de `stepHpa`, ex. 1016). */
+  p: number;
+  /** Coordenadas simplificadas `[lon, lat][]`. */
+  c: ReadonlyArray<readonly [number, number]>;
+}
+
+export interface PressureCenter {
+  /** `'H'` = alta pressão (anticiclone), `'L'` = baixa pressão (depressão). */
+  t: 'H' | 'L';
+  /** Pressão central inteira em hPa. */
+  p: number;
+  lat: number;
+  lon: number;
+}
+
+export interface PressureIsobarFrame {
+  lines: readonly PressureIsobarLine[];
+  centers: readonly PressureCenter[];
+}
+
+export interface PressureIsobarsFile {
+  v: number;
+  generatedAt: string;
+  source: string;
+  stepHpa: number;
+  t0: number;
+  stepHours: number;
+  nt: number;
+  bounds: { south: number; north: number; west: number; east: number };
+  frames: readonly PressureIsobarFrame[];
+}
+
+let cachedPromise: Promise<PressureIsobarsFile | null> | null = null;
+
+/** Carrega `public/data/pressure-isobars.json` em lazy-load com cache em sessão. */
+export function loadPressureIsobars(): Promise<PressureIsobarsFile | null> {
+  if (cachedPromise) return cachedPromise;
+  cachedPromise = fetch(getAssetPath('/data/pressure-isobars.json'))
+    .then((res) => (res.ok ? (res.json() as Promise<PressureIsobarsFile>) : null))
+    .then((file) => {
+      if (!file || file.v !== 1 || !Array.isArray(file.frames) || !file.frames.length) return null;
+      return file;
+    })
+    .catch(() => null);
+  return cachedPromise;
+}
+
+/** Devolve o índice de frame (`0..nt-1`) mais próximo do instante alvo (ms UTC). */
+export function pressureFrameIndex(
+  file: Pick<PressureIsobarsFile, 't0' | 'stepHours' | 'frames'>,
+  targetMs: number | null,
+): number {
+  const n = file.frames.length;
+  if (n <= 1) return 0;
+  if (targetMs == null || !Number.isFinite(targetMs)) return 0;
+  const stepSec = Math.max(1, file.stepHours || 3) * 3600;
+  const raw = Math.round((targetMs / 1000 - file.t0) / stepSec);
+  return Math.max(0, Math.min(n - 1, raw));
+}
+
+/**
+ * Escolhe o ponto médio de uma polilinha `[lon, lat][]` para colocar a etiqueta
+ * `1016` / `1020`, devolvendo `[lat, lon]` para Leaflet.
+ */
+export function isobarLabelAnchor(coords: ReadonlyArray<readonly [number, number]>): [number, number] | null {
+  if (!coords.length) return null;
+  const mid = coords[Math.floor(coords.length / 2)];
+  return [mid[1], mid[0]];
+}
