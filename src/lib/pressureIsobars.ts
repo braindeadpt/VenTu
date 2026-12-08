@@ -67,6 +67,9 @@ export function pressureFrameIndex(
  */
 export function isobarLabelAnchor(coords: ReadonlyArray<readonly [number, number]>): [number, number] | null {
   if (!coords.length) return null;
+  if (coords.length === 2) {
+    return [(coords[0][1] + coords[1][1]) / 2, (coords[0][0] + coords[1][0]) / 2];
+  }
   const mid = coords[Math.floor(coords.length / 2)];
   return [mid[1], mid[0]];
 }

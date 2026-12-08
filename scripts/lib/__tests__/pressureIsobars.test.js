@@ -62,4 +62,19 @@ describe('pressureIsobars (Marching Squares 4 hPa + centros H/L)', () => {
     expect(file.frames[0].centers.some((c) => c.t === 'H')).toBe(true);
     expect(file.frames[0].centers.some((c) => c.t === 'L')).toBe(true);
   });
+
+  it('preserva contornos lineares compridos simplificados para 2 pontos', () => {
+    const tier = { id: 'lin', step: 1, south: 30, north: 46, west: -20, east: -4 };
+    const nx = 17;
+    const ny = 17;
+    const hpa = new Float32Array(nx * ny);
+    for (let j = 0; j < ny; j++) {
+      for (let i = 0; i < nx; i++) {
+        hpa[j * nx + i] = 1004 + i; // gradiente oeste→este perfeitamente linear
+      }
+    }
+    const lines = extractIsobars(hpa, tier, 4);
+    expect(lines.length).toBeGreaterThanOrEqual(3);
+    expect(lines.some((l) => l.c.length === 2)).toBe(true);
+  });
 });

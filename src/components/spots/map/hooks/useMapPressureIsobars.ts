@@ -14,6 +14,7 @@ import {
   type PressureIsobarsFile,
 } from '@/lib/pressureIsobars';
 import { setMapLayerUrlParam } from '@/lib/mapShareUrl';
+import { instanteLisboa } from '@/lib/sol';
 
 const STORAGE_KEY = 'ventu.map.isobars';
 const PANE_NAME = 'pressureIsobarsPane';
@@ -102,8 +103,11 @@ export function useMapPressureIsobars({
       pane.style.pointerEvents = 'none';
     }
 
-    const targetMs = activeTimeIso ? Date.parse(activeTimeIso) : null;
-    const idx = pressureFrameIndex(data, Number.isFinite(targetMs) ? targetMs : null);
+    // `hoursTimes` usa horas de parede em Europe/Lisbon (sem offset); em modo
+    // «Agora» (`activeTimeIso === null`) usa o relógio actual para não ficar
+    // preso à frame 0 de geração quando o ficheiro já tem várias horas.
+    const parsedMs = activeTimeIso ? instanteLisboa(activeTimeIso) : Date.now();
+    const idx = pressureFrameIndex(data, Number.isFinite(parsedMs) ? parsedMs : Date.now());
     const frame = data.frames[idx] ?? data.frames[0];
     if (!frame) {
       clear();
@@ -129,7 +133,7 @@ export function useMapPressureIsobars({
       }).addTo(group);
 
       const anchor = isobarLabelAnchor(line.c);
-      if (anchor && line.c.length >= 4) {
+      if (anchor && line.c.length >= 2) {
         LL.marker(anchor, {
           pane: PANE_NAME,
           interactive: false,

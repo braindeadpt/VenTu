@@ -68,30 +68,33 @@ const BASE = process.env.SEA_GRID_ERDDAP_BASE || ERDDAP_BASE;
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-async function fetchText(url, attempt = 1) {
+async function fetchText(url, opts = {}, attempt = 1) {
+  const timeoutMs = opts.timeoutMs ?? REQ_TIMEOUT_MS;
+  const maxAttempts = opts.maxAttempts ?? 4;
+  const backoffMs = opts.backoffMs ?? 20_000;
   const ctl = new AbortController();
-  const timer = setTimeout(() => ctl.abort(), REQ_TIMEOUT_MS);
+  const timer = setTimeout(() => ctl.abort(), timeoutMs);
   try {
     const res = await fetch(url, { headers: { 'User-Agent': UA, 'Accept-Encoding': 'gzip' }, signal: ctl.signal });
     if (!res.ok) throw new Error(`${res.status} ${url.slice(0, 140)}…`);
     return await res.text();
   } catch (err) {
     // O ERDDAP recarrega os datasets de vez em quando (404 «unknown
-    // datasetID» durante segundos) — 4 tentativas com recuo crescente.
-    if (attempt >= 4) throw err;
+    // datasetID» durante segundos) — tentativas com recuo crescente.
+    if (attempt >= maxAttempts) throw err;
     console.log(`  tentativa ${attempt} falhou (${String(err.cause?.code ?? err.message).slice(0, 160)}) — repete`);
-    await sleep(attempt * 20_000);
-    return fetchText(url, attempt + 1);
+    await sleep(attempt * backoffMs);
+    return fetchText(url, opts, attempt + 1);
   } finally {
     clearTimeout(timer);
   }
 }
 
 /** Uma caixa de um dataset → arrays densos [t][nó] por variável. */
-async function fetchTier(spec, tier, times) {
+async function fetchTier(spec, tier, times, fetchOpts) {
   const rows = [];
   for (const url of erddapUrls(spec, tier, times, BASE)) {
-    const text = await fetchText(url);
+    const text = await fetchText(url, fetchOpts);
     for (const r of parseErddapCsv(text, spec.vars)) rows.push(r);
   }
   const g = gridFromRows(rows, tier, times, spec.vars.length);
@@ -113,7 +116,12 @@ async function buildIsobars(times, now) {
     console.log('[isobars] ficheiro v1 fresco — salta');
     return;
   }
-  const [paFrames] = await fetchTier(ERDDAP_PRESSURE, ISOBAR_TIER, times);
+  // Orçamento curto para nunca ameaçar o timeout de 6 min do job Build sea grid.
+  const [paFrames] = await fetchTier(ERDDAP_PRESSURE, ISOBAR_TIER, times, {
+    timeoutMs: 35_000,
+    maxAttempts: 2,
+    backoffMs: 5_000,
+  });
   const file = encodePressureIsobars({
     paFrames,
     tier: ISOBAR_TIER,

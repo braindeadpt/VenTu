@@ -250,7 +250,7 @@ function extractIsobars(hpaVals, tier, stepHpa = ISOBAR_STEP_HPA) {
 
     for (const chain of chainSegments(segs)) {
       const simp = simplifyLine(chain, 0.24).map(([lon, lat]) => [r1(lon), r1(lat)]);
-      if (simp.length < 3) continue;
+      if (simp.length < 2) continue;
       // Descarta micro-artefactos (< 2° de extensão)
       let minX = Infinity;
       let maxX = -Infinity;
