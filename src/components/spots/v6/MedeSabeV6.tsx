@@ -403,10 +403,10 @@ export default function MedeSabeV6({ spot, locale, copy: c, t, tMs, ehAgora, mar
       </h3>
       <div className="ec-grelha" ref={grelha} data-testid="spot-mede-sabe-grelha">
         <BoiaV6 spotId={spot.id} locale={locale} c={cond} agoraMs={agoraMs} />
-        {/* o que se lê agora (boia, sol e ar) antes do que se calcula (maré, fundo, clima);
-            em colunas (≥760 px) a distribuição sai das alturas reais (colunasEquilibradas) */}
-        <SolAr locale={locale} copy={c} t={t} ehAgora={ehAgora} uvPorHora={uvPorHora} cond={cond} />
+        {/* prioridades do atleta no terreno: boia e maré/lua primeiro;
+            sol e ar, perfil do fundo e climatologia anual a seguir */}
         <MareLua locale={locale} copy={c} t={t} tMs={tMs} mares={mares} citada={citada} mareCurva={mareCurva} dataMs={dataMs} cond={cond} tz={fuso} />
+        <SolAr locale={locale} copy={c} t={t} ehAgora={ehAgora} uvPorHora={uvPorHora} cond={cond} />
         <Fundo spotId={spot.id} locale={locale} copy={c} />
         <Clima spotId={spot.id} locale={locale} copy={c} mes={mes} />
       </div>

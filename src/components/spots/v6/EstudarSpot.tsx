@@ -1,15 +1,14 @@
 /**
- * «Estudar o spot» (#184): `<details>` fechado com a tabela hora a hora (as
- * mesmas horas e notas da régua) e a praia (orientação, janela de ondulação,
- * terral, regra da modalidade, maré, água, atenção, sol).
+ * «Estudar o spot» (#184): `<details>` recolhível com a ficha técnica da praia
+ * (orientação, janela de ondulação, terral, regra da modalidade, maré, água,
+ * atenção, sol). A tabela hora a hora vive sempre visível em `TabelaHorariaV6`.
  */
-import type { CSSProperties, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { ChevronDown } from 'lucide-react';
 import {
   MOTOR,
   defDe,
   MODALIDADES_DEF,
-  type AvaliacaoHora,
   type DefModalidade,
   type DefOnda,
   type DefPlana,
@@ -18,14 +17,11 @@ import {
 import type { SpotModalidadeAtiva } from '@/lib/spotV6Modalidade';
 import type { HoraSpot } from '@/lib/horaSpot';
 import type { EditorialSpot } from '@/lib/spotEditorial';
-import { bandaR, diaCurto, fmtNum, horaDe, horaTxt, rumo } from '@/lib/spotVeredicto';
-import { bandaVars } from '@/lib/v6Tokens';
+import { diaCurto, fmtNum, rumo } from '@/lib/spotVeredicto';
 import { fmtCopy, type SpotPageV6Copy } from '@/lib/translations/spotPage/v6';
 
 export interface EstudarSpotProps {
   horas: readonly HoraSpot[];
-  NS: readonly AvaliacaoHora[];
-  i: number;
   d: SpotModalidadeAtiva;
   ed: EditorialSpot;
   sol: Record<string, { nascer: string; por: string }>;
@@ -68,74 +64,16 @@ function regraTxt(d: SpotModalidadeAtiva, c: SpotPageV6Copy, locale: string): st
   });
 }
 
-export default function EstudarSpot({ horas, NS, i, d, ed, sol, atencao, melhorMare, copy: c, locale, abertoInicial, extra }: EstudarSpotProps) {
-  const nf = (x: number) => (Number.isFinite(x) ? `${fmtNum(x, locale)} m` : '–');
+export default function EstudarSpot({ horas, d, ed, sol, atencao, melhorMare, copy: c, locale, abertoInicial, extra }: EstudarSpotProps) {
   const agua = horas.find((h) => typeof h.agua === 'number')?.agua;
   return (
     <details className="estudo" id="estudo" open={abertoInicial || undefined} data-testid="estudar-spot">
       <summary>
         <h2>{c.estudar}</h2>
-        <span className="mais">{c.horaAHora}</span>
+        <span className="mais">{c.regrasPraia}</span>
         <ChevronDown strokeWidth={2.4} aria-hidden="true" />
       </summary>
       <div className="corpo">
-        <div className="tabela" tabIndex={0} aria-label={c.horaAHora}>
-          <table>
-            <thead>
-              <tr>
-                <th scope="col">{c.colHora}</th>
-                <th scope="col">{c.colNota}</th>
-                <th scope="col">{c.colVento}</th>
-                <th scope="col">{c.colRajadas}</th>
-                <th scope="col">{c.colDir}</th>
-                <th scope="col">{c.colOnda}</th>
-                <th scope="col">{c.colPeriodo}</th>
-                <th scope="col">{c.colMare}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {horas.map((h, j) => {
-                const r = NS[j];
-                const b = bandaR(r);
-                return (
-                  <tr key={`${h.t}#${j}`} className={`${j === i ? 'sel' : ''}${horaDe(h.t) === 0 ? ' dia' : ''}`} data-hora={j}>
-                    <td>
-                      {diaCurto(c, h.t)}, {horaTxt(c, horaDe(h.t))}
-                    </td>
-                    <td className="n" style={bandaVars(b) as CSSProperties}>
-                      <span>{r.n == null ? '–' : r.n}</span>
-                    </td>
-                    {h.semDados?.includes('vento') ? (
-                      <>
-                        <td>–</td>
-                        <td>–</td>
-                        <td>–</td>
-                      </>
-                    ) : (
-                      <>
-                        <td>{h.w}</td>
-                        <td>{h.g}</td>
-                        <td>{rumo(h.wd)}</td>
-                      </>
-                    )}
-                    {h.semDados?.includes('onda') ? (
-                      <>
-                        <td>–</td>
-                        <td>–</td>
-                      </>
-                    ) : (
-                      <>
-                        <td>{nf(h.hs)}</td>
-                        <td>{h.tp} s</td>
-                      </>
-                    )}
-                    <td>{nf(h.tide)}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
         <dl className="praia">
           <dt>{c.viradaA}</dt>
           <dd>

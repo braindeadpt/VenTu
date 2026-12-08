@@ -8,7 +8,7 @@
  * topo no desktop (CSS).
  */
 import { useRef, useState, type CSSProperties, type ReactNode, type KeyboardEvent, type PointerEvent } from 'react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ArrowDown, ChevronLeft, ChevronRight } from 'lucide-react';
 import { bandaVars, V6_BANDAS } from '@/lib/v6Tokens';
 import type { BandaK } from '@/lib/modalidades';
 import type { SpotPageV6Copy } from '@/lib/translations/spotPage/v6';
@@ -63,6 +63,10 @@ export default function Regua48h({ horas, i, onEscolhe, copy, semAgora = false, 
       <div className="r-cab">
         <h2 id="regua-t">{copy.regua}</h2>
         {aviso}
+        <a href="#hora-a-hora" className="r-tab-link" aria-label={copy.tabelaLinkAria} data-testid="regua-tabela-link">
+          <span>{copy.tabelaLink}</span>
+          <ArrowDown strokeWidth={2.4} aria-hidden="true" />
+        </a>
         <button type="button" aria-label={copy.horaAnterior} disabled={i === 0} onClick={() => onEscolhe(i - 1)}>
           <ChevronLeft strokeWidth={2.6} aria-hidden="true" />
         </button>

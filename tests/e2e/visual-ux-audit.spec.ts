@@ -541,7 +541,7 @@ for (const viewport of ['desktop', 'mobile'] as Viewport[]) {
         await expect(page.locator(`[data-fator="${f}"]`), `cartão ${f}`).toHaveCount(1);
       }
       await expect(page.locator('main table:not([data-ec="mares"])')).toHaveCount(1);
-      await expect(page.locator('#estudo .tabela table')).toHaveCount(1);
+      await expect(page.locator('[data-testid="spot-tabela-horaria"] .tabela table')).toHaveCount(1);
       await expect(page.locator('main table[data-ec="mares"]')).toHaveCount(
         await page.locator('[data-testid="spot-mede-sabe"] [data-ec="mares"]').count(),
       );

@@ -32,7 +32,7 @@ async function leituraDaHora(page: Page) {
     const slider = raiz.querySelector('[role="slider"]') as HTMLElement;
     const i = Number(slider.getAttribute('aria-valuenow'));
     const barra = raiz.querySelectorAll('.faixa i')[i] as HTMLElement;
-    const linha = raiz.querySelector(`#estudo tr[data-hora="${i}"]`) as HTMLElement;
+    const linha = raiz.querySelector(`[data-testid="spot-tabela-horaria"] tr[data-hora="${i}"]`) as HTMLElement;
     const ventoPorque = raiz.querySelector('[data-fator="vento"] .val')?.firstChild?.textContent?.trim();
     const chip = raiz.querySelector('[data-testid="vento-chip"]')?.textContent ?? '';
     return {
@@ -44,7 +44,7 @@ async function leituraDaHora(page: Page) {
       valueText: slider.getAttribute('aria-valuetext') ?? '',
       notaTabela: linha?.querySelector('td.n')?.textContent?.trim(),
       linhaSel: linha?.classList.contains('sel'),
-      ventoTabela: linha?.querySelectorAll('td')[2]?.textContent?.trim(),
+      ventoTabela: linha?.querySelector('td[data-col="vento"]')?.textContent?.trim(),
       ventoPorque,
       chip,
       bandaMar: (raiz.querySelector('[data-testid="praia-3d"] figure') as HTMLElement)?.dataset.banda,
@@ -155,7 +155,7 @@ test.describe('#184 spot v6 — a mesma hora dá o mesmo número', () => {
       await page.locator('#estudo summary').click();
       const txt = await page.getByTestId('spot-v6').innerText();
       expect(txt).not.toMatch(/\/\s*100/);
-      const notas = await page.locator('[data-testid="spot-v6"] .nota[data-nota], #estudo td.n').allInnerTexts();
+      const notas = await page.locator('[data-testid="spot-v6"] .nota[data-nota], [data-testid="spot-tabela-horaria"] td.n').allInnerTexts();
       for (const n of notas) {
         const v = Number(n.replace('/10', '').trim());
         if (Number.isFinite(v)) expect(v).toBeLessThanOrEqual(10);
