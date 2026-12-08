@@ -94,13 +94,15 @@ test.describe('Contexto do spot (v6)', () => {
       const pos = (sel: string) => filhos.findIndex((el) => el.matches(sel));
       return {
         acoes: pos('[data-testid="spot-acoes"]'),
+        tabela: pos('[data-testid="spot-tabela-horaria"]'),
         mede: pos('.medesabe-fora'),
         estudo: pos('#estudo'),
         ctx: pos('[data-testid="spot-contexto"]'),
       };
     });
     expect(ordem.acoes).toBeGreaterThanOrEqual(0);
-    expect(ordem.mede).toBeGreaterThan(ordem.acoes);
+    expect(ordem.tabela).toBe(ordem.acoes + 1);
+    expect(ordem.mede).toBe(ordem.tabela + 1);
     expect(ordem.estudo).toBe(ordem.mede + 1);
     expect(ordem.ctx).toBe(ordem.estudo + 1);
     // Tipografia e cores da v6: títulos em Barlow Condensed, cartões no --fundo da v6.

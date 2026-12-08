@@ -18,6 +18,7 @@ import SpotHero from './SpotHero';
 import Regua48h from './Regua48h';
 import Porque from './Porque';
 import PraiaCena3D, { type Vizinho } from './PraiaCena3D';
+import TabelaHorariaV6 from './TabelaHorariaV6';
 import EstudarSpot from './EstudarSpot';
 import AvisoRegua from './AvisoRegua';
 import NivelAviso from './NivelAviso';
@@ -373,12 +374,20 @@ export default function SpotV6({ spot, nome, local, locale, linhas, agoraMs, fot
         </div>
       ) : null}
       {typeof acoes === 'function' ? acoes(hv) : acoes}
+      <TabelaHorariaV6
+        horas={H}
+        NS={NS}
+        i={iSel}
+        onEscolhe={escolhe}
+        d={d}
+        aguaInterior={Boolean(ed.aguaInterior)}
+        copy={copy}
+        locale={locale}
+      />
       {estudo ? <div className="medesabe-fora">{estudo(hv)}</div> : null}
       <EstudarSpot
         key={flags.estudo ? 'aberto' : 'fechado'}
         horas={H}
-        NS={NS}
-        i={iSel}
         d={d}
         ed={ed}
         sol={dados.sol}
