@@ -120,6 +120,8 @@ export interface LinhaForecast {
   precipitation?: number;
   /** Nebulosidade (%). Presente = a hora tem dados de tempo (marca da chuva a 0). */
   cloudCover?: number;
+  /** Pressão atmosférica reduzida ao nível médio do mar (hPa inteiro, Open-Meteo `pressure_msl`). */
+  pressureMsl?: number;
 }
 
 export interface HoraSpot extends HoraModalidade {
@@ -131,6 +133,10 @@ export interface HoraSpot extends HoraModalidade {
   agua?: number;
   /** Temperatura do ar (°C), quando existe. */
   ar?: number;
+  /** Pressão atmosférica (hPa inteiro), quando existe na série. */
+  pressao?: number;
+  /** Tendência barométrica em 3 h: +1 a subir (≥ +1 hPa), −1 a descer (≤ −1 hPa), 0 estável. */
+  pressaoTend?: -1 | 0 | 1;
 }
 
 export interface MareExtremo {
@@ -329,6 +335,15 @@ export function horaDeLinha(
   const semDados: Array<'vento' | 'onda'> = [];
   if (num(l.windSpeed) == null) semDados.push('vento');
   if (num(l.waveHeight) == null) semDados.push('onda');
+  const pRaw = num(l.pressureMsl);
+  const pressao = pRaw != null ? Math.round(pRaw) : undefined;
+  let pressaoTend: -1 | 0 | 1 | undefined;
+  if (pressao != null) {
+    const pAnt = num(validas[j - 3]?.pressureMsl);
+    const pDep = num(validas[j + 3]?.pressureMsl);
+    const delta = pAnt != null ? pressao - pAnt : pDep != null ? pDep - pressao : 0;
+    pressaoTend = delta >= 1 ? 1 : delta <= -1 ? -1 : 0;
+  }
   return {
     ...(semDados.length ? { semDados } : {}),
     t,
@@ -348,6 +363,7 @@ export function horaDeLinha(
     sunAz: s.az,
     agua: num(l.waterTemp),
     ar: num(l.airTemp),
+    ...(pressao != null ? { pressao, pressaoTend } : {}),
   };
 }
 

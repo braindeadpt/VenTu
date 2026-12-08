@@ -15,11 +15,11 @@ import LegendaBandas from '@/components/v6/LegendaBandas';
 import { criarVento, type MotorVento } from '@/lib/ventoParticulas';
 import { anguloSetaVento, camara, isobatasNoRectangulo, rotuloCurtoVizinho } from '@/lib/praiaCena';
 import { contoursWithinRadius, ISOBATH_DEPTH_STYLE, loadIsobathContours } from '@/lib/isobaths';
-import { rumo } from '@/lib/spotVeredicto';
+import { fmtNum, hmTxt, rumo } from '@/lib/spotVeredicto';
 import { getAssetPath } from '@/lib/paths';
 import { fmtCopy, type SpotPageV6Copy } from '@/lib/translations/spotPage/v6';
 import type { BandaK, Modalidade } from '@/lib/modalidades';
-import type { HoraSpot } from '@/lib/horaSpot';
+import { mareDepois, type HoraSpot, type MareExtremo } from '@/lib/horaSpot';
 import type { EditorialSpot } from '@/lib/spotEditorial';
 import type { EstadoCena, GrupoIsobata, HandleMapa } from './praiaMapa';
 import type { HandlePlano } from './praiaPlano';
@@ -45,6 +45,10 @@ export interface PraiaCena3DProps {
   ehNoite?: boolean;
   vizinhos: readonly Vizinho[];
   h: HoraSpot;
+  /** Extremos de maré da janela (PM / BM) para leitura táctica no mini-mapa. */
+  mares?: readonly MareExtremo[];
+  /** Melhor maré do spot (dica curada), quando existe. */
+  melhorMare?: string | null;
   banda: BandaK;
   d: Modalidade;
   copy: SpotPageV6Copy;
@@ -74,7 +78,7 @@ interface LblItem {
   ay?: number;
 }
 
-export default function PraiaCena3D({ spotId, locale, mapaSport, nome, ll, idEstatico, praiaVirada, aguaInterior = false, aguaPlana = false, ehNoite = false, vizinhos, h, banda, d, copy: c, forcarPlano, rotulos }: PraiaCena3DProps) {
+export default function PraiaCena3D({ spotId, locale, mapaSport, nome, ll, idEstatico, praiaVirada, aguaInterior = false, aguaPlana = false, ehNoite = false, vizinhos, h, mares = [], melhorMare = null, banda, d, copy: c, forcarPlano, rotulos }: PraiaCena3DProps) {
   const semOndas = aguaInterior || aguaPlana;
   const fig = useRef<HTMLElement>(null);
   const mapaEl = useRef<HTMLDivElement>(null);
@@ -414,6 +418,18 @@ export default function PraiaCena3D({ spotId, locale, mapaSport, nome, ll, idEst
   }, [verIsob, isobDados, modo, pronto]);
 
   const anguloChip = anguloSetaVento(h.wd, modo === '3d' ? camVista.bearing : 0, modo === '3d' ? camVista.pitch : 0);
+  const anguloOnda = anguloSetaVento(h.sd, modo === '3d' ? camVista.bearing : 0, modo === '3d' ? camVista.pitch : 0);
+  const temOndaHud = !semOndas && !h.semDados?.includes('onda') && Number.isFinite(h.hs);
+  const temMareHud = !aguaInterior && Number.isFinite(h.tide);
+  const proxMare = temMareHud ? mares.find((m) => mareDepois(m, h)) : undefined;
+  const marePct = temMareHud ? Math.max(8, Math.min(100, Math.round((h.tide / 3.5) * 100))) : 0;
+  const proxMareTxt = proxMare
+    ? fmtCopy(proxMare.tipo === 'PM' ? c.chipMarePm : c.chipMareBm, { t: hmTxt(c, proxMare.t, locale) })
+    : '';
+  const temPressaoHud = typeof h.pressao === 'number' && Number.isFinite(h.pressao);
+  const pressaoSeta = h.pressaoTend === 1 ? '↗' : h.pressaoTend === -1 ? '↘' : '→';
+  const pressaoAria =
+    h.pressaoTend === 1 ? c.pressaoSubir : h.pressaoTend === -1 ? c.pressaoDescer : c.pressaoEstavel;
   const sportQs = mapaSport ?? (d === 'kite' ? 'kitesurf' : 'surf');
   const mapaHref = getAssetPath(`/${locale}/mapa/?spot=${encodeURIComponent(spotId)}&sport=${encodeURIComponent(sportQs)}`);
   const sub = semOndas ? c.cenaSubInterior : d === 'kite' ? c.cenaSubKite : c.cenaSubSurf;
@@ -513,6 +529,49 @@ export default function PraiaCena3D({ spotId, locale, mapaSport, nome, ll, idEst
           ) : null}
         </div>
         <p className="estatica">{c.vistaPlana}</p>
+        {temOndaHud || temMareHud || temPressaoHud ? (
+          <div className="cena-mar-hud" data-testid="cena-mar-hud">
+            {temOndaHud ? (
+              <span className="cena-hud-chip" data-testid="cena-onda-chip">
+                <svg viewBox="0 0 24 24" aria-hidden="true" style={{ transform: `rotate(${anguloOnda}deg)` }}>
+                  <path d="M12 3v18M6 15l6 6 6-6" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+                <span>{fmtCopy(c.chipOnda, { hs: fmtNum(h.hs, locale), tp: h.tp, r: rumo(h.sd) })}</span>
+              </span>
+            ) : null}
+            {temMareHud ? (
+              <span
+                className="cena-hud-chip cena-mare-chip"
+                data-testid="cena-mare-chip"
+                title={melhorMare ? `${c.melhorMare}: ${melhorMare}` : undefined}
+              >
+                <span className="mare-nivel" aria-hidden="true">
+                  <i style={{ height: `${marePct}%` }} />
+                </span>
+                <span className={`mare-seta ${h.tideUp ? 'sobe' : 'desce'}`} aria-label={h.tideUp ? c.mareSubir : c.mareDescer}>
+                  {h.tideUp ? '▲' : '▼'}
+                </span>
+                <span>{fmtNum(h.tide, locale)} m</span>
+                {proxMareTxt ? <span className="hud-sep">· {proxMareTxt}</span> : null}
+                {melhorMare ? <span className="hud-ideal">· {melhorMare}</span> : null}
+              </span>
+            ) : null}
+            {temPressaoHud ? (
+              <span
+                className="cena-hud-chip"
+                data-testid="cena-pressao-chip"
+                aria-label={`${h.pressao} ${c.colPressao}, ${pressaoAria}`}
+              >
+                <span>
+                  {h.pressao} {c.colPressao}
+                </span>
+                <span className={`press-seta t${h.pressaoTend ?? 0}`} aria-hidden="true">
+                  {pressaoSeta}
+                </span>
+              </span>
+            ) : null}
+          </div>
+        ) : null}
         {verIsob && isobVisiveis.length ? (
           <div className="cena-isob-leg" data-testid="cena-isob-legenda" aria-label={c.isobatasLegenda}>
             <span className="isob-t">{c.isobatasLegenda}</span>
