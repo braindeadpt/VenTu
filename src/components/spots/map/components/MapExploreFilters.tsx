@@ -197,16 +197,18 @@ export default function MapExploreFilters({
   const uid = useId().replace(/[:]/g, '');
   const sportLabelId = `${idPrefix}-sport-label-${uid}`;
 
-  // Territórios com rótulo localizado (o resto das regiões continua com o
-  // nome PT — é o valor do filtro).
+  // Territórios e «Todos» com rótulo localizado (o resto das regiões continua
+  // com o nome PT — é o valor do filtro).
   const regionLabel = (r: string) =>
-    r === MAINLAND_REGION
-      ? t.mapUiLayers.areaContinent
-      : r === 'Açores'
-        ? t.mapUiLayers.areaAzores
-        : r === 'Madeira'
-          ? t.mapUiLayers.areaMadeira
-          : r;
+    r === DEFAULT_REGION
+      ? t.spots.all
+      : r === MAINLAND_REGION
+        ? t.mapUiLayers.areaContinent
+        : r === 'Açores'
+          ? t.mapUiLayers.areaAzores
+          : r === 'Madeira'
+            ? t.mapUiLayers.areaMadeira
+            : r;
 
   const chips: { key: string; label: string; clear: () => void }[] = [];
   if (selectedSport !== 'all') {

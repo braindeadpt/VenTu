@@ -630,8 +630,6 @@ export default function SpotMapInteractive({
     selectedRegion,
     locale,
     focusSpotId,
-    initialHoursEnabled,
-    initialRadarEnabled,
     onlyOnEnabled,
     clusterEnabled,
     toggleCluster,

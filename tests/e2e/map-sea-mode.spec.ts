@@ -72,14 +72,26 @@ for (const vp of [
       const freeLeft = panelBox ? panelBox.x + panelBox.width : 0;
       expect(box.x).toBeGreaterThanOrEqual(freeLeft);
       const pill = await page.locator('[data-map-time-pill]').boundingBox();
-      if (pill) {
-        // Selector e pill partilham o mesmo eixo vertical.
-        expect(Math.abs(box.x + box.width / 2 - (pill.x + pill.width / 2))).toBeLessThan(4);
-        expect(pill.y).toBeGreaterThanOrEqual(box.y + box.height);
+      if (isMobile) {
+        // Mobile: selector do mar e pill temporal partilham uma única linha de
+        // topo (à esquerda da pilha direita) para libertar o mapa.
+        if (pill) {
+          expect(Math.abs(box.y - pill.y)).toBeLessThan(4);
+          expect(box.x + box.width).toBeLessThanOrEqual(pill.x + 1);
+        }
+      } else {
+        if (pill) {
+          // Desktop: selector e pill partilham o mesmo eixo vertical.
+          expect(Math.abs(box.x + box.width / 2 - (pill.x + pill.width / 2))).toBeLessThan(4);
+          expect(pill.y).toBeGreaterThanOrEqual(box.y + box.height);
+        }
+        if (!panelBox) expect(Math.abs(box.x + box.width / 2 - vp.width / 2)).toBeLessThan(4);
       }
-      if (!panelBox) expect(Math.abs(box.x + box.width / 2 - vp.width / 2)).toBeLessThan(4);
       const stack = await page.locator('[data-map-control-stack]').boundingBox();
-      if (stack) expect(box.x + box.width).toBeLessThanOrEqual(stack.x);
+      if (stack) {
+        expect(box.x + box.width).toBeLessThanOrEqual(stack.x);
+        if (isMobile && pill) expect(pill.x + pill.width).toBeLessThanOrEqual(stack.x);
+      }
       if (isMobile) {
         expect(box.height).toBeGreaterThanOrEqual(44);
       } else {

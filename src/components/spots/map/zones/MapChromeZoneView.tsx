@@ -207,14 +207,15 @@ export default function MapChromeZone({
         <MapControls {...controls} />
       )}
 
-      {/* Selector «Vento | Ondulação | Água | Nenhum» — topo-centro (compacto no mobile).
-          z-[1160] acima da pill temporal (z-[1150]) para o popover compacto nunca ficar por baixo. */}
-      {isFullscreen && !isHeroEmbed && seaMode && onSeaModeChange && (
+      {/* Selector «Vento | Ondulação | Água | Nenhum» — no desktop fica no topo-centro;
+          no mobile entra no `leadingSlot` do MapTimeChrome para partilhar uma única
+          linha de topo com a pill temporal (liberta ~60 px de mapa). */}
+      {isFullscreen && !isHeroEmbed && !isMobile && seaMode && onSeaModeChange && (
         <div data-map-sea-mode-switch className="absolute top-3 left-1/2 z-[1160] -translate-x-1/2">
           <MapSeaModeSwitch
             value={seaMode}
             onChange={onSeaModeChange}
-            compact={isMobile}
+            compact={false}
             labels={{
               group: t.mapUiLayers.seaModeGroup,
               wind: t.mapUiLayers.seaModeWind,
@@ -253,6 +254,24 @@ export default function MapChromeZone({
           onSizeChange={state.setScrubH}
           timeTrackChips={state.timeTrackChips}
           pele={pele}
+          leadingSlot={
+            isMobile && seaMode && onSeaModeChange ? (
+              <div data-map-sea-mode-switch className="pointer-events-auto shrink-0">
+                <MapSeaModeSwitch
+                  value={seaMode}
+                  onChange={onSeaModeChange}
+                  compact
+                  labels={{
+                    group: t.mapUiLayers.seaModeGroup,
+                    wind: t.mapUiLayers.seaModeWind,
+                    swell: t.mapUiLayers.layerSwell,
+                    sst: t.mapUiLayers.seaModeWater,
+                    none: t.mapUiLayers.seaModeNone,
+                  }}
+                />
+              </div>
+            ) : undefined
+          }
         />
       )}
 
@@ -275,35 +294,36 @@ export default function MapChromeZone({
       )}
 
       {/* UX v3 §4 — legenda: cartão flutuante no desktop; barra compacta horizontal
-          da camada activa no mobile (sem tapar metade do mapa). */}
+          da camada activa no mobile (cede lugar quando o scrubber 48 h está aberto
+          para não empilhar dois blocos grandes sobre o mapa). */}
       {isFullscreen ? (
         isMobile ? (
-          <div
-            className="pointer-events-auto absolute left-1/2 z-[1130] w-max max-w-[calc(100%-24px)] -translate-x-1/2"
-            style={{
-              bottom:
-                state.scrubOpen && state.hoursOn
-                  ? `calc(var(--sheet-lift, 148px) + ${state.scrubH + 12}px)`
-                  : 'var(--sheet-lift, 148px)',
-              transition: 'bottom var(--sheet-snap-ms, 0ms) cubic-bezier(0.32,0.72,0,1)',
-            }}
-          >
-            <MobileScaleBar
-              locale={locale}
-              v6={pele === 'v6'}
-              sstVisible={legendLayerProps.sstVisible}
-              sstTitle={legendLayerProps.sstTitle}
-              sstRange={legendLayerProps.sstRange}
-              swellVisible={legendLayerProps.swellVisible}
-              swellRange={legendLayerProps.swellRange}
-              windVisible={legendLayerProps.windVisible}
-              windTitle={legendLayerProps.windTitle}
-              windRange={legendLayerProps.windRange}
-              radarVisible={legendLayerProps.radarVisible}
-              radarTitle={legendLayerProps.radarTitle}
-              seaLegendCopy={legendLayerProps.seaLegendCopy}
-            />
-          </div>
+          !(state.scrubOpen && state.hoursOn) && (
+            <div
+              data-map-mobile-scale-wrap
+              className="pointer-events-auto absolute left-1/2 z-[1130] w-max max-w-[calc(100%-24px)] -translate-x-1/2"
+              style={{
+                bottom: 'var(--sheet-lift, 148px)',
+                transition: 'bottom var(--sheet-snap-ms, 0ms) cubic-bezier(0.32,0.72,0,1)',
+              }}
+            >
+              <MobileScaleBar
+                locale={locale}
+                v6={pele === 'v6'}
+                sstVisible={legendLayerProps.sstVisible}
+                sstTitle={legendLayerProps.sstTitle}
+                sstRange={legendLayerProps.sstRange}
+                swellVisible={legendLayerProps.swellVisible}
+                swellRange={legendLayerProps.swellRange}
+                windVisible={legendLayerProps.windVisible}
+                windTitle={legendLayerProps.windTitle}
+                windRange={legendLayerProps.windRange}
+                radarVisible={legendLayerProps.radarVisible}
+                radarTitle={legendLayerProps.radarTitle}
+                seaLegendCopy={legendLayerProps.seaLegendCopy}
+              />
+            </div>
+          )
         ) : (
           <MapLegend
             locale={locale}

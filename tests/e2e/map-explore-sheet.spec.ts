@@ -4,7 +4,6 @@ import { CLUSTER_TOGGLE_NAME } from './helpers/map-sheet';
 import { preseedWindRingLegend } from './helpers/map-setup';
 import { interceptConditions, interceptMapHours } from './helpers/conditions';
 import { waitHydrated } from './helpers/hydration';
-import { expandMapHudFilters } from './helpers/map-hud';
 
 /** Nome ACESSÍVEL do «Só a bombar» — o MODO, constante (não a acção). O
  *  estado lê-se do switch (`aria-checked`) / do shell `data-map-only-on` —
@@ -250,18 +249,18 @@ test.describe('Lista sincronizada do /mapa — sheet mobile', { tag: '@core' }, 
 
     // Sheet aberto → a linha da Nazaré mostra o MESMO 20 do marcador.
     const sheet = page.locator('[data-explore-sheet]');
-    await expect(sheet).toHaveAttribute('data-explore-sheet', 'half', { timeout: 15_000 });
-    await page.locator('[data-sheet-grabber]').click(); // → open
+    await expect(sheet).toHaveAttribute('data-explore-sheet', 'peek', { timeout: 15_000 });
+    await page.locator('[data-sheet-grabber]').click(); // peek → half
+    await page.locator('[data-sheet-grabber]').click(); // half → open
     const row = page.locator('[role="option"][data-spot-id="nazare"]');
     await expect(row).toBeVisible({ timeout: 15_000 });
     expect(await rowScore(row)).toBe(2); // 20 → nota 2
 
-    // Scrub para as 17h (índice 3) → marcador e linha sobem juntos para 88.
-    // Ciclo do grabber: open → peek; o helper leva peek → half (scrubber).
+    // Scrub para as 17h (índice 3) em «peek» → marcador e linha sobem juntos para 88.
     await page.locator('[data-sheet-grabber]').click(); // open → peek
-    await expandMapHudFilters(page); // peek → half
     await page.locator('[data-map-hours-scrubber] input[type="range"]').fill('3');
     await expect(markerScore).toHaveAttribute('data-spot-score', '88', { timeout: 15_000 });
+    await page.locator('[data-sheet-grabber]').click(); // peek → half
     await page.locator('[data-sheet-grabber]').click(); // half → open
     await expect(row).toBeVisible({ timeout: 15_000 });
     expect(await rowScore(row)).toBe(9); // 88 → nota 9

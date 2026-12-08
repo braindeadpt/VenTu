@@ -54,8 +54,6 @@ interface UseMapExploreZoneParams {
   selectedRegion: string;
   locale: string;
   focusSpotId?: string;
-  initialHoursEnabled: boolean;
-  initialRadarEnabled: boolean;
   // Toggles de vista (estado partilhado do orquestrador)
   onlyOnEnabled: boolean;
   clusterEnabled: boolean;
@@ -77,8 +75,6 @@ export function useMapExploreZone({
   selectedRegion,
   locale,
   focusSpotId,
-  initialHoursEnabled,
-  initialRadarEnabled,
   onlyOnEnabled,
   clusterEnabled,
   toggleCluster,
@@ -88,10 +84,10 @@ export function useMapExploreZone({
   t,
 }: UseMapExploreZoneParams) {
   // Sheet explorar (mobile, 3 estados) e painel desktop — substituem o HUD.
-  // ?spot= abre na lista; ?hours=/?radar= abrem no estado «half» onde vive o
-  // trilho temporal (mesma posição do HUD antigo).
+  // ?spot= abre na lista; ?hours=/?radar= mantêm o sheet em «peek» porque o
+  // scrubber 48 h e o radar agora flutuam no mapa e não vivem no estado «half».
   const [exploreSheetState, setExploreSheetState] = useState<ExploreSheetState>(
-    focusSpotId ? 'open' : initialHoursEnabled || initialRadarEnabled ? 'half' : 'peek',
+    focusSpotId ? 'open' : 'peek',
   );
   const [panelCollapsed, setPanelCollapsed] = useState(false);
   // Altura «open» = 88% do viewport (maquete: `open = round(innerHeight *
