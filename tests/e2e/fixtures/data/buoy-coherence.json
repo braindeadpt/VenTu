@@ -272,7 +272,22 @@
       "attachedIsClosest": 0,
       "attachedNotClosest": 4,
       "onlySource": 0,
-      "notClosest": [],
+      "notClosest": [
+        {
+          "spot": "nazare",
+          "winner": "wmo-buoy",
+          "reason": "wmo-only",
+          "attachedKm": 281,
+          "altKm": 0
+        },
+        {
+          "spot": "sao-martinho-porto",
+          "winner": "wmo-buoy",
+          "reason": "wmo-only",
+          "attachedKm": 292,
+          "altKm": 0
+        }
+      ],
       "calibrated": 0,
       "calibrationRefs": {},
       "suboptimalRefs": 0,
@@ -320,7 +335,15 @@
       "attachedIsClosest": 0,
       "attachedNotClosest": 4,
       "onlySource": 0,
-      "notClosest": [],
+      "notClosest": [
+        {
+          "spot": "baleal",
+          "winner": "wmo-buoy",
+          "reason": "wmo-only",
+          "attachedKm": 306,
+          "altKm": 0
+        }
+      ],
       "calibrated": 0,
       "calibrationRefs": {},
       "suboptimalRefs": 0,
@@ -490,71 +513,7 @@
       "attachedIsClosest": 10,
       "attachedNotClosest": 2,
       "onlySource": 0,
-      "notClosest": [
-        {
-          "spot": "melides",
-          "winner": "ih-buoy",
-          "reason": "ih-only",
-          "attachedKm": 26,
-          "altKm": 0
-        },
-        {
-          "spot": "sao-torpes",
-          "winner": "ih-buoy",
-          "reason": "ih-only",
-          "attachedKm": 11,
-          "altKm": 0
-        },
-        {
-          "spot": "vale-figueiros-sines",
-          "winner": "ih-buoy",
-          "reason": "ih-only",
-          "attachedKm": 12,
-          "altKm": 0
-        },
-        {
-          "spot": "porto-covo",
-          "winner": "ih-buoy",
-          "reason": "ih-only",
-          "attachedKm": 14,
-          "altKm": 0
-        },
-        {
-          "spot": "malhao",
-          "winner": "ih-buoy",
-          "reason": "ih-only",
-          "attachedKm": 19,
-          "altKm": 0
-        },
-        {
-          "spot": "vila-nova-milfontes",
-          "winner": "ih-buoy",
-          "reason": "ih-only",
-          "attachedKm": 26,
-          "altKm": 0
-        },
-        {
-          "spot": "lagoa-santo-andre",
-          "winner": "ih-buoy",
-          "reason": "ih-only",
-          "attachedKm": 24,
-          "altKm": 0
-        },
-        {
-          "spot": "lagoa-sancha",
-          "winner": "ih-buoy",
-          "reason": "ih-only",
-          "attachedKm": 16,
-          "altKm": 0
-        },
-        {
-          "spot": "pessegueiro",
-          "winner": "ih-buoy",
-          "reason": "ih-only",
-          "attachedKm": 16,
-          "altKm": 0
-        }
-      ],
+      "notClosest": [],
       "calibrated": 0,
       "calibrationRefs": {},
       "suboptimalRefs": 0,
@@ -626,15 +585,7 @@
       "attachedIsClosest": 11,
       "attachedNotClosest": 0,
       "onlySource": 0,
-      "notClosest": [
-        {
-          "spot": "barrinha-faro",
-          "winner": "ih-buoy",
-          "reason": "ih-only",
-          "attachedKm": 11,
-          "altKm": 0
-        }
-      ],
+      "notClosest": [],
       "calibrated": 0,
       "calibrationRefs": {},
       "suboptimalRefs": 0,
@@ -734,15 +685,7 @@
       "attachedIsClosest": 1,
       "attachedNotClosest": 0,
       "onlySource": 0,
-      "notClosest": [
-        {
-          "spot": "fuseta",
-          "winner": "ih-buoy",
-          "reason": "ih-only",
-          "attachedKm": 22,
-          "altKm": 0
-        }
-      ],
+      "notClosest": [],
       "calibrated": 0,
       "calibrationRefs": {},
       "suboptimalRefs": 0,
@@ -758,36 +701,7 @@
       "attachedIsClosest": 5,
       "attachedNotClosest": 0,
       "onlySource": 0,
-      "notClosest": [
-        {
-          "spot": "ilha-faro",
-          "winner": "ih-buoy",
-          "reason": "ih-only",
-          "attachedKm": 13,
-          "altKm": 0
-        },
-        {
-          "spot": "faro-mar",
-          "winner": "ih-buoy",
-          "reason": "ih-only",
-          "attachedKm": 14,
-          "altKm": 0
-        },
-        {
-          "spot": "culatra",
-          "winner": "ih-buoy",
-          "reason": "ih-only",
-          "attachedKm": 11,
-          "altKm": 0
-        },
-        {
-          "spot": "armona",
-          "winner": "ih-buoy",
-          "reason": "ih-only",
-          "attachedKm": 15,
-          "altKm": 0
-        }
-      ],
+      "notClosest": [],
       "calibrated": 0,
       "calibrationRefs": {},
       "suboptimalRefs": 0,
@@ -803,22 +717,7 @@
       "attachedIsClosest": 2,
       "attachedNotClosest": 0,
       "onlySource": 0,
-      "notClosest": [
-        {
-          "spot": "ilha-tavira",
-          "winner": "ih-buoy",
-          "reason": "ih-only",
-          "attachedKm": 34,
-          "altKm": 0
-        },
-        {
-          "spot": "cabanas-tavira",
-          "winner": "ih-buoy",
-          "reason": "ih-only",
-          "attachedKm": 37,
-          "altKm": 0
-        }
-      ],
+      "notClosest": [],
       "calibrated": 0,
       "calibrationRefs": {},
       "suboptimalRefs": 0,
@@ -876,64 +775,7 @@
       "attachedIsClosest": 0,
       "attachedNotClosest": 11,
       "onlySource": 0,
-      "notClosest": [
-        {
-          "spot": "sao-vicente-madeira",
-          "winner": "ih-buoy",
-          "reason": "ih-only",
-          "attachedKm": 32,
-          "altKm": 0
-        },
-        {
-          "spot": "porto-da-cruz",
-          "winner": "ih-buoy",
-          "reason": "ih-only",
-          "attachedKm": 11,
-          "altKm": 0
-        },
-        {
-          "spot": "ponta-sao-lourenco",
-          "winner": "ih-buoy",
-          "reason": "ih-only",
-          "attachedKm": 3,
-          "altKm": 0
-        },
-        {
-          "spot": "ribeira-brava",
-          "winner": "ih-buoy",
-          "reason": "ih-only",
-          "attachedKm": 33,
-          "altKm": 0
-        },
-        {
-          "spot": "funchal",
-          "winner": "ih-buoy",
-          "reason": "ih-only",
-          "attachedKm": 23,
-          "altKm": 0
-        },
-        {
-          "spot": "machico",
-          "winner": "ih-buoy",
-          "reason": "ih-only",
-          "attachedKm": 4,
-          "altKm": 0
-        },
-        {
-          "spot": "seixal-madeira",
-          "winner": "ih-buoy",
-          "reason": "ih-only",
-          "attachedKm": 37,
-          "altKm": 0
-        },
-        {
-          "spot": "madalena-mar",
-          "winner": "ih-buoy",
-          "reason": "ih-only",
-          "attachedKm": 38,
-          "altKm": 0
-        }
-      ],
+      "notClosest": [],
       "calibrated": 0,
       "calibrationRefs": {},
       "suboptimalRefs": 0,
@@ -965,15 +807,7 @@
       "attachedIsClosest": 1,
       "attachedNotClosest": 0,
       "onlySource": 0,
-      "notClosest": [
-        {
-          "spot": "falesia",
-          "winner": "ih-buoy",
-          "reason": "ih-only",
-          "attachedKm": 28,
-          "altKm": 0
-        }
-      ],
+      "notClosest": [],
       "calibrated": 0,
       "calibrationRefs": {},
       "suboptimalRefs": 0,
@@ -1023,6 +857,106 @@
     }
   },
   "regionsAuditedAt": "2026-09-09T23:16:44.490Z",
-  "pairs": [],
+  "pairs": [
+    {
+      "pair": "Cabo Silleiro × Nazaré Costeira (WMO)",
+      "codes": [
+        "6200084",
+        "6200199"
+      ],
+      "distanceKm": 285.3,
+      "ptSource": "wmo",
+      "n": 333,
+      "meanDeltaM": -0.6,
+      "meanAbsDeltaM": 0.7,
+      "maxAbsDeltaM": 2.8,
+      "corr": 0.91,
+      "verdict": "coherent",
+      "firstHour": "2026-11-08T00",
+      "lastHour": "2026-12-07T15",
+      "hours": [
+        {
+          "6200084": 1.1699999570846558,
+          "6200199": 1.3623000383377075,
+          "hour": "2026-12-07T00"
+        },
+        {
+          "6200084": 1.409999966621399,
+          "6200199": 1.3916000127792358,
+          "hour": "2026-12-07T01"
+        },
+        {
+          "6200084": 1.2899999618530273,
+          "6200199": 1.186519980430603,
+          "hour": "2026-12-07T02"
+        },
+        {
+          "6200084": 1.2899999618530273,
+          "6200199": 1.3037099838256836,
+          "hour": "2026-12-07T03"
+        },
+        {
+          "6200084": 1.2899999618530273,
+          "6200199": 1.3183599710464478,
+          "hour": "2026-12-07T04"
+        },
+        {
+          "6200084": 1.1699999570846558,
+          "6200199": 1.4208999872207642,
+          "hour": "2026-12-07T05"
+        },
+        {
+          "6200084": 1.1699999570846558,
+          "6200199": 1.157230019569397,
+          "hour": "2026-12-07T06"
+        },
+        {
+          "6200084": 1.1699999570846558,
+          "6200199": 1.1425800323486328,
+          "hour": "2026-12-07T07"
+        },
+        {
+          "6200084": 1.0499999523162842,
+          "6200199": 1.2304699420928955,
+          "hour": "2026-12-07T08"
+        },
+        {
+          "6200084": 1.0499999523162842,
+          "6200199": 0.9521499872207642,
+          "hour": "2026-12-07T09"
+        },
+        {
+          "6200084": 1.0499999523162842,
+          "6200199": 0.9521499872207642,
+          "hour": "2026-12-07T10"
+        },
+        {
+          "6200084": 1.0499999523162842,
+          "6200199": 1.0253900289535522,
+          "hour": "2026-12-07T11"
+        },
+        {
+          "6200084": 1.1699999570846558,
+          "6200199": 1.0400400161743164,
+          "hour": "2026-12-07T12"
+        },
+        {
+          "6200084": 1.0499999523162842,
+          "6200199": 0.9228500127792358,
+          "hour": "2026-12-07T13"
+        },
+        {
+          "6200084": 1.0499999523162842,
+          "6200199": 0.9960899949073792,
+          "hour": "2026-12-07T14"
+        },
+        {
+          "6200084": 1.0499999523162842,
+          "6200199": 1.0400400161743164,
+          "hour": "2026-12-07T15"
+        }
+      ]
+    }
+  ],
   "overall": "review"
 }
