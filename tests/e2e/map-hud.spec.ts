@@ -445,7 +445,7 @@ test.describe('Explorar /mapa — garantias consolidadas (sheet mobile + painel 
         await expect(slider).toBeVisible({ timeout: 15_000 });
 
         const geo = await page.evaluate(() => {
-          const card = document.querySelector('[data-sheet-half]');
+          const card = document.querySelector('[data-explore-sheet]');
           const s = document.querySelector<HTMLElement>(
             '[data-map-hours-scrubber] input[type="range"]',
           );
@@ -602,7 +602,7 @@ test.describe('Explorar /mapa — garantias consolidadas (sheet mobile + painel 
       reducedMotion: 'reduce',
     });
 
-    test('sheet no telemóvel: ?hours=1 abre no estado half e mudar o passo muda o mapa', async ({
+    test('sheet no telemóvel: ?hours=1 mantém peek com o scrubber visível e mudar o passo muda o mapa', async ({
       page,
     }) => {
       await page.addInitScript(() => {
@@ -610,10 +610,10 @@ test.describe('Explorar /mapa — garantias consolidadas (sheet mobile + painel 
       });
       await openMapa(page, { query: '?hours=1' });
 
-      // O deep link abre o sheet no estado «half» — onde vive o trilho.
+      // O deep link mantém o sheet em «peek» para o scrubber 48 h flutuar sobre o mapa sem colisões.
       await expect(page.locator('[data-explore-sheet]')).toHaveAttribute(
         'data-explore-sheet',
-        'half',
+        'peek',
         { timeout: 15_000 },
       );
       const track = page.locator('[data-map-time-track-mode="hours"]');

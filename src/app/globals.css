@@ -1829,27 +1829,52 @@ body:has(header[data-header-compact='true']) [data-map-fullscreen='true'].top-16
     left: calc(50% + (var(--map-panel-offset, 380px) - 12px) / 2);
   }
 }
-/* No mobile o scrubber fica na banda [12, vw−64]: quando o sheet sobe a
-   «half»/«open» o cartão acompanha-o (bottom = topo do sheet + 12) e a
-   reserva de 64 px à direita garante que nunca passa por baixo da pilha
-   de controlos (medido a 390 px: stack termina em ~334 + respiro). As
-   barras ocupam 100% do cartão (CORRECCOES-24SET M6#1). */
+/* No mobile o scrubber fica centrado acima do peek ([12, vw−12]): quando o
+   sheet expande para «half» ou «open», os flutuantes inferiores (scrubber,
+   barra de escala e «Próxima manhã») cedem lugar para nunca colidirem com o
+   topo do ecrã nem com a pilha direita. */
 @media (max-width: 767px) {
   [data-map-fullscreen='true'] .map-scrub-wrap {
     left: 12px;
-    right: 64px;
+    right: 12px;
+  }
+  /* Sheet «half» (~56% do ecrã): liberta a metade superior para o mapa +
+     barra compacta do topo; esconde scrubber, barra de escala e «Próxima
+     manhã» que de outra forma seriam empurrados contra a pill do topo. */
+  [data-map-fullscreen='true']:has([data-explore-sheet='half']) .map-scrub-wrap,
+  [data-map-fullscreen='true']:has([data-explore-sheet='half']) [data-map-mobile-scale-wrap],
+  [data-map-fullscreen='true']:has([data-explore-sheet='half']) [data-map-next-morning] {
+    visibility: hidden;
+    pointer-events: none;
   }
   /* Sheet «open» (88% do ecrã): o topo do sheet e o grabber sobem até à
-     faixa do selector (top-3) e da pill (top 60 px), ambos a z-1150 acima do
-     sheet (z-1100) — a pill roubava o toque no grabber e o ciclo
-     open→peek ficava preso. Com a lista aberta o mapa está tapado: o cromo
-     do topo sai (sem foco nem toque) e volta no half/peek. */
+     faixa do topo (top-3) — com a lista aberta o mapa está tapado, pelo que
+     todo o cromo flutuante sai (sem foco nem toque) e volta no half/peek. */
+  [data-map-fullscreen='true']:has([data-explore-sheet='open']) [data-map-mobile-topbar],
   [data-map-fullscreen='true']:has([data-explore-sheet='open']) [data-map-time-pill],
   [data-map-fullscreen='true']:has([data-explore-sheet='open']) [data-map-next-morning],
   [data-map-fullscreen='true']:has([data-explore-sheet='open']) [data-map-sea-mode-switch],
+  [data-map-fullscreen='true']:has([data-explore-sheet='open']) [data-map-mobile-scale-wrap],
   [data-map-fullscreen='true']:has([data-explore-sheet='open']) .map-scrub-wrap {
     visibility: hidden;
     pointer-events: none;
+  }
+}
+@media (max-width: 380px) {
+  [data-pele='v6'] [data-map-mobile-topbar] [data-map-sea-mode-trigger] {
+    padding-left: 10px;
+    padding-right: 10px;
+    font-size: 14.5px;
+  }
+  [data-pele='v6'] [data-map-mobile-topbar] [data-mr='hora-p'] {
+    font-size: 12px;
+    padding-left: 8px;
+    padding-right: 8px;
+    gap: 4px;
+  }
+  [data-pele='v6'] [data-map-mobile-topbar] [data-mr='pl-noite'] {
+    padding: 3px 6px 3px 5px;
+    font-size: 11.5px;
   }
 }
 

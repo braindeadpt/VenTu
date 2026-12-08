@@ -630,8 +630,6 @@ export default function SpotMapInteractive({
     selectedRegion,
     locale,
     focusSpotId,
-    initialHoursEnabled,
-    initialRadarEnabled,
     onlyOnEnabled,
     clusterEnabled,
     toggleCluster,
@@ -943,6 +941,8 @@ export default function SpotMapInteractive({
               seaMode={seaMode}
               onSeaModeChange={handleSeaModeChange}
               pele={mapHud?.pele ?? null}
+              mobileSheetExpanded={isMobile && exploreSheetState !== 'peek'}
+              onCollapseSheetToPeek={() => setExploreSheetState('peek')}
             />
 
             <MapLayersZone

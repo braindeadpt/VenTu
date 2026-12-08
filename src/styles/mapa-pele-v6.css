@@ -217,7 +217,7 @@
   border-color:transparent;background:rgba(3,14,24,.9);
   -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
   box-shadow:inset 0 0 0 1.5px rgba(243,248,251,.12),0 18px 40px -18px rgba(0,0,0,.75);
-  font:600 15px/1 var(--txt);color:var(--espuma);letter-spacing:0;
+  font:600 15px/1.3 var(--txt);color:var(--espuma);letter-spacing:0;
 }
 [data-pele='v6'] [data-mr='hora-p'] .font-mono{font-family:var(--txt);font-weight:800}
 [data-pele='v6'] [data-mr='pl-noite']{
@@ -513,7 +513,10 @@
    telemóvel na maquete; sem @media aqui, fica o mesmo no desktop (cabe a 390 px). */
 [data-pele='v6'] [data-map-sea-mode]{border:0;background:rgba(3,14,24,.9);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:inset 0 0 0 1.5px rgba(243,248,251,.12),0 18px 40px -18px rgba(0,0,0,.75)}
 [data-pele='v6'] [data-map-sea-mode-compact]{background:transparent;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
-[data-pele='v6'] [data-map-sea-mode-trigger]{border:0;background:rgba(3,14,24,.9);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:inset 0 0 0 1.5px rgba(243,248,251,.14),0 14px 32px -14px rgba(0,0,0,.78);font:800 italic 17px/1 var(--disp);text-transform:uppercase;letter-spacing:.02em;color:var(--espuma)}
+[data-pele='v6'] [data-map-sea-mode-trigger]{border:0;background:rgba(3,14,24,.9);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:inset 0 0 0 1.5px rgba(243,248,251,.14),0 14px 32px -14px rgba(0,0,0,.78);font:800 italic 15.5px/1 var(--disp);text-transform:uppercase;letter-spacing:.02em;color:var(--espuma)}
+[data-pele='v6'] [data-map-mobile-topbar] [data-mr='hora-p']{font-size:13px;padding-left:10px;padding-right:10px;gap:5px}
+[data-pele='v6'] [data-map-mobile-topbar] [data-mr='pl-noite']{padding:3px 7px 3px 6px;gap:4px;font-size:12px}
+[data-pele='v6'] [data-map-mobile-topbar] [data-mr='pl-noite'] svg{width:13px;height:13px}
 [data-pele='v6'] [data-map-sea-mode-compact]:not([data-map-sea-mode='none']) [data-map-sea-mode-trigger]{background:var(--sol);color:var(--abismo);box-shadow:0 12px 28px -12px rgba(0,0,0,.75)}
 [data-pele='v6'] [data-map-sea-mode-compact]:not([data-map-sea-mode='none']) [data-map-sea-mode-trigger] svg{color:var(--abismo)}
 [data-pele='v6'] [data-map-sea-mode-popover]{border:0;border-radius:16px;padding:6px;background:rgba(3,14,24,.94);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:inset 0 0 0 1.5px rgba(243,248,251,.14),0 18px 40px -14px rgba(0,0,0,.85)}

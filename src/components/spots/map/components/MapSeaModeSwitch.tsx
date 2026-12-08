@@ -98,7 +98,7 @@ export default function MapSeaModeSwitch({
 
   if (compact) {
     return (
-      <div ref={wrapRef} className={cn('relative inline-flex flex-col items-center', className)} data-map-sea-mode={value} data-map-sea-mode-compact>
+      <div ref={wrapRef} className={cn('relative inline-flex flex-col items-start', className)} data-map-sea-mode={value} data-map-sea-mode-compact>
         <button
           ref={triggerRef}
           type="button"
@@ -108,20 +108,20 @@ export default function MapSeaModeSwitch({
           data-map-sea-mode-trigger
           onClick={() => setOpen((v) => !v)}
           className={cn(
-            'inline-flex h-11 items-center gap-1.5 rounded-pill border border-divider bg-bg-elevated px-4 text-[13px] font-semibold shadow-card',
+            'inline-flex h-11 items-center gap-1 whitespace-nowrap rounded-pill border border-divider bg-bg-elevated px-3 text-[13px] font-semibold shadow-card',
             'transition-colors duration-150 motion-reduce:transition-none',
             value !== 'none' ? 'text-fg' : 'text-fg-muted',
           )}
         >
           <span>{labels[value]}</span>
-          <ChevronDown className={cn('h-4 w-4 text-fg-subtle transition-transform duration-150', open && 'rotate-180')} aria-hidden />
+          <ChevronDown className={cn('h-3.5 w-3.5 shrink-0 text-fg-subtle transition-transform duration-150', open && 'rotate-180')} aria-hidden />
         </button>
         {open && (
           <div
             role="radiogroup"
             aria-label={labels.group}
             data-map-sea-mode-popover
-            className="absolute top-[calc(100%+6px)] left-1/2 -translate-x-1/2 z-[1160] flex flex-col gap-1 min-w-[156px] rounded-card border border-divider bg-bg-elevated p-1.5 shadow-card"
+            className="absolute top-[calc(100%+6px)] left-0 z-[1160] flex flex-col gap-1 min-w-[156px] rounded-card border border-divider bg-bg-elevated p-1.5 shadow-card"
           >
             {MAP_SEA_MODES.map((mode, i) => {
               const active = value === mode;

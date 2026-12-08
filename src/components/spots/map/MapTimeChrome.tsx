@@ -56,6 +56,9 @@ interface MapTimeChromeProps {
   /** Pele v6 da fase B (`?pele=v6`, PR B3): células /10, «–» de noite e pill
    *  «Noite · …». `null`/ausente = a régua de hoje, sem um atributo a mais. */
   pele?: MapPele | null;
+  /** Em mobile, o selector do mar partilha a mesma barra horizontal de topo
+   *  com a pill temporal para não empilhar 3 filas sobre o mapa. */
+  leadingSlot?: ReactNode;
 }
 
 /** Nota /10 de uma célula da régua: o `map-hours` vem ×10 (60 = 6/10). Passa pela
@@ -104,6 +107,7 @@ export default function MapTimeChrome({
   onSizeChange,
   timeTrackChips,
   pele = null,
+  leadingSlot,
 }: MapTimeChromeProps) {
   const v6 = pele === 'v6';
   const { visibleSpots, timeSpots, sport, region, hourScores } = useMapUiData();
@@ -294,8 +298,9 @@ export default function MapTimeChrome({
   const frameNight = v6 && hoursOn && n > 0 && inViewN > 0 && frameBest == null;
   const liveNight = (!hoursOn || n === 0) && liveNightInView;
   const viewNight = !hoursOn || n === 0 ? liveNightInView : inViewN > 0 && frameBest == null;
+  const scrubVisible = scrubOpen && hoursOn && n > 1;
   const showNextMorning = Boolean(
-    onJumpNextMorning && viewNight && !hoursUnavailable && nextDaylightFrame !== null,
+    onJumpNextMorning && viewNight && !scrubVisible && !hoursUnavailable && nextDaylightFrame !== null,
   );
   const nightWord = t.mapUiMarkers.night.charAt(0).toUpperCase() + t.mapUiMarkers.night.slice(1);
   const pillStyle: CSSProperties | undefined =
@@ -307,8 +312,6 @@ export default function MapTimeChrome({
     n === 0 || live
       ? timeNow
       : `${formatWeekday(frameTime, locale)} ${formatHourLabel(frameTime, locale)}`;
-
-  const scrubVisible = scrubOpen && hoursOn && n > 1;
 
   // A11y: ao activar «Próxima manhã», esse botão desmonta-se quando a frame
   // muda para diurna — transfere foco para o scrubber (ou pill) e anuncia
@@ -348,7 +351,81 @@ export default function MapTimeChrome({
   // ficheiro ainda não foi pedido (useMapHours coalesce undefined→null) e a
   // pill mostra «Agora»; o clique liga a camada e abre o scrubber. Só se
   // esconde quando a camada está LIGADA e o ficheiro falhou (null).
-  if (hoursOn && hoursFile === null) return null;
+  const timeHidden = hoursOn && hoursFile === null;
+  if (timeHidden && !leadingSlot) return null;
+
+  const timePill = !timeHidden ? (
+    <button
+      ref={pillRef}
+      type="button"
+      data-map-time-pill
+      aria-expanded={scrubVisible}
+      aria-controls="map-hours-scrubber-card"
+      onClick={() => {
+        cancelPendingJumpFocus();
+        onToggleScrub();
+      }}
+      style={pillStyle}
+      data-mr={v6 ? 'hora-p' : undefined}
+      className={
+        isMobile
+          ? 'pointer-events-auto inline-flex h-11 min-w-0 items-center gap-1.5 whitespace-nowrap rounded-pill border border-divider bg-bg-elevated px-2.5 text-[13px] text-fg shadow-card transition-colors hover:border-divider-strong'
+          : 'absolute top-[60px] left-1/2 z-[1150] inline-flex h-11 -translate-x-1/2 items-center gap-1.5 whitespace-nowrap rounded-pill border border-divider bg-bg-elevated px-3.5 text-[13px] text-fg shadow-card transition-colors hover:border-divider-strong'
+      }
+    >
+      {!hoursOn || n === 0 ? (
+        liveNight ? (
+          <>
+            <span
+              data-mr={v6 ? 'pl-noite' : undefined}
+              data-map-pill-night="true"
+              className={
+                v6
+                  ? 'shrink-0'
+                  : 'inline-flex shrink-0 items-center gap-1.5 rounded-pill px-2 py-0.5 text-[12px] font-semibold'
+              }
+              style={v6 ? undefined : { background: MAP_NIGHT_FILL, color: MAP_NIGHT_INK }}
+            >
+              <Moon aria-hidden className="h-4 w-4 fill-current" />
+              {nightWord}
+            </span>
+            <span className="shrink-0 text-fg-muted"> · </span>
+            <span className="truncate font-medium">{timeNow}</span>
+          </>
+        ) : (
+          <span className="font-medium">{timeNow}</span>
+        )
+      ) : frameNight ? (
+        <>
+          <span data-mr="pl-noite" data-map-pill-night="true" className="shrink-0">
+            <Moon aria-hidden className="h-4 w-4 fill-current" />
+            {nightWord}
+          </span>
+          <span className="shrink-0 text-fg-muted"> · </span>
+          <span className="truncate font-mono font-semibold tabular-nums">
+            {live ? formatHourLabel(frameTime, locale) : stepLabel}
+          </span>
+        </>
+      ) : live ? (
+        <>
+          <span className="shrink-0 text-fg-muted">{timeNow} · </span>
+          <span className="truncate font-mono font-semibold tabular-nums">{formatHourLabel(frameTime, locale)}</span>
+        </>
+      ) : (
+        <span
+          className="truncate font-mono font-semibold tabular-nums"
+          // Na pele v6 o texto fica em espuma (`--fg`): «Não dá» (#A8464A) dava 3,2:1 a 15 px (#458).
+          style={{ color: v6 ? 'rgb(var(--fg))' : 'rgb(var(--verdict))' }}
+        >
+          {stepLabel}
+        </span>
+      )}
+      <ChevronDown
+        aria-hidden
+        className={`h-3.5 w-3.5 shrink-0 text-fg-muted transition-transform duration-150 ${scrubVisible ? 'rotate-180' : ''}`}
+      />
+    </button>
+  ) : null;
 
   return (
     <>
@@ -362,74 +439,19 @@ export default function MapTimeChrome({
         {jumpAnnouncement}
       </span>
 
-      <button
-        ref={pillRef}
-        type="button"
-        data-map-time-pill
-        aria-expanded={scrubVisible}
-        aria-controls="map-hours-scrubber-card"
-        onClick={() => {
-          cancelPendingJumpFocus();
-          onToggleScrub();
-        }}
-        style={pillStyle}
-        data-mr={v6 ? 'hora-p' : undefined}
-        className="absolute top-[60px] left-1/2 z-[1150] inline-flex h-11 -translate-x-1/2 items-center gap-1.5 rounded-pill border border-divider bg-bg-elevated px-3.5 text-[13px] text-fg shadow-card transition-colors hover:border-divider-strong"
-      >
-        {!hoursOn || n === 0 ? (
-          liveNight ? (
-            <>
-              <span
-                data-mr={v6 ? 'pl-noite' : undefined}
-                data-map-pill-night="true"
-                className={
-                  v6
-                    ? undefined
-                    : 'inline-flex items-center gap-1.5 rounded-pill px-2 py-0.5 text-[12px] font-semibold'
-                }
-                style={v6 ? undefined : { background: MAP_NIGHT_FILL, color: MAP_NIGHT_INK }}
-              >
-                <Moon aria-hidden className="h-4 w-4 fill-current" />
-                {nightWord}
-              </span>
-              <span className="text-fg-muted"> · </span>
-              <span className="font-medium">{timeNow}</span>
-            </>
-          ) : (
-            <span className="font-medium">{timeNow}</span>
-          )
-        ) : frameNight ? (
-          <>
-            <span data-mr="pl-noite" data-map-pill-night="true">
-              <Moon aria-hidden className="h-4 w-4 fill-current" />
-              {nightWord}
-            </span>
-            <span className="text-fg-muted"> · </span>
-            <span className="font-mono font-semibold tabular-nums">
-              {live ? formatHourLabel(frameTime, locale) : stepLabel}
-            </span>
-          </>
-        ) : live ? (
-          <>
-            <span className="text-fg-muted">{timeNow} · </span>
-            <span className="font-mono font-semibold tabular-nums">{formatHourLabel(frameTime, locale)}</span>
-          </>
-        ) : (
-          <span
-            className="font-mono font-semibold tabular-nums"
-            // Na pele v6 o texto fica em espuma (`--fg`): «Não dá» (#A8464A) dava 3,2:1 a 15 px (#458).
-            style={{ color: v6 ? 'rgb(var(--fg))' : 'rgb(var(--verdict))' }}
-          >
-            {stepLabel}
-          </span>
-        )}
-        <ChevronDown
-          aria-hidden
-          className={`h-3.5 w-3.5 text-fg-muted transition-transform duration-150 ${scrubVisible ? 'rotate-180' : ''}`}
-        />
-      </button>
+      {isMobile ? (
+        <div
+          data-map-mobile-topbar
+          className="pointer-events-none absolute top-3 left-3 right-16 z-[1160] flex items-center gap-1.5"
+        >
+          {leadingSlot}
+          {timePill}
+        </div>
+      ) : (
+        timePill
+      )}
 
-      {showNextMorning && (
+      {!timeHidden && showNextMorning && (
         <button
           type="button"
           data-map-next-morning
@@ -439,14 +461,18 @@ export default function MapTimeChrome({
             setJumpAnnouncement('');
             onJumpNextMorning?.(inViewIds);
           }}
-          className="absolute top-[110px] left-1/2 z-[1150] inline-flex h-11 -translate-x-1/2 items-center gap-1.5 whitespace-nowrap rounded-pill border border-divider bg-bg-elevated px-3.5 text-[13px] font-semibold text-fg shadow-card transition-colors hover:border-divider-strong"
+          className={
+            isMobile
+              ? 'absolute top-[62px] left-3 z-[1150] inline-flex h-11 items-center gap-1.5 whitespace-nowrap rounded-pill border border-divider bg-bg-elevated px-3.5 text-[13px] font-semibold text-fg shadow-card transition-colors hover:border-divider-strong'
+              : 'absolute top-[110px] left-1/2 z-[1150] inline-flex h-11 -translate-x-1/2 items-center gap-1.5 whitespace-nowrap rounded-pill border border-divider bg-bg-elevated px-3.5 text-[13px] font-semibold text-fg shadow-card transition-colors hover:border-divider-strong'
+          }
         >
           <Sunrise aria-hidden className="h-4 w-4 text-accent" />
           <span>{nextMorning}</span>
         </button>
       )}
 
-      {scrubVisible && (
+      {!timeHidden && scrubVisible && (
         <div
           className="map-scrub-wrap pointer-events-none absolute left-0 right-3 z-[1140] flex justify-center"
           style={{
