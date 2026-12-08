@@ -116,6 +116,9 @@ function mergeForecast(marineData, weatherData) {
         ? { uvIndex: Math.round(Number(wh.uv_index[wi]) * 10) / 10 }
         : {}),
       ...rainCloudFields(wh, wi),
+      ...(wh.pressure_msl?.[wi] != null && Number.isFinite(Number(wh.pressure_msl[wi]))
+        ? { pressureMsl: Math.round(Number(wh.pressure_msl[wi])) }
+        : {}),
       tideHeight: tideFromSeries(mh.sea_level_height_msl?.[i], tideMean),
       ...readOceanCurrent(mh, i),
     });

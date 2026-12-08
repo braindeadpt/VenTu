@@ -87,4 +87,33 @@ describe('updateConditionsMerge', () => {
       }),
     );
   });
+
+  it('emite pressureMsl inteiro em hPa quando pressure_msl existe e omite quando null', () => {
+    const marine = {
+      hourly: {
+        time: ['2026-07-21T10:00', '2026-07-21T11:00'],
+        wave_height: [1.2, 1.3],
+        wave_period: [10, 10],
+        wave_direction: [300, 300],
+        swell_wave_height: [1.0, 1.1],
+        swell_wave_period: [11, 11],
+        swell_wave_direction: [300, 300],
+        wind_wave_height: [0.2, 0.2],
+        sea_surface_temperature: [17, 17],
+        sea_level_height_msl: [0.1, 0.2],
+      },
+    };
+    const weather = {
+      hourly: {
+        time: ['2026-07-21T10:00', '2026-07-21T11:00'],
+        wind_speed_10m: [6, 7],
+        wind_direction_10m: [315, 320],
+        wind_gusts_10m: [8, 9],
+        pressure_msl: [1017.6, null],
+      },
+    };
+    const merged = mergeForecast(marine, weather);
+    expect(merged[0].pressureMsl).toBe(1018);
+    expect(merged[1].pressureMsl).toBeUndefined();
+  });
 });
