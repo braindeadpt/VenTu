@@ -383,6 +383,7 @@ export default function SpotV6({ spot, nome, local, locale, linhas, agoraMs, fot
         onEscolhe={escolhe}
         d={d}
         aguaInterior={Boolean(ed.aguaInterior)}
+        semAgora={dados.semAgora}
         copy={copy}
         locale={locale}
       />
