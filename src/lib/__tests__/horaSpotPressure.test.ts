@@ -40,4 +40,15 @@ describe('horaDeLinha — pressão atmosférica e tendência barométrica 3h', (
     expect(h.pressao).toBeUndefined();
     expect(h.pressaoTend).toBeUndefined();
   });
+
+  it('selecciona referência de 3 h por timestamp mesmo quando falta uma hora intermédia', () => {
+    // Horas 10, 11, 13, 14 (falta a 12h): na hora 14 deve comparar com 11h (1014), não 10h (1010)
+    const serie: LinhaForecast[] = [
+      linha(10, 1010),
+      linha(11, 1014),
+      linha(13, 1013),
+      linha(14, 1012),
+    ];
+    expect(horaDeLinha(serie, 3, LOCAL)).toMatchObject({ pressao: 1012, pressaoTend: -1 });
+  });
 });

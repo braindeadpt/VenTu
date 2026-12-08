@@ -339,9 +339,21 @@ export function horaDeLinha(
   const pressao = pRaw != null ? Math.round(pRaw) : undefined;
   let pressaoTend: -1 | 0 | 1 | undefined;
   if (pressao != null) {
-    const pAnt = num(validas[j - 3]?.pressureMsl);
-    const pDep = num(validas[j + 3]?.pressureMsl);
-    const delta = pAnt != null ? pressao - pAnt : pDep != null ? pDep - pressao : 0;
+    // Referência a ±3 h pelo timestamp real (ms), resistente a horas saltadas.
+    const findAtOffsetH = (offsetH: number): number | undefined => {
+      const target = instanteMs + offsetH * 3_600_000;
+      const step = offsetH < 0 ? -1 : 1;
+      for (let k = j + step; k >= 0 && k < validas.length && Math.abs(k - j) <= 6; k += step) {
+        const km = instanteLisboa(validas[k].time);
+        const diff = Math.abs(km - target);
+        if (diff <= 45 * 60_000) return num(validas[k].pressureMsl);
+        if ((offsetH < 0 && km < target - 45 * 60_000) || (offsetH > 0 && km > target + 45 * 60_000)) break;
+      }
+      return undefined;
+    };
+    const pAnt = findAtOffsetH(-3);
+    const pDep = findAtOffsetH(3);
+    const delta = pAnt != null ? pressao - Math.round(pAnt) : pDep != null ? Math.round(pDep) - pressao : 0;
     pressaoTend = delta >= 1 ? 1 : delta <= -1 ? -1 : 0;
   }
   return {

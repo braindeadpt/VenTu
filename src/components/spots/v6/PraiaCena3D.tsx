@@ -544,6 +544,16 @@ export default function PraiaCena3D({ spotId, locale, mapaSport, nome, ll, idEst
                 className="cena-hud-chip cena-mare-chip"
                 data-testid="cena-mare-chip"
                 title={melhorMare ? `${c.melhorMare}: ${melhorMare}` : undefined}
+                aria-label={
+                  [
+                    `${c.mare} ${fmtNum(h.tide, locale)} m`,
+                    h.tideUp ? c.mareSubir : c.mareDescer,
+                    proxMareTxt,
+                    melhorMare ? `${c.melhorMare}: ${melhorMare}` : '',
+                  ]
+                    .filter(Boolean)
+                    .join(', ')
+                }
               >
                 <span className="mare-nivel" aria-hidden="true">
                   <i style={{ height: `${marePct}%` }} />
