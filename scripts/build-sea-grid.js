@@ -69,9 +69,11 @@ const BASE = process.env.SEA_GRID_ERDDAP_BASE || ERDDAP_BASE;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function fetchText(url, opts = {}, attempt = 1) {
-  const timeoutMs = opts.timeoutMs ?? REQ_TIMEOUT_MS;
   const maxAttempts = opts.maxAttempts ?? 4;
   const backoffMs = opts.backoffMs ?? 20_000;
+  const remaining = opts.deadlineMs != null ? opts.deadlineMs - Date.now() : Infinity;
+  if (remaining <= 0) throw new Error('isobar deadline exceeded');
+  const timeoutMs = Math.min(opts.timeoutMs ?? REQ_TIMEOUT_MS, remaining);
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), timeoutMs);
   try {
@@ -81,9 +83,10 @@ async function fetchText(url, opts = {}, attempt = 1) {
   } catch (err) {
     // O ERDDAP recarrega os datasets de vez em quando (404 «unknown
     // datasetID» durante segundos) — tentativas com recuo crescente.
-    if (attempt >= maxAttempts) throw err;
+    const waitMs = attempt * backoffMs;
+    if (attempt >= maxAttempts || (opts.deadlineMs != null && Date.now() + waitMs >= opts.deadlineMs)) throw err;
     console.log(`  tentativa ${attempt} falhou (${String(err.cause?.code ?? err.message).slice(0, 160)}) — repete`);
-    await sleep(attempt * backoffMs);
+    await sleep(waitMs);
     return fetchText(url, opts, attempt + 1);
   } finally {
     clearTimeout(timer);
@@ -116,12 +119,13 @@ async function buildIsobars(times, now) {
     console.log('[isobars] ficheiro v1 fresco — salta');
     return;
   }
-  // Orçamento dedicado (≤ ~2,5 min) para tolerar timeouts pontuais do ERDDAP
-  // sem nunca ameaçar o limite de 6 min do job Build sea grid.
+  // Orçamento total estrito de 90 s para todos os URLs + retries das isóbaras,
+  // para nunca ameaçar o limite de 6 min do job Build sea grid.
   const [paFrames] = await fetchTier(ERDDAP_PRESSURE, ISOBAR_TIER, times, {
-    timeoutMs: 45_000,
+    timeoutMs: 35_000,
     maxAttempts: 3,
-    backoffMs: 8_000,
+    backoffMs: 6_000,
+    deadlineMs: Date.now() + 90_000,
   });
   const file = encodePressureIsobars({
     paFrames,
