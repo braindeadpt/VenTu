@@ -8,6 +8,7 @@
 import { useCallback, useEffect, useRef, useState, type MutableRefObject } from 'react';
 import type L from 'leaflet';
 import {
+  isobarLabelAnchor,
   loadPressureIsobars,
   pressureFrameIndex,
   smoothIsobarPolyline,
@@ -133,15 +134,11 @@ export function useMapPressureIsobars({
         smoothFactor: 0.8,
       }).addTo(group);
 
-      // Rótulos hPa ancorados directamente na curva já suavizada (`latlngs`),
+      // Rótulos hPa nas curvas principais (4 em 4 hPa) ou curvas compridas,
       // com guarda anti-colisão (≥ 2,8°) para nunca sobrepor números em depressões apertadas.
-      const anchor: [number, number] | null =
-        latlngs.length === 0
-          ? null
-          : latlngs.length === 2
-            ? [(latlngs[0][0] + latlngs[1][0]) / 2, (latlngs[0][1] + latlngs[1][1]) / 2]
-            : latlngs[Math.floor(latlngs.length / 2)];
-      if (anchor && line.c.length >= 2 && (major || line.c.length >= 10)) {
+      if (line.c.length >= 2 && (major || line.c.length >= 10)) {
+        const anchor = isobarLabelAnchor(latlngs.map(([lat, lon]) => [lon, lat]));
+        if (!anchor) continue;
         const tooClose = placedLabels.some(
           ([la, lo]) => Math.hypot(anchor[0] - la, (anchor[1] - lo) * 0.7) < 2.8,
         );
