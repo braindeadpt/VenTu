@@ -73,3 +73,48 @@ export function isobarLabelAnchor(coords: ReadonlyArray<readonly [number, number
   const mid = coords[Math.floor(coords.length / 2)];
   return [mid[1], mid[0]];
 }
+
+/**
+ * Suavização Chaikin (corner-cutting) de uma polilinha `[lon, lat][]` em
+ * `[lat, lon][]` prontos para Leaflet — transforma segmentos poligonais em
+ * curvas fluidas estilo Windy sem inflar o JSON. Fecha suavemente anéis
+ * quando o início e o fim coincidem (`< 0,35°`).
+ */
+export function smoothIsobarPolyline(
+  coords: ReadonlyArray<readonly [number, number]>,
+  iterations = 2,
+): [number, number][] {
+  if (coords.length < 3 || iterations <= 0) {
+    return coords.map(([lon, lat]) => [lat, lon]);
+  }
+  const first = coords[0];
+  const last = coords[coords.length - 1];
+  const closed = Math.hypot(first[0] - last[0], first[1] - last[1]) < 0.35;
+  let pts: [number, number][] = (closed ? coords.slice(0, -1) : coords).map(([lon, lat]) => [lat, lon]);
+  if (pts.length < 3) return coords.map(([lon, lat]) => [lat, lon]);
+
+  for (let it = 0; it < iterations; it++) {
+    const next: [number, number][] = [];
+    if (closed) {
+      const m = pts.length;
+      for (let i = 0; i < m; i++) {
+        const a = pts[i];
+        const b = pts[(i + 1) % m];
+        next.push([0.75 * a[0] + 0.25 * b[0], 0.75 * a[1] + 0.25 * b[1]]);
+        next.push([0.25 * a[0] + 0.75 * b[0], 0.25 * a[1] + 0.75 * b[1]]);
+      }
+    } else {
+      next.push(pts[0]);
+      for (let i = 0; i < pts.length - 1; i++) {
+        const a = pts[i];
+        const b = pts[i + 1];
+        next.push([0.75 * a[0] + 0.25 * b[0], 0.75 * a[1] + 0.25 * b[1]]);
+        next.push([0.25 * a[0] + 0.75 * b[0], 0.25 * a[1] + 0.75 * b[1]]);
+      }
+      next.push(pts[pts.length - 1]);
+    }
+    pts = next;
+  }
+  if (closed && pts.length) pts.push(pts[0]);
+  return pts;
+}

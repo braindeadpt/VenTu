@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isobarLabelAnchor, pressureFrameIndex } from '@/lib/pressureIsobars';
+import { isobarLabelAnchor, pressureFrameIndex, smoothIsobarPolyline } from '@/lib/pressureIsobars';
 
 describe('pressureIsobars client helpers', () => {
   it('pressureFrameIndex devolve o índice mais próximo dentro de [0, nt-1]', () => {
@@ -24,5 +24,32 @@ describe('pressureIsobars client helpers', () => {
         [-8, 40],
       ]),
     ).toEqual([38, -10]);
+  });
+
+  it('smoothIsobarPolyline suaviza curvas abertas preservando extremos e fecha anéis', () => {
+    const open = smoothIsobarPolyline(
+      [
+        [-20, 35],
+        [-15, 40],
+        [-10, 35],
+      ],
+      2,
+    );
+    expect(open.length).toBeGreaterThan(3);
+    expect(open[0]).toEqual([35, -20]);
+    expect(open[open.length - 1]).toEqual([35, -10]);
+
+    const ring = smoothIsobarPolyline(
+      [
+        [-10, 40],
+        [-6, 40],
+        [-6, 44],
+        [-10, 44],
+        [-10, 40],
+      ],
+      1,
+    );
+    expect(ring[0]).toEqual(ring[ring.length - 1]);
+    expect(ring.length).toBe(9);
   });
 });

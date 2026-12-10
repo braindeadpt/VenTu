@@ -54,7 +54,7 @@ describe('pressureIsobars (Marching Squares 4 hPa + centros H/L)', () => {
       source: 'test',
     });
     expect(file.v).toBe(1);
-    expect(file.stepHpa).toBe(4);
+    expect(file.stepHpa).toBe(2);
     expect(file.stepHours).toBe(3);
     expect(file.nt).toBe(2);
     expect(file.frames).toHaveLength(2);

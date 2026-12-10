@@ -127,9 +127,9 @@ const DATA_FILE_BUDGETS_MB = {
   // ligados no /mapa). 1 MB apanha uma regressão de formato (arrays de
   // números custariam > 5 MB) ou uma caixa fina maior sem rever o orçamento.
   'sea-grid.json': 1,
-  // pressure-isobars (v1): contornos 4 em 4 hPa + centros H/L (GFS 1°, 17 frames 48 h)
-  // — ~75–120 KB cru, ~25–40 KB gzip (lazy, só quando o utilizador liga Pressão no /mapa).
-  'pressure-isobars.json': 0.3,
+  // pressure-isobars (v1): contornos 2 em 2 hPa + centros H/L (GFS 1°, 17 frames 48 h)
+  // — ~150–240 KB cru, ~45–75 KB gzip (lazy, só quando o utilizador liga Pressão no /mapa).
+  'pressure-isobars.json': 0.45,
   // land-mask: máscara de terra do domínio do /mapa (transições por linha,
   // ~500 m) — ~26 KB cru, ~13 KB gzip. Estática (scripts/bake-land-mask.mjs).
   'land-mask.json': 0.05,
