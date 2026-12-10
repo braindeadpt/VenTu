@@ -439,6 +439,9 @@ export default function PraiaCena3D({ spotId, locale, mapaSport, nome, ll, idEst
           : null;
   const sportQs = mapaSport ?? (d === 'kite' ? 'kitesurf' : 'surf');
   const mapaHref = getAssetPath(`/${locale}/mapa/?spot=${encodeURIComponent(spotId)}&sport=${encodeURIComponent(sportQs)}`);
+  const isobarsHref = getAssetPath(
+    `/${locale}/mapa/?isobars=1&sport=${encodeURIComponent(sportQs)}&lat=${ll[1].toFixed(3)}&lon=${ll[0].toFixed(3)}&z=5`,
+  );
   const sub = semOndas ? c.cenaSubInterior : d === 'kite' ? c.cenaSubKite : c.cenaSubSurf;
   const legendaTxt = semOndas ? c.legendaInterior : c.legenda;
   const relLbl = usouOSM ? c.atribuicaoRelevo : c.atribuicaoRelevo.charAt(0).toUpperCase() + c.atribuicaoRelevo.slice(1);
@@ -574,10 +577,16 @@ export default function PraiaCena3D({ spotId, locale, mapaSport, nome, ll, idEst
               </span>
             ) : null}
             {temPressaoHud ? (
-              <span
-                className="cena-hud-chip"
+              <a
+                href={isobarsHref}
+                className="cena-hud-chip cena-pressao-link"
                 data-testid="cena-pressao-chip"
-                aria-label={pressaoAria ? `${h.pressao} ${c.colPressao}, ${pressaoAria}` : `${h.pressao} ${c.colPressao}`}
+                title={c.verIsobaras}
+                aria-label={
+                  pressaoAria
+                    ? `${h.pressao} ${c.colPressao}, ${pressaoAria} — ${c.verIsobaras}`
+                    : `${h.pressao} ${c.colPressao} — ${c.verIsobaras}`
+                }
               >
                 <span>
                   {h.pressao} {c.colPressao}
@@ -587,7 +596,8 @@ export default function PraiaCena3D({ spotId, locale, mapaSport, nome, ll, idEst
                     {pressaoSeta}
                   </span>
                 ) : null}
-              </span>
+                <ArrowUpRight className="press-ico" aria-hidden="true" />
+              </a>
             ) : null}
           </div>
         ) : null}
