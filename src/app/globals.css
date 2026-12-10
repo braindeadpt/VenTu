@@ -1909,7 +1909,7 @@ body:has(header[data-header-compact='true']) [data-map-fullscreen='true'].top-16
   }
 }
 
-/* Isóbaras de pressão atmosférica (4 em 4 hPa) + centros H / L no /mapa */
+/* Isóbaras de pressão atmosférica (2 em 2 hPa) + centros H / L estilo Windy no /mapa */
 .ventu-isobar-lbl-wrap,
 .ventu-isobar-center-wrap {
   pointer-events: none;
@@ -1919,47 +1919,36 @@ body:has(header[data-header-compact='true']) [data-map-fullscreen='true'].top-16
 .ventu-isobar-lbl {
   display: inline-block;
   transform: translate(-50%, -50%);
-  padding: 2px 5px;
+  padding: 1.5px 5px;
   border-radius: 999px;
-  background: rgba(3, 14, 24, 0.82);
-  border: 1px solid rgba(243, 248, 251, 0.24);
-  color: #f3f8fb;
-  font: 700 10px/1 var(--font-geist-mono), ui-monospace, monospace;
+  background: rgba(243, 248, 251, 0.86);
+  color: #071b2c;
+  font: 700 9.5px/1 var(--font-geist-mono), ui-monospace, monospace;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
 }
 .ventu-isobar-center {
   display: inline-flex;
   flex-direction: column;
   align-items: center;
-  gap: 1px;
+  gap: 0;
   transform: translate(-50%, -50%);
-  padding: 4px 7px;
-  border-radius: 10px;
-  background: rgba(3, 14, 24, 0.9);
-  border: 1.5px solid rgba(243, 248, 251, 0.22);
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
   white-space: nowrap;
+  text-shadow: 0 1px 4px rgba(3, 14, 24, 0.92), 0 0 10px rgba(3, 14, 24, 0.85);
 }
 .ventu-isobar-center b {
-  font: 900 18px/1 var(--font-display), 'Barlow Condensed', sans-serif;
+  font: 900 26px/0.95 var(--font-display), 'Barlow Condensed', sans-serif;
   letter-spacing: 0.02em;
 }
 .ventu-isobar-center i {
   font-style: normal;
-  font: 700 10px/1 var(--font-geist-mono), ui-monospace, monospace;
+  font: 700 11px/1.1 var(--font-geist-mono), ui-monospace, monospace;
   font-variant-numeric: tabular-nums;
   color: #f3f8fb;
 }
-.ventu-isobar-center.is-h {
-  border-color: rgba(127, 231, 255, 0.65);
-}
 .ventu-isobar-center.is-h b {
   color: #7fe7ff;
-}
-.ventu-isobar-center.is-l {
-  border-color: rgba(255, 201, 60, 0.72);
 }
 .ventu-isobar-center.is-l b {
   color: #ffc93c;

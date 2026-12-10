@@ -11,7 +11,7 @@
  */
 
 const ISOBAR_FORMAT_VERSION = 1;
-const ISOBAR_STEP_HPA = 4;
+const ISOBAR_STEP_HPA = 2;
 const ISOBAR_MIN_AGE_HOURS = 5.5;
 
 /** Domínio sinóptico Atlântico Norte + Europa Ocidental em 1° (53 × 85 = 4 505 nós). */
@@ -249,7 +249,7 @@ function extractIsobars(hpaVals, tier, stepHpa = ISOBAR_STEP_HPA) {
     }
 
     for (const chain of chainSegments(segs)) {
-      const simp = simplifyLine(chain, 0.24).map(([lon, lat]) => [r1(lon), r1(lat)]);
+      const simp = simplifyLine(chain, 0.2).map(([lon, lat]) => [r1(lon), r1(lat)]);
       if (simp.length < 2) continue;
       // Descarta micro-artefactos (< 2° de extensão)
       let minX = Infinity;
@@ -349,7 +349,7 @@ function encodePressureIsobars({ paFrames, tier = ISOBAR_TIER, times, generatedA
       // GFS `prmslmsl` vem em Pa (~95000..105000); se já vier em hPa (<2000), aceita directo.
       hpa[k] = Number.isFinite(v) ? (v > 2000 ? v / 100 : v) : NaN;
     }
-    const sm = smoothGrid(hpa, nx, ny);
+    const sm = smoothGrid(smoothGrid(hpa, nx, ny), nx, ny);
     frames.push({
       lines: extractIsobars(sm, tier, stepHpa),
       centers: findPressureCenters(sm, tier),

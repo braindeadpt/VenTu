@@ -116,18 +116,19 @@ async function buildIsobars(times, now) {
     console.log('[isobars] ficheiro v1 fresco — salta');
     return;
   }
-  // Orçamento curto para nunca ameaçar o timeout de 6 min do job Build sea grid.
+  // Orçamento dedicado (≤ ~2,5 min) para tolerar timeouts pontuais do ERDDAP
+  // sem nunca ameaçar o limite de 6 min do job Build sea grid.
   const [paFrames] = await fetchTier(ERDDAP_PRESSURE, ISOBAR_TIER, times, {
-    timeoutMs: 35_000,
-    maxAttempts: 2,
-    backoffMs: 5_000,
+    timeoutMs: 45_000,
+    maxAttempts: 3,
+    backoffMs: 8_000,
   });
   const file = encodePressureIsobars({
     paFrames,
     tier: ISOBAR_TIER,
     times,
     generatedAt: new Date(now).toISOString(),
-    source: 'NOAA GFS 1° MSLP (prmslmsl) via PacIOOS ERDDAP; 4 hPa contours + H/L centers',
+    source: 'NOAA GFS 1° MSLP (prmslmsl) via PacIOOS ERDDAP; 2 hPa contours + H/L centers',
   });
   const tmp = `${OUT_ISOBARS}.tmp`;
   fs.mkdirSync(path.dirname(OUT_ISOBARS), { recursive: true });

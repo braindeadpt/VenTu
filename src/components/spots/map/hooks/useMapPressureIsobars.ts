@@ -11,6 +11,7 @@ import {
   isobarLabelAnchor,
   loadPressureIsobars,
   pressureFrameIndex,
+  smoothIsobarPolyline,
   type PressureIsobarsFile,
 } from '@/lib/pressureIsobars';
 import { setMapLayerUrlParam } from '@/lib/mapShareUrl';
@@ -117,34 +118,43 @@ export function useMapPressureIsobars({
     clear();
     const group = LL.layerGroup();
     const lightBasemap = basemapMode === 'map' && map.getContainer().dataset.mapTheme === 'light';
-    const lineColor = lightBasemap ? 'rgba(12, 42, 66, 0.72)' : 'rgba(243, 248, 251, 0.72)';
-    const majorColor = lightBasemap ? 'rgba(7, 27, 44, 0.88)' : 'rgba(243, 248, 251, 0.92)';
+    const lineColor = lightBasemap ? 'rgba(12, 42, 66, 0.45)' : 'rgba(255, 255, 255, 0.44)';
+    const majorColor = lightBasemap ? 'rgba(7, 27, 44, 0.72)' : 'rgba(255, 255, 255, 0.74)';
 
+    const placedLabels: Array<[number, number]> = [];
     for (const line of frame.lines) {
-      const latlngs = line.c.map(([lon, lat]) => [lat, lon] as [number, number]);
-      const major = line.p % 8 === 0;
+      const latlngs = smoothIsobarPolyline(line.c, 2);
+      const major = line.p % 4 === 0;
       LL.polyline(latlngs, {
         pane: PANE_NAME,
         interactive: false,
         color: major ? majorColor : lineColor,
-        weight: major ? 1.8 : 1.15,
+        weight: major ? 1.35 : 0.95,
         opacity: 1,
-        smoothFactor: 1.5,
+        smoothFactor: 0.8,
       }).addTo(group);
 
+      // Rótulos hPa nas curvas principais (4 em 4 hPa) ou curvas compridas,
+      // com guarda anti-colisão (≥ 2,8°) para nunca sobrepor números em depressões apertadas.
       const anchor = isobarLabelAnchor(line.c);
-      if (anchor && line.c.length >= 2) {
-        LL.marker(anchor, {
-          pane: PANE_NAME,
-          interactive: false,
-          keyboard: false,
-          icon: LL.divIcon({
-            className: 'ventu-isobar-lbl-wrap',
-            html: `<span class="ventu-isobar-lbl">${line.p}</span>`,
-            iconSize: [0, 0],
-            iconAnchor: [0, 0],
-          }),
-        }).addTo(group);
+      if (anchor && line.c.length >= 2 && (major || line.c.length >= 10)) {
+        const tooClose = placedLabels.some(
+          ([la, lo]) => Math.hypot(anchor[0] - la, (anchor[1] - lo) * 0.7) < 2.8,
+        );
+        if (!tooClose) {
+          placedLabels.push(anchor);
+          LL.marker(anchor, {
+            pane: PANE_NAME,
+            interactive: false,
+            keyboard: false,
+            icon: LL.divIcon({
+              className: 'ventu-isobar-lbl-wrap',
+              html: `<span class="ventu-isobar-lbl">${line.p}</span>`,
+              iconSize: [0, 0],
+              iconAnchor: [0, 0],
+            }),
+          }).addTo(group);
+        }
       }
     }
 
