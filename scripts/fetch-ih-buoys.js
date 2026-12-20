@@ -274,6 +274,7 @@ async function fetchIHBuoys() {
       scope: 'wave',
     });
     await maybeNotifyIhOutage(output, prev);
+    await maybeNotifyIhAuthRecovery(output, prev);
     writeOutput(output);
     console.warn(`::warning::${outageWarningLine(output)}`);
     console.log(`✅ IH buoy data saved to ${path.relative(process.cwd(), OUTPUT_PATH)} (upstream-outage)`);
@@ -303,6 +304,7 @@ async function fetchIHBuoys() {
     );
   }
   await maybeNotifyIhRecovery(output, prev);
+  await maybeNotifyIhAuthRecovery(output, prev);
   writeOutput(output);
 
   console.log(`✅ IH buoy data saved to ${path.relative(process.cwd(), OUTPUT_PATH)}`);
@@ -378,6 +380,31 @@ async function maybeNotifyIhRecovery(output, prev, opts = {}) {
   const text =
     `✅ VenTu — API de boias IH recuperou (${output.waveFetchStatus}) depois de ~${Number.isFinite(hours) ? hours.toFixed(1) : '?'} h em baixo. ` +
     `Leituras frescas de novo na camada observedWave.`;
+  const sent = await sendOpsTelegram(text, opts);
+  return sent ? { notified: true } : { notified: false, reason: 'not-sent' };
+}
+
+/**
+ * Recuperação da key: quem recebeu o alerta de «IH_API_KEY rejeitada» fica a
+ * saber que a key voltou a ser aceite. Gated por transição natural — o output
+ * recuperado já não grava `apiKeyStatus: 'unauthorized'`, logo só dispara no
+ * primeiro run em que o fetch volta a passar pela API sem 401/403 (tanto no
+ * caminho de sucesso como num upstream-outage de onda, onde a key teve de ser
+ * aceite para os pedidos chegarem a falhar com 5xx). No outage da LISTAGEM
+ * (scope 'stations') não dispara: aí nenhum pedido de onda testou a key.
+ * @returns {Promise<{ notified: boolean, reason?: string }>}
+ */
+async function maybeNotifyIhAuthRecovery(output, prev, opts = {}) {
+  if (prev?.apiKeyStatus !== 'unauthorized') return { notified: false, reason: 'no-unauthorized-prev' };
+  const nowMs = opts.nowMs ?? Date.now();
+  const sinceMs = new Date(prev?.authError?.at ?? NaN).getTime();
+  const hours = (nowMs - sinceMs) / 3_600_000;
+  const text =
+    `✅ VenTu — IH_API_KEY de volta ao normal (aceite pelo getDatawellData` +
+    `${Number.isFinite(hours) ? ` depois de ~${hours.toFixed(1)} h rejeitada` : ''}). ` +
+    (output?.hasWaveData === true
+      ? `Leituras frescas de novo na camada observedWave.`
+      : `A camada observedWave continua degradada (${output?.waveFetchStatus ?? 'sem leituras'}) — sem acção pendente do lado da key.`);
   const sent = await sendOpsTelegram(text, opts);
   return sent ? { notified: true } : { notified: false, reason: 'not-sent' };
 }
@@ -487,6 +514,7 @@ module.exports = {
   notifyIhAuthFailure,
   maybeNotifyIhOutage,
   maybeNotifyIhRecovery,
+  maybeNotifyIhAuthRecovery,
   buildOutagePayload,
   readPreviousFile,
   IH_API,
