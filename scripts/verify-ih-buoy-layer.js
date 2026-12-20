@@ -34,9 +34,15 @@
  *      classifyWaveFetch em lib/ihBuoys.js) o passo NÃO falha: emite
  *      ::warning:: com a idade das leituras mantidas e deixa o pipeline
  *      seguir. Um outage do IH não é acionável do nosso lado e não pode
- *      travar o commit/deploy dos dados. Continua a FALHAR: 401/403 (falha
- *      antes, no fetch), zero boias listadas (idem) e key configurada com
- *      todas as respostas 2xx sem série ('empty' → regra 1).
+ *      travar o commit/deploy dos dados. Continua a FALHAR: zero boias
+ *      listadas (falha antes, no fetch) e key configurada com todas as
+ *      respostas 2xx sem série ('empty' → regra 1).
+ *
+ *   5. KEY REJEITADA (HTTP 401/403): o fetch escreve
+ *      `waveFetchStatus: 'auth'` + `apiKeyStatus: 'unauthorized'` e sai 0 —
+ *      a camada IH corre degradada (fallback WMO/Copernicus) sem travar
+ *      Open-Meteo/marés/commit/deploy. Este passo emite ::warning:: e sai 0
+ *      (nunca falha): a key morta é acionável mas já foi alertada no fetch.
  *
  * Exit 0 = OK · exit 1 = ::error:: com diagnóstico (o job falha no passo).
  */
@@ -80,6 +86,15 @@ function isUpstreamOutage(data) {
     data?.upstreamOutage != null &&
     typeof data.upstreamOutage === 'object'
   );
+}
+
+/**
+ * O fetch marcou este run como key rejeitada (HTTP 401/403)? Exige os DOIS
+ * marcadores — o estado 'auth' e o apiKeyStatus 'unauthorized'.
+ * @param {object | null | undefined} data
+ */
+function isIhAuthRejected(data) {
+  return data?.waveFetchStatus === 'auth' && data?.apiKeyStatus === 'unauthorized';
 }
 
 function hoursSince(iso, nowMs) {
@@ -128,6 +143,36 @@ function verifyIhBuoyLayer(data, nowMs = Date.now()) {
     return {
       ok: true,
       outage: true,
+      authRejected: false,
+      problems,
+      warnings,
+      fugro2: data?.stations?.[FUGRO_2_KEY] ?? null,
+      datawell,
+      freshDatawell: [],
+    };
+  }
+
+  // Regra 5 — key rejeitada (401/403) classificada pelo fetch: aviso, nunca
+  // falha — o alerta accionável já saiu no fetch e o pipeline segue degradado.
+  if (isIhAuthRejected(data)) {
+    const status = data.authError?.status ?? '401/403';
+    const at = data.authError?.at ? ` em ${data.authError.at}` : '';
+    warnings.push(
+      `IH_API_KEY rejeitada (HTTP ${status})${at} — a camada observedWave IH está em modo degradado ` +
+        '(sem leituras das boias IH; o pipeline segue com fallback WMO/Copernicus). ' +
+        'Renova a key: docs/IH_API_KEY.md.',
+    );
+    const datawell = DATAWELL_COASTAL_BUOYS.map(({ key, name }) => ({
+      key,
+      name,
+      ok: false,
+      reason: 'auth-rejected',
+      station: data?.stations?.[key] ?? null,
+    }));
+    return {
+      ok: true,
+      outage: false,
+      authRejected: true,
       problems,
       warnings,
       fugro2: data?.stations?.[FUGRO_2_KEY] ?? null,
@@ -220,6 +265,7 @@ function verifyIhBuoyLayer(data, nowMs = Date.now()) {
   return {
     ok: problems.length === 0,
     outage: false,
+    authRejected: false,
     problems,
     warnings,
     fugro2: data?.stations?.[FUGRO_2_KEY] ?? null,
@@ -240,7 +286,7 @@ function main() {
     process.exit(1);
   }
 
-  const { ok, outage, problems, warnings, fugro2, freshDatawell } = verifyIhBuoyLayer(data);
+  const { ok, outage, authRejected, problems, warnings, fugro2, freshDatawell } = verifyIhBuoyLayer(data);
   if (!ok) {
     for (const p of problems) console.error(`::error::${p}`);
     if (data?.waveFetchStatus) {
@@ -252,6 +298,10 @@ function main() {
   for (const w of warnings) console.warn(`::warning::${w}`);
   if (outage) {
     console.log('⚠️ IH buoy layer em outage a montante — verificação em modo aviso (exit 0).');
+    return;
+  }
+  if (authRejected) {
+    console.log('⚠️ IH_API_KEY rejeitada — camada observedWave degradada, verificação em modo aviso (exit 0).');
     return;
   }
 
@@ -275,6 +325,7 @@ if (require.main === module) {
 module.exports = {
   verifyIhBuoyLayer,
   isUpstreamOutage,
+  isIhAuthRejected,
   FUGRO_2_KEY,
   FUGRO_2_FAMILY,
   DATAWELL_FAMILY,

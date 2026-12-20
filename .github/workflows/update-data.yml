@@ -131,8 +131,11 @@ jobs:
       # produzido não tiver a camada de onda: hasWaveData:true e pelo menos
       # UMA das Datawell costeiras (Leixões 4 / Sines 19 / Faro 20 / Caniçal 33)
       # com leitura fresca. A Fugro 2 (Nazaré) é aviso — getDatawellData não
-      # a serve (2026-09-02). Sem key o passo é saltado. Key rejeitada (401)
-      # já falha no passo acima por desenho. Outage IH a montante (TODAS as
+      # a serve (2026-09-02). Sem key o passo é saltado. Key rejeitada
+      # (401/403) degrada graciosamente: o fetch sai 0 com
+      # apiKeyStatus:'unauthorized' e este passo emite ::warning:: (exit 0) —
+      # a camada observedWave corre em fallback WMO/Copernicus sem travar o
+      # pipeline. Outage IH a montante (TODAS as
       # boias com 5xx/timeout/rede — incidente 23/10, HTTP 500) NÃO falha:
       # o fetch mantém as leituras anteriores com a hora real e marca
       # waveFetchStatus:'upstream-outage'; este passo só emite ::warning::.

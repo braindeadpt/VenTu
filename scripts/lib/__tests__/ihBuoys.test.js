@@ -24,6 +24,7 @@ const {
   MAX_PLAUSIBLE_HM0_M,
   isPlausibleHm0,
 } = require('../ihBuoys.js');
+const { verifyIhBuoyLayer } = require('../../verify-ih-buoy-layer.js');
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -503,7 +504,7 @@ describe('fetch-ih-buoys.js (caminho real do pipeline)', () => {
     process.exitCode = undefined;
   });
 
-  it('key rejeitada (401) → fail-early: apiKeyStatus unauthorized + ::error:: + exit 1', async () => {
+  it('key rejeitada (401) → degradação graciosa: apiKeyStatus unauthorized + ::warning:: + exit 0', async () => {
     const mod = loadModule({ IH_API_KEY: 'expired-key' });
     delete process.env.OPS_TELEGRAM_CHAT_ID;
     delete process.env.TELEGRAM_BOT_TOKEN;
@@ -513,21 +514,25 @@ describe('fetch-ih-buoys.js (caminho real do pipeline)', () => {
       return json({}, 404);
     });
     vi.stubGlobal('fetch', fetchMock);
-    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
 
     await mod.run();
 
-    expect(process.exitCode).toBe(1);
+    expect(process.exitCode).toBeFalsy();
     const onDisk = JSON.parse(fs.readFileSync(process.env.IH_BUOY_OUTPUT_PATH, 'utf8'));
     expect(onDisk.apiKeyStatus).toBe('unauthorized');
     expect(onDisk.apiKeyConfigured).toBe(true);
+    expect(onDisk.waveFetchStatus).toBe('auth');
     expect(onDisk.hasWaveData).toBe(false);
     expect(onDisk.authError.status).toBe(401);
+    expect(onDisk.upstreamOutage).toBeUndefined();
     // Estações (OGC, sem key) continuam a ser gravadas — o diagnóstico não perde o catálogo.
     expect(Object.keys(onDisk.stations).length).toBe(2);
-    expect(errorSpy.mock.calls.some((c) => String(c[0]).includes('::error::IH_API_KEY rejeitada'))).toBe(true);
+    expect(warnSpy.mock.calls.some((c) => String(c[0]).includes('::warning::IH_API_KEY rejeitada'))).toBe(true);
+    expect(verifyIhBuoyLayer(onDisk).ok).toBe(true);
+    expect(verifyIhBuoyLayer(onDisk).authRejected).toBe(true);
 
-    errorSpy.mockRestore();
+    warnSpy.mockRestore();
     process.exitCode = undefined;
   });
 
@@ -801,18 +806,23 @@ describe('fetch-ih-buoys.js — outage IH a montante (HTTP 500)', () => {
     expect(v.problems[0]).toContain('hasWaveData=false');
   });
 
-  it('401 continua a falhar cedo (exit 1), nunca vira outage', async () => {
+  it('401 degrada graciosamente (exit 0 + ::warning::), nunca vira outage', async () => {
     const mod = loadModule({ IH_API_KEY: 'k' });
     writePrev(prevGood());
     stubIh(() => json({}, 401));
-    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
     vi.spyOn(console, 'log').mockImplementation(() => {});
     await mod.run();
-    expect(process.exitCode).toBe(1);
+    expect(process.exitCode).toBeFalsy();
+    expect(warnSpy.mock.calls.some((c) => String(c[0]).includes('::warning::IH_API_KEY rejeitada'))).toBe(true);
     const out = JSON.parse(fs.readFileSync(process.env.IH_BUOY_OUTPUT_PATH, 'utf8'));
     expect(out.apiKeyStatus).toBe('unauthorized');
     expect(out.waveFetchStatus).toBe('auth');
+    expect(out.hasWaveData).toBe(false);
+    expect(out.authError.status).toBe(401);
     expect(out.upstreamOutage).toBeUndefined();
+    expect(verifyIhBuoyLayer(out).ok).toBe(true);
+    expect(verifyIhBuoyLayer(out).authRejected).toBe(true);
   });
 
   it('parcial (1 boia ok, resto 500) → partial, sem flag, verify OK', async () => {
