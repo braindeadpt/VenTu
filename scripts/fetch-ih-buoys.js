@@ -224,7 +224,35 @@ async function fetchIHBuoys() {
     console.log('   ℹ️ IH_API_KEY not set — stations only, no wave time series (observedWave skipped).');
   }
 
-  const { stations, sourceCollections } = await fetchBuoyStations(IH_API, COLLECTIONS);
+  let stations;
+  let sourceCollections;
+  try {
+    ({ stations, sourceCollections } = await fetchBuoyStations(IH_API, COLLECTIONS));
+  } catch (err) {
+    if (isIhAuthError(err)) {
+      // Key rejeitada já na LISTAGEM (colecções OGC devolvem 401/403): gravar
+      // o mesmo marcador de diagnóstico do caminho das ondas — com as estações
+      // e o mapping do ficheiro anterior (não há listagem fresca) — para o
+      // verify avisar em modo degradado, o banner reflectir o estado e o
+      // alerta Telegram deduplicar entre runs. O run() re-lança e degrada
+      // graciosamente a seguir — o pipeline continua em fallback.
+      const prev = readPreviousFile();
+      err.previouslyUnauthorized = prev?.apiKeyStatus === 'unauthorized';
+      writeOutput({
+        stations: prev?.stations ?? {},
+        spotMapping: prev?.spotMapping ?? {},
+        fetchedAt: new Date().toISOString(),
+        sourceCollections: prev?.sourceCollections ?? [],
+        apiKeyConfigured: API_KEY != null,
+        hasWaveData: false,
+        waveFetchStatus: 'auth',
+        apiKeyStatus: 'unauthorized',
+        authError: { status: err.status, at: new Date().toISOString() },
+      });
+      console.error(`🔴 IH_API_KEY rejeitada (HTTP ${err.status}) já na listagem de boias — ficheiro marcado apiKeyStatus:'unauthorized' (estações anteriores mantidas).`);
+    }
+    throw err;
+  }
   console.log(`📍 Found ${Object.keys(stations).length} buoys (${sourceCollections.join(', ')})`);
 
   let snapshots;
