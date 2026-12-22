@@ -43,10 +43,11 @@ const MAX_BUOY_ATTACH_KM = 200;
 class IhAuthError extends Error {
   /**
    * @param {number} status HTTP status (401 | 403)
-   * @param {number} stationId idEst that first surfaced the rejection
+   * @param {number | string} stationId idEst that first surfaced the rejection
+   * @param {string} [context] endpoint que rejeitou (default: getDatawellData)
    */
-  constructor(status, stationId) {
-    super(`IH API key rejected (HTTP ${status}) on getDatawellData for buoy ${stationId}`);
+  constructor(status, stationId, context = 'getDatawellData') {
+    super(`IH API key rejected (HTTP ${status}) on ${context} for buoy ${stationId}`);
     this.name = 'IhAuthError';
     this.status = status;
     this.stationId = stationId;
@@ -342,6 +343,16 @@ async function fetchBuoyStations(
 
   if (Object.keys(stations).length === 0) {
     const detail = errors.map(({ col, err }) => `${col}: ${err.message}`).join('; ');
+    // Key rejeitada na LISTAGEM: TODAS as colecções falharam com 401/403 —
+    // é o mesmo cenário da key morta no getDatawellData (nunca «zero boias
+    // listadas» acionável nem outage transitório). Propagar como IhAuthError
+    // para o pipeline degradar graciosamente em vez de falhar o passo.
+    // Qualquer 401/403 chega: a key vai em todos os pedidos — mesmo que outra
+    // colecção falhe com erro de rede, o modo de falha seguro é a degradação.
+    const authFailure = errors.find(({ err }) => err?.status === 401 || err?.status === 403);
+    if (authFailure) {
+      throw new IhAuthError(authFailure.err.status, 'station-listing', 'collections listing');
+    }
     const e = new Error(
       errors.length
         ? `All IH buoy collections failed — ${detail}`
