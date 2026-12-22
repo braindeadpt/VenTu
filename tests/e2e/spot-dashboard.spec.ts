@@ -58,12 +58,25 @@ test.describe('Spot detail dashboard', { tag: '@core' }, () => {
     await expect(atencao).toContainText(/rocks/i);
     await expect(page.locator('#chegar').getByText(/currents|rocks/i)).toHaveCount(0);
 
-    // The PT tokens never leak into the EN UI
+    // The PT tokens never leak into the EN UI. Official IPMA warning text is
+    // verbatim PT copy and only ever renders inside [data-ctx="avisos"] — a
+    // match in that container is the warning itself, not a leak.
     const main = page.locator('#main-content');
-    await expect(main.getByText('Estacionamento', { exact: true })).toHaveCount(0);
-    await expect(main.getByText(/Escola kite/)).toHaveCount(0);
-    await expect(main.getByText(/Correntes/i)).toHaveCount(0);
-    await expect(main.getByText(/Rochas/i)).toHaveCount(0);
+    const tokens: Array<{ pattern: string | RegExp; exact?: boolean }> = [
+      { pattern: 'Estacionamento', exact: true },
+      { pattern: /Escola kite/ },
+      { pattern: /Correntes/i },
+      { pattern: /Rochas/i },
+    ];
+    for (const { pattern, exact } of tokens) {
+      const matches = exact
+        ? main.getByText(pattern as string, { exact: true })
+        : main.getByText(pattern as RegExp);
+      for (const el of await matches.all()) {
+        const inWarnings = await el.evaluate((node) => !!node.closest('[data-ctx="avisos"]'));
+        expect(inWarnings, `PT token leaked outside [data-ctx="avisos"]: ${String(pattern)}`).toBe(true);
+      }
+    }
   });
 
   test('hero meter is visible on photo header', async ({ page }) => {

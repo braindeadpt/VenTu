@@ -16,6 +16,7 @@ import { createRequire } from 'module';
 const require = createRequire(import.meta.url);
 const {
   verifyIhBuoyLayer,
+  isIhAuthRejected,
   FUGRO_2_KEY,
   FUGRO_2_FAMILY,
   DATAWELL_FAMILY,
@@ -235,6 +236,41 @@ describe('verifyIhBuoyLayer — outage a montante (waveFetchStatus upstream-outa
     const r = verifyIhBuoyLayer({ apiKeyConfigured: true, hasWaveData: false, waveFetchStatus: 'empty', stations: {} }, NOW);
     expect(r.ok).toBe(false);
     expect(r.outage).toBe(false);
+    expect(r.problems[0]).toContain('hasWaveData=false');
+  });
+});
+describe('verifyIhBuoyLayer — key rejeitada (waveFetchStatus auth + apiKeyStatus unauthorized)', () => {
+  const authFile = (over = {}) => ({
+    apiKeyConfigured: true,
+    hasWaveData: false,
+    waveFetchStatus: 'auth',
+    apiKeyStatus: 'unauthorized',
+    authError: { status: 403, at: '2026-10-24T09:00:00Z' },
+    stations: { 4: { idEst: 4, name: 'CSA92/D', family: 'datawell', status: 'active' } },
+    ...over,
+  });
+
+  it('degrada graciosamente: ok=true, authRejected=true, sem problems, aviso com HTTP 403', () => {
+    const data = authFile();
+    expect(isIhAuthRejected(data)).toBe(true);
+    const r = verifyIhBuoyLayer(data);
+    expect(r.ok).toBe(true);
+    expect(r.authRejected).toBe(true);
+    expect(r.outage).toBe(false);
+    expect(r.problems).toEqual([]);
+    expect(r.warnings.some((w) => w.includes('403'))).toBe(true);
+    expect(r.warnings[0]).toContain('modo degradado');
+    expect(r.warnings[0]).toContain('2026-10-24T09:00:00Z');
+    expect(r.datawell.every((dd) => dd.ok === false && dd.reason === 'auth-rejected')).toBe(true);
+    expect(r.freshDatawell).toEqual([]);
+  });
+
+  it('payload incompleto (auth SEM apiKeyStatus unauthorized) → isIhAuthRejected false e falha normal', () => {
+    const data = authFile({ apiKeyStatus: undefined, authError: undefined });
+    expect(isIhAuthRejected(data)).toBe(false);
+    const r = verifyIhBuoyLayer(data);
+    expect(r.ok).toBe(false);
+    expect(r.authRejected).toBe(false);
     expect(r.problems[0]).toContain('hasWaveData=false');
   });
 });

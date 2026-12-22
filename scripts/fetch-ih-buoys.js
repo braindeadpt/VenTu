@@ -24,16 +24,19 @@
  * instead of failing, so the rest of the pipeline (commit/deploy) runs. A
  * prolonged outage (≥ IH_OUTAGE_ALERT_HOURS, default 3 h) sends ONE Telegram
  * alert and one on recovery (state carried in the committed file).
- * Still FAIL: 401/403 (below), zero buoys listed, and a key whose requests all
- * come back 2xx without series ('empty' — verify step fails on it).
+ * Still FAIL: zero buoys listed, and a key whose requests all come back 2xx
+ * without series ('empty' — verify step fails on it).
  *
  * EXCEPTION — key rejected (HTTP 401/403): a bad/expired IH_API_KEY fails
  * EVERY buoy request, so silently writing hasWaveData:false would hide the
- * problem forever. In that case we fail FAST: write the file with
- * `apiKeyStatus: 'unauthorized'` (UI diagnostic), log a `::error::` GitHub
- * annotation, send a Telegram alert (transition-gated: only when the previous
- * run was NOT already unauthorized) and exit 1 — the workflow stops at this
- * step instead of publishing data without the observed layer.
+ * problem forever. In that case we DEGRADE GRACEFULLY: write the file with
+ * `apiKeyStatus: 'unauthorized'` (UI diagnostic + Telegram dedupe state),
+ * log a `::warning::` GitHub annotation, send ONE Telegram alert
+ * (transition-gated: only when the previous run was NOT already unauthorized)
+ * and exit 0 — the observedWave layer runs degraded (fallback
+ * WMO/Copernicus) while Open-Meteo, tides, sea-grid, commit and deploy all
+ * continue. The committed unauthorized state is what dedupes the Telegram
+ * alert between hourly runs.
  */
 
 const fs = require('fs');
@@ -125,8 +128,8 @@ async function fetchWaveSnapshots(stations) {
     active.map((s) => fetchBuoyWave(API_KEY, s.idEst, WAVE_API, fetch, window)),
   );
   // A key rejeitada falha TODAS as boias (401/403) — nunca é uma avaria de uma
-  // boia. Propagar como erro tipado: o run() falha cedo com alerta em vez de
-  // escrever hasWaveData:false em silêncio.
+  // boia. Propagar como erro tipado: o run() degrada graciosamente com aviso e
+  // alerta em vez de escrever hasWaveData:false em silêncio.
   for (const r of results) {
     if (r.status === 'rejected' && isIhAuthError(r.reason)) throw r.reason;
   }
@@ -230,7 +233,8 @@ async function fetchIHBuoys() {
     ({ snapshots, classification } = await fetchWaveSnapshots(stations));
   } catch (err) {
     if (isIhAuthError(err)) {
-      // Key rejeitada: gravar o ficheiro com o marcador de diagnóstico e falhar.
+      // Key rejeitada: gravar o ficheiro com o marcador de diagnóstico (o run
+      // degrada graciosamente a seguir — pipeline continua em fallback).
       const prev = readPreviousFile();
       err.previouslyUnauthorized = prev?.apiKeyStatus === 'unauthorized';
       const spots = parseSpotsFromFile();
@@ -270,6 +274,7 @@ async function fetchIHBuoys() {
       scope: 'wave',
     });
     await maybeNotifyIhOutage(output, prev);
+    await maybeNotifyIhAuthRecovery(output, prev);
     writeOutput(output);
     console.warn(`::warning::${outageWarningLine(output)}`);
     console.log(`✅ IH buoy data saved to ${path.relative(process.cwd(), OUTPUT_PATH)} (upstream-outage)`);
@@ -299,6 +304,7 @@ async function fetchIHBuoys() {
     );
   }
   await maybeNotifyIhRecovery(output, prev);
+  await maybeNotifyIhAuthRecovery(output, prev);
   writeOutput(output);
 
   console.log(`✅ IH buoy data saved to ${path.relative(process.cwd(), OUTPUT_PATH)}`);
@@ -354,7 +360,7 @@ async function maybeNotifyIhOutage(output, prev, opts = {}) {
     `⚠️ VenTu — API de boias IH em baixo há ${hours.toFixed(1)} h (${codes || 'erro transitório'}` +
     `${o.scope === 'stations' ? ' na listagem de boias' : ` em ${o.failures.length} boias`}).\n` +
     `A pipeline continua: as leituras IH anteriores ficam marcadas como antigas (não frescas) e o observedWave usa a fallback WMO/Copernicus.\n` +
-    `Nada a fazer do nosso lado se a key estiver bem (401/403 falham à parte). Aviso único — avisa de novo na recuperação.`;
+    `Nada a fazer do nosso lado se a key estiver bem (401/403 são tratadas à parte). Aviso único — avisa de novo na recuperação.`;
   const sent = await sendOpsTelegram(text, opts);
   if (!sent) return { notified: false, reason: 'not-sent' };
   o.alertedAt = new Date(nowMs).toISOString();
@@ -379,6 +385,31 @@ async function maybeNotifyIhRecovery(output, prev, opts = {}) {
 }
 
 /**
+ * Recuperação da key: quem recebeu o alerta de «IH_API_KEY rejeitada» fica a
+ * saber que a key voltou a ser aceite. Gated por transição natural — o output
+ * recuperado já não grava `apiKeyStatus: 'unauthorized'`, logo só dispara no
+ * primeiro run em que o fetch volta a passar pela API sem 401/403 (tanto no
+ * caminho de sucesso como num upstream-outage de onda, onde a key teve de ser
+ * aceite para os pedidos chegarem a falhar com 5xx). No outage da LISTAGEM
+ * (scope 'stations') não dispara: aí nenhum pedido de onda testou a key.
+ * @returns {Promise<{ notified: boolean, reason?: string }>}
+ */
+async function maybeNotifyIhAuthRecovery(output, prev, opts = {}) {
+  if (prev?.apiKeyStatus !== 'unauthorized') return { notified: false, reason: 'no-unauthorized-prev' };
+  const nowMs = opts.nowMs ?? Date.now();
+  const sinceMs = new Date(prev?.authError?.at ?? NaN).getTime();
+  const hours = (nowMs - sinceMs) / 3_600_000;
+  const text =
+    `✅ VenTu — IH_API_KEY de volta ao normal (aceite pelo getDatawellData` +
+    `${Number.isFinite(hours) ? ` depois de ~${hours.toFixed(1)} h rejeitada` : ''}). ` +
+    (output?.hasWaveData === true
+      ? `Leituras frescas de novo na camada observedWave.`
+      : `A camada observedWave continua degradada (${output?.waveFetchStatus ?? 'sem leituras'}) — sem acção pendente do lado da key.`);
+  const sent = await sendOpsTelegram(text, opts);
+  return sent ? { notified: true } : { notified: false, reason: 'not-sent' };
+}
+
+/**
  * Alerta Telegram (opt-in via OPS_TELEGRAM_CHAT_ID) quando a key IH passa a
  * ser rejeitada. Gated por transição: só avisa quando o run anterior NÃO já
  * estava `unauthorized` — uma key má alerta uma vez, não a cada run horário.
@@ -397,7 +428,7 @@ async function notifyIhAuthFailure(err, opts = {}) {
   const layer = opts.layer ?? 'A camada observedWave';
   const text =
     `🚨 VenTu — IH_API_KEY rejeitada (HTTP ${status}) pelo getDatawellData.\n` +
-    `${layer} ficou sem leituras das boias IH e o workflow falhou cedo para não arrastar uma key morta pela pipeline.\n` +
+    `${layer} ficou degradada (sem leituras das boias IH — fallback WMO/Copernicus) mas o pipeline continuou sem travar os restantes dados.\n` +
     `Renova a key (cedencia.dados@hidrografico.pt) e actualiza o secret em Settings → Secrets → Actions. Guia: docs/IH_API_KEY.md`;
 
   const chatId = opts.chatId ?? process.env.OPS_TELEGRAM_CHAT_ID?.trim();
@@ -416,15 +447,16 @@ async function run() {
     await fetchIHBuoys();
   } catch (err) {
     if (isIhAuthError(err)) {
-      // Fail-early: a key está má — o workflow pára neste passo (com alerta),
-      // em vez de continuar com observedWave ausente silenciosamente.
+      // Degradação graciosa: a key está má — o observedWave corre degradado
+      // (fallback WMO/Copernicus) mas Open-Meteo, marés, sea-grid, commit e
+      // deploy continuam. O ficheiro com apiKeyStatus:'unauthorized' é
+      // commitado na ventu-data (dedupe do alerta Telegram entre runs).
       const res = await notifyIhAuthFailure(err);
       if (res.notified) console.log('   Telegram: alerta enviado.');
-      console.error(
-        `::error::IH_API_KEY rejeitada (HTTP ${err.status ?? '?'}) — observedWave desactivado. ` +
-          `O workflow falhou cedo de propósito; renova a key (docs/IH_API_KEY.md).`,
+      console.warn(
+        `::warning::IH_API_KEY rejeitada (HTTP ${err.status ?? '?'}) — observedWave IH desactivado (fallback WMO/Copernicus). ` +
+          `O pipeline continua em modo degradado; renova a key (docs/IH_API_KEY.md).`,
       );
-      process.exitCode = 1;
       return;
     }
     if (err?.code === 'IH_NO_BUOYS') {
@@ -482,6 +514,7 @@ module.exports = {
   notifyIhAuthFailure,
   maybeNotifyIhOutage,
   maybeNotifyIhRecovery,
+  maybeNotifyIhAuthRecovery,
   buildOutagePayload,
   readPreviousFile,
   IH_API,
