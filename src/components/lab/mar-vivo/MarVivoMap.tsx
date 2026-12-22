@@ -476,7 +476,10 @@ export default function MarVivoMap({ locale, seeds, swell, thresholds }: MarVivo
       style={{ height: 'calc(100svh - 4rem)', minHeight: 520 }}
       aria-label={s.mapLabel}
     >
-      <div ref={containerRef} className="absolute inset-0" />
+      {/* h-full w-full, NÃO absolute inset-0: o CSS do maplibre define
+          .maplibregl-map { position: relative }, que sobrepõe o `absolute`
+          e deixa o inset-0 sem efeito → container colapsa a 0/300px. */}
+      <div ref={containerRef} className="h-full w-full" />
 
       {/* Cabeçalho editorial */}
       <div className="pointer-events-none absolute left-4 top-4 z-10 max-w-[22rem] sm:left-6 sm:top-6">
