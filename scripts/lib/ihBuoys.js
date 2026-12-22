@@ -347,11 +347,11 @@ async function fetchBuoyStations(
     // é o mesmo cenário da key morta no getDatawellData (nunca «zero boias
     // listadas» acionável nem outage transitório). Propagar como IhAuthError
     // para o pipeline degradar graciosamente em vez de falhar o passo.
-    if (
-      errors.length > 0 &&
-      errors.every(({ err }) => err?.status === 401 || err?.status === 403)
-    ) {
-      throw new IhAuthError(errors[0].err.status, 'station-listing', 'collections listing');
+    // Qualquer 401/403 chega: a key vai em todos os pedidos — mesmo que outra
+    // colecção falhe com erro de rede, o modo de falha seguro é a degradação.
+    const authFailure = errors.find(({ err }) => err?.status === 401 || err?.status === 403);
+    if (authFailure) {
+      throw new IhAuthError(authFailure.err.status, 'station-listing', 'collections listing');
     }
     const e = new Error(
       errors.length

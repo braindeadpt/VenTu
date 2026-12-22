@@ -893,6 +893,25 @@ describe('fetch-ih-buoys.js — outage IH a montante (HTTP 500)', () => {
     expect(verifyIhBuoyLayer(out).authRejected).toBe(true);
   });
 
+  it('listagem mista (uma colecção 403 + outra erro de rede) → mesmo assim auth, nunca IH_NO_BUOYS', async () => {
+    const mod = loadModule({ IH_API_KEY: 'k' });
+    writePrev(prevGood());
+    vi.stubGlobal('fetch', vi.fn(async (url) => {
+      if (String(url).includes('buoys_datawell')) return json({}, 403);
+      throw new Error('network failure');
+    }));
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+    await mod.run();
+    expect(process.exitCode).toBeFalsy();
+    const out = JSON.parse(fs.readFileSync(process.env.IH_BUOY_OUTPUT_PATH, 'utf8'));
+    expect(out.waveFetchStatus).toBe('auth');
+    expect(out.apiKeyStatus).toBe('unauthorized');
+    expect(warn.mock.calls.some((c) => String(c[0]).includes('::warning::IH_API_KEY rejeitada'))).toBe(true);
+    expect(verifyIhBuoyLayer(out).authRejected).toBe(true);
+  });
+
   it('since sobrevive entre runs; Telegram UMA vez ao atingir 3 h e uma vez na recuperação', async () => {
     const mod = loadModule({ IH_API_KEY: 'k' });
     const send = vi.fn(async () => true);
