@@ -29,11 +29,12 @@
  *
  * Graceful degradation: the ES part is keyless and always runs; on failure (or
  * no usable sample) we keep the previous wave-bias.json and exit 0 — this
- * layer must never block the pipeline. EXCEPT for a rejected key: a 401/403
- * from getDatawellData fails ALL IH buoys at once (never a single-buoy fault),
- * so it is propagated as an IhAuthError and run() fails fast with a Telegram
- * alert (same fail-fast pattern as fetch-ih-buoys.js) — a dead key must never
- * silently degrade just the IH side of the bias.
+ * layer must never block the pipeline. A rejected key (401/403 from
+ * getDatawellData fails ALL IH buoys at once, never a single-buoy fault) is
+ * propagated as an IhAuthError and run() degrades gracefully like
+ * fetch-ih-buoys.js: ONE deduped Telegram alert + `::warning::`, exit 0 — the
+ * previous wave-bias.json is kept and the pipeline continues (Open-Meteo,
+ * tides, sea-grid, commit, deploy). A dead key must never block production.
  */
 
 const fs = require('fs');
@@ -365,16 +366,17 @@ async function run() {
     }
   } catch (err) {
     if (isIhAuthError(err)) {
-      // Fail-early: key rejeitada — o passo falha cedo com alerta, em vez de o
-      // viés IH degradar em silêncio (mesmo padrão do fetch-ih-buoys.js).
+      // Degradação graciosa (mesmo padrão do fetch-ih-buoys.js): a key está má
+      // — o viés IH fica desactivado e o wave-bias.json anterior é mantido,
+      // mas o pipeline continua (Open-Meteo, marés, sea-grid, commit, deploy).
+      // Alerta Telegram dedupado via apiKeyStatus do ih-buoys.json.
       err.previouslyUnauthorized = readIhBuoysAuthState();
       const res = await notifyIhAuthFailure(err, { layer: 'O viés de onda (wave-bias)' });
       if (res.notified) console.log('   Telegram: alerta enviado.');
-      console.error(
-        `::error::IH_API_KEY rejeitada (HTTP ${err.status ?? '?'}) no fetch-wave-bias — viés IH desactivado. ` +
-          `O workflow falhou cedo de propósito; renova a key (docs/IH_API_KEY.md).`,
+      console.warn(
+        `::warning::IH_API_KEY rejeitada (HTTP ${err.status ?? '?'}) no fetch-wave-bias — viés IH desactivado. ` +
+          `O pipeline continua em modo degradado; renova a key (docs/IH_API_KEY.md).`,
       );
-      process.exitCode = 1;
       return;
     }
     console.error('❌ Wave bias fetch failed:', err.message || err);
