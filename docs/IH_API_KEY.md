@@ -295,7 +295,7 @@ semanas — basta ir a **Actions** → **API Keys Health** para ver o resultado.
 |---|---|---|
 | `IH_API_KEY not set` | Secret ausente no GitHub / variável não exportada | Passo 3; `echo ${#IH_API_KEY}` local para confirmar |
 | `HTTP 401` / `403 for buoy N` | Key inválida ou com espaço/linha extra | Revalidar key (Passo 2, curl) e recriar o secret |
-| `apiKeyStatus: "unauthorized"` no `ih-buoys.json` | Key rejeitada pela API — o workflow **falhou cedo de propósito** (exit 1) com alerta Telegram (transição, uma vez) e `::error::` no log | Recriar o secret `IH_API_KEY` e re-correr `workflow_dispatch`; o alerta não repete a cada run horário |
+| `apiKeyStatus: "unauthorized"` no `ih-buoys.json` | Key rejeitada pela API — o pipeline **degrada graciosamente** (exit 0): observedWave/viés/skill IH desactivados (fallback WMO/Copernicus), alerta Telegram na transição (uma vez) e `::warning::` no log | Recriar o secret `IH_API_KEY`; o alerta não repete a cada run horário e a recuperação dispara um aviso `✅` próprio |
 | `Sem leituras na janela` | Boia inactiva, sem NRT, ou backend IH em baixo | Testar outra boia (`--station`); ver `last_sea` na estação |
 | `observedWave` ausente num spot | Leitura > 3 h, distância à boia > 200 km, ou spot sem boia mapeada | Ver `spotMapping` em `ih-buoys.json` |
 | `hasWaveData: false` | Key presente mas nenhuma boia devolveu leituras | Correr `buoys:test-key` para isolar |

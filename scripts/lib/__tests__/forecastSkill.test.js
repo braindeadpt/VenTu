@@ -878,7 +878,7 @@ describe('fetch-forecast-skill.js (caminho real, sem key)', () => {
     expect(out.pairs).toBeUndefined();
   });
 
-  it('fail-fast: getDatawellData em 401 → run() falha cedo (exitCode 1) com ::error::', async () => {
+  it('degradação graciosa: getDatawellData em 401 → run() sai 0 com ::warning:: e alerta dedupado', async () => {
     const mod = loadModule({ IH_API_KEY: 'dead-key' }, (dir) => inputEnv(dir));
     const t2 = new Date(Date.now() + 2 * 3_600_000).toISOString();
     writeInputFixtures({
@@ -898,23 +898,23 @@ describe('fetch-forecast-skill.js (caminho real, sem key)', () => {
         throw new Error('offline (só getDatawellData é 401)');
       }),
     );
-    const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const exitBefore = process.exitCode;
     try {
       await mod.run();
-      expect(String(process.exitCode)).toBe('1');
+      expect(process.exitCode).not.toBe(1);
     } finally {
       process.exitCode = exitBefore;
     }
-    const calls = errSpy.mock.calls;
-    errSpy.mockRestore();
+    const calls = warnSpy.mock.calls;
+    warnSpy.mockRestore();
     expect(
       calls.some((c) =>
-        String(c[0]).includes('::error::IH_API_KEY rejeitada (HTTP 401) no fetch-forecast-skill'),
+        String(c[0]).includes('::warning::IH_API_KEY rejeitada (HTTP 401) no fetch-forecast-skill'),
       ),
     ).toBe(true);
-    // A key morta NUNCA degrada em silêncio — falha cedo em vez de arquivar só
-    // previsões órfãs como se tudo estivesse bem.
+    // A key morta degrada graciosamente — ::warning:: + alerta Telegram
+    // dedupado, exit 0: uma fonte opcional nunca bloqueia o pipeline.
   });
 
   it('com wmo-bias-archive (Silleiro) + spots NW, sem key → arquiva previsões+leituras ES no output', async () => {

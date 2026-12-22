@@ -330,7 +330,7 @@ describe('fetch-wave-bias (caminho completo com fetch mockado)', () => {
     expect(Object.keys(out.regions)).toHaveLength(0);
   });
 
-  it('fail-fast: getDatawellData em 401 → run() falha cedo (exitCode 1) com ::error::', async () => {
+  it('degradação graciosa: getDatawellData em 401 → run() sai 0 com ::warning:: e alerta dedupado', async () => {
     const archivePath = tmpFile('wmo-archive.json');
     const outputPath = tmpFile('wave-bias.json');
     const coherencePath = tmpFile('coherence.json');
@@ -365,23 +365,24 @@ describe('fetch-wave-bias (caminho completo com fetch mockado)', () => {
     });
 
     const mod = await loadScript({ ihKey: 'dead-key', outputPath, archivePath, coherencePath });
-    const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const exitBefore = process.exitCode;
     try {
       await mod.run();
-      expect(String(process.exitCode)).toBe('1');
+      expect(process.exitCode).not.toBe(1);
     } finally {
       process.exitCode = exitBefore;
     }
-    const calls = errSpy.mock.calls;
-    errSpy.mockRestore();
+    const calls = warnSpy.mock.calls;
+    warnSpy.mockRestore();
     expect(
       calls.some((c) =>
-        String(c[0]).includes('::error::IH_API_KEY rejeitada (HTTP 401) no fetch-wave-bias'),
+        String(c[0]).includes('::warning::IH_API_KEY rejeitada (HTTP 401) no fetch-wave-bias'),
       ),
     ).toBe(true);
-    // A key morta NUNCA degrada em silêncio: falha sem escrever output parcial
-    // que confunda o viés IH com ausência real de dados.
+    // A key morta degrada graciosamente: não escreve output parcial que
+    // confunda o viés IH com ausência real de dados, mas nunca bloqueia o
+    // pipeline (exit 0 + ::warning:: + alerta Telegram dedupado).
     expect(fs.existsSync(outputPath)).toBe(false);
   });
 });

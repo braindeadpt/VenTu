@@ -28,10 +28,11 @@
  * Graceful degradation (like the other IH scripts): without IH_API_KEY we
  * still archive forecasts (they will pair with observations once the key is
  * set); on failure we keep the previous file and exit 0 — never blocks the
- * Open-Meteo pipeline. EXCEPT for a rejected key: a 401/403 from getDatawellData
- * fails ALL the observation fetches at once (never a single-buoy fault), so it
- * is propagated as an IhAuthError and run() fails fast with a Telegram alert
- * (same fail-fast pattern as fetch-ih-buoys.js).
+ * Open-Meteo pipeline. A rejected key (401/403 from getDatawellData fails ALL
+ * the observation fetches at once, never a single-buoy fault) is propagated
+ * as an IhAuthError and run() degrades gracefully like fetch-ih-buoys.js:
+ * ONE deduped Telegram alert + `::warning::`, exit 0 — the previous file is
+ * kept and the pipeline continues. A dead key must never block production.
  */
 
 const fs = require('fs');
@@ -323,16 +324,17 @@ async function run() {
     await fetchForecastSkill();
   } catch (err) {
     if (isIhAuthError(err)) {
-      // Fail-early: key rejeitada — o passo falha cedo com alerta, em vez de o
-      // skill IH degradar em silêncio (mesmo padrão do fetch-ih-buoys.js).
+      // Degradação graciosa (mesmo padrão do fetch-ih-buoys.js): a key está má
+      // — o skill IH fica desactivado e o forecast-skill.json anterior é
+      // mantido, mas o pipeline continua. Alerta Telegram dedupado via
+      // apiKeyStatus do ih-buoys.json.
       err.previouslyUnauthorized = readIhBuoysAuthState();
       const res = await notifyIhAuthFailure(err, { layer: 'O skill do forecast (forecast-skill)' });
       if (res.notified) console.log('   Telegram: alerta enviado.');
-      console.error(
-        `::error::IH_API_KEY rejeitada (HTTP ${err.status ?? '?'}) no fetch-forecast-skill — skill IH desactivado. ` +
-          `O workflow falhou cedo de propósito; renova a key (docs/IH_API_KEY.md).`,
+      console.warn(
+        `::warning::IH_API_KEY rejeitada (HTTP ${err.status ?? '?'}) no fetch-forecast-skill — skill IH desactivado. ` +
+          `O pipeline continua em modo degradado; renova a key (docs/IH_API_KEY.md).`,
       );
-      process.exitCode = 1;
       return;
     }
     console.error('❌ Forecast skill fetch failed:', err.message || err);
