@@ -139,16 +139,35 @@ describe('deploySource — retry do fetch (a API de runs é eventualmente consis
 });
 
 describe('deploySource — decisão', () => {
-  const manual = () =>
-    evaluateDeploySource({ mode: 'workflow_dispatch', mainSha: 'main123' });
-
-  it('workflow_dispatch stays ungated: same commit, no overlay', () => {
-    const r = manual();
+  it('workflow_dispatch: código escolhido sem portão, dados sempre da ventu-data', () => {
+    // Regressão de 23–24 dez 2026: sem sobreposição, o dispatch do Dawn Patrol
+    // construía com o public/data congelado da main (23 nov).
+    const r = evaluateDeploySource({
+      mode: 'workflow_dispatch',
+      mainSha: 'main123',
+      dataSha: 'data456',
+    });
     expect(r.status).toBe('manual');
     expect(r.codeSha).toBe('main123');
-    expect(r.dataSha).toBe('main123');
-    expect(r.overlayPaths).toEqual([]);
+    expect(r.dataSha).toBe('data456');
+    expect(r.overlayPaths).toEqual(['public/data']);
     expect(r.warn).toBe(false);
+  });
+
+  it('ventu-data não resolvida → recusa nos dois modos, nunca cai nos dados da main', () => {
+    for (const mode of ['workflow_dispatch', 'workflow_run']) {
+      const r = evaluateDeploySource({
+        mode,
+        mainSha: 'main123',
+        dataSha: null,
+        greenRun: run(),
+        greenIsAncestor: true,
+      });
+      expect(r.status).toBe('fail');
+      expect(r.dataSha).toBeNull();
+      expect(r.overlayPaths).toEqual([]);
+      expect(r.reason).toContain('ventu-data');
+    }
   });
 
   it('fails loudly when there is no green run in the window', () => {

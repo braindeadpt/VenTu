@@ -39,7 +39,7 @@
  * validate-data-files.js walks public/data only.
  *
  * Manual `workflow_dispatch` stays ungated (human decision): code = the chosen
- * commit, no overlay.
+ * commit. The data overlay still applies — live data only exists on ventu-data.
  *
  * Deploy sem mudanças (scripts/lib/deploySource.js — decideDeploySkip): depois
  * de decidir código/dados, calcula a impressão digital (árvore do código verde
@@ -239,13 +239,13 @@ function finish(res, greenRun, sk = { fingerprint: null, skip: false, reason: ''
   }
   writeSummary(md);
 
-  // needs_checkout: only the overlay path re-checks out; manual dispatch runs on
-  // the ref the human picked.
+  // needs_checkout: sempre que há sobreposição de dados, incluindo no dispatch
+  // manual (aí o code_sha é o próprio commit escolhido).
   writeOutputs({
     mode: res.status,
     code_sha: res.codeSha || '',
     data_sha: res.dataSha || '',
-    needs_checkout: res.status === 'ok' ? 'true' : 'false',
+    needs_checkout: res.status === 'ok' || res.overlayPaths.length > 0 ? 'true' : 'false',
     warn: res.warn ? 'true' : 'false',
     fingerprint: sk.fingerprint || '',
     skip: sk.skip ? 'true' : 'false',
@@ -313,17 +313,18 @@ async function main() {
   }
 
   // Os dados vivem na branch órfão ventu-data (nunca na main) — o overlay do
-  // deploy sai da ponta dela. Fallback para main durante a transição.
-  const dataBranchSha = gitTry('rev-parse', 'origin/ventu-data') || mainSha;
+  // deploy sai da ponta dela. Sem ela o deploy é recusado (evaluateDeploySource):
+  // o public/data da main está congelado.
+  const dataBranchSha = gitTry('rev-parse', '--verify', '--quiet', 'origin/ventu-data') || null;
 
   if (EVENT !== 'workflow_run') {
     const res = evaluateDeploySource({
       mode: 'workflow_dispatch',
       mainSha,
+      dataSha: dataBranchSha,
       lagWarnCommits,
       lagWarnHours,
     });
-    res.dataSha = dataBranchSha;
     finish(res, null, await skipDecision(res, mainSha, nowMs), trigger, actionsSha);
     return;
   }
@@ -381,6 +382,7 @@ async function main() {
   const res = evaluateDeploySource({
     mode: 'workflow_run',
     mainSha,
+    dataSha: dataBranchSha,
     greenRun,
     greenIsAncestor,
     lagCommits,
