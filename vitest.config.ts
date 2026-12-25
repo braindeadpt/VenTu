@@ -38,6 +38,7 @@ export default defineConfig({
       'scripts/lib/__tests__/alertScoreForecastHour.test.js',
       'scripts/lib/__tests__/dataCadence.test.js',
       'scripts/lib/__tests__/deploySource.test.js',
+      'scripts/lib/__tests__/softSource.test.js',
       'scripts/lib/__tests__/ihObservedTide.test.js',
       'scripts/lib/__tests__/tideAnomaly.test.js',
       'scripts/lib/__tests__/hfrCurrents.test.js',
