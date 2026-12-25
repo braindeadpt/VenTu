@@ -1570,6 +1570,8 @@ export const translationsFr = {
     sortedByScore: 'Triés par score · filtres actifs',
     showMoreSpots: 'Voir {n} de plus sur {total} spots',
     warningsUnavailable: 'Avis indisponibles pour le moment.',
+    warningsStaleTitle: 'Avis de mer non à jour',
+    warningsStaleBody: 'Dernière mise à jour : {date}. Consulte l’IPMA avant d’aller à l’eau.',
     noActiveWarnings: 'Aucun avis actif pertinent pour cette région.',
     untilWord: 'jusqu\'au {date}',
     warningsRadar: 'Avis et radar',

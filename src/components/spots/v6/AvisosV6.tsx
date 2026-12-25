@@ -19,6 +19,7 @@ import {
   relevantWarningsForSpot,
   warningLevelLabel,
   warningTypeLabel,
+  warningsAreStale,
   warningsSourceLabel,
   type IpmaWarningsData,
 } from '@/lib/ipmaWarnings';
@@ -75,6 +76,25 @@ export default function AvisosV6({ spotId, locale }: { spotId: string; locale: s
   const ciclones = nhc && stormsFresh(nhc) ? stormsForSpot(nhc, spotId) : [];
   const eco = radar && radarStateFresh(radar) ? stormStateForSpot(radar, spotId)?.radar : null;
   const lista = relevantWarningsForSpot(avisos, spotId);
+  // Leitura velha: nem «sem avisos» nem só a hora — diz o dia e que está por actualizar.
+  const antigos = warningsAreStale(avisos);
+  const lidoEm = avisos ? new Date(avisos.fetchedAt) : null;
+  const notaAntigos =
+    antigos && lidoEm
+      ? `${tsu.warningsStaleTitle}. ${tsu.warningsStaleBody.replace(
+          '{date}',
+          Number.isNaN(lidoEm.getTime())
+            ? '—'
+            : lidoEm.toLocaleDateString(DATE_LOCALE[validateLocale(locale)], {
+                weekday: 'short',
+                day: 'numeric',
+                month: 'short',
+                hour: '2-digit',
+                minute: '2-digit',
+                timeZone: 'Europe/Lisbon',
+              }),
+        )}`
+      : null;
   const hhmm = avisos?.fetchedAt
     ? new Date(avisos.fetchedAt).toLocaleTimeString(DATE_LOCALE[validateLocale(locale)], {
         hour: '2-digit',
@@ -142,6 +162,8 @@ export default function AvisosV6({ spotId, locale }: { spotId: string; locale: s
 
       {avisos === undefined ? null : avisos === null ? (
         <p className="ctx-nota">{tsu.warningsUnavailable}</p>
+      ) : lista.length === 0 && notaAntigos ? (
+        <p className="av-vazio" data-testid="on-site-warnings-stale">{notaAntigos}</p>
       ) : lista.length === 0 ? (
         <p className="av-vazio" data-testid="on-site-no-warnings">
           {tc.noWarnings} · {warningsSourceLabel(avisos, locale)}
@@ -161,6 +183,7 @@ export default function AvisosV6({ spotId, locale }: { spotId: string; locale: s
           ))}
         </ul>
       )}
+      {notaAntigos && lista.length > 0 ? <p className="ctx-nota">{notaAntigos}</p> : null}
       {avisos && lista.length > 0 ? (
         <p className="ctx-nota">
           {(avisos.source === 'meteoalarm' ? t.ipmaWarnings.sourceByAreaEumetnet : t.ipmaWarnings.sourceByAreaDistrict).replace(

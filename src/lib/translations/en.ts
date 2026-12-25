@@ -1489,6 +1489,8 @@ export const translationsEn = {
     sortedByScore: 'Sorted by score · active filters',
     showMoreSpots: 'Show {n} more of {total} spots',
     warningsUnavailable: 'Warnings unavailable right now.',
+    warningsStaleTitle: 'Sea warnings out of date',
+    warningsStaleBody: 'Last reading: {date}. Check IPMA before you go in the water.',
     noActiveWarnings: 'No active warnings relevant to this region.',
     untilWord: 'until {date}',
     warningsRadar: 'Warnings & radar',

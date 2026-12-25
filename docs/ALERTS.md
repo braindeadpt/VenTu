@@ -154,3 +154,12 @@ Sem `TELEGRAM_BOT_TOKEN` o evaluate ignora Telegram (dry-run no log).
 | Sem email de confirmação | `RESEND_API_KEY` em falta no workflow ou domínio não verificado; confirmação só é enviada no cron `evaluate-alerts` (até ~3h), não no submit |
 | Confirm link 404 / falha | SQL não aplicado ou token inválido |
 | Alertas nunca chegam | Subscrição não confirmada, score abaixo do limiar, digest antes das 7h Lisboa / já enviado hoje, ou cooldown 3h (imediato) |
+
+## Idade dos dados
+
+O `evaluate-alerts.yml` lê o `public/data` da branch `ventu-data` (o da `main` está congelado).
+`scripts/lib/alertDataGuard.js` decide o que se pode enviar:
+
+- condições ou avisos do mar com mais de 6 h: os alertas de boas condições ficam suspensos;
+- avisos oficiais lidos há menos de 24 h: continuam a ser enviados;
+- avisos oficiais mais velhos do que isso: ignorados, com `::warning::` no run.

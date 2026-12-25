@@ -8,6 +8,7 @@ import {
   strongestSpotWarning,
   strongestSeaStateForSpots,
   seaStateWarningForSpot,
+  warningsAreStale,
   MAP_WARNING_TYPES,
   RELEVANT_WARNING_TYPES,
   SEA_STATE_WARNING_TYPES,
@@ -293,5 +294,32 @@ describe('strongestSeaStateForSpots (Dawn Patrol)', () => {
     expect(strongestSeaStateForSpots(empty, ['peniche'])).toBeNull();
     expect(strongestSeaStateForSpots(null, ['peniche'])).toBeNull();
     expect(strongestSeaStateForSpots(dp({}), [])).toBeNull();
+  });
+});
+
+describe('avisos velhos ou expirados', () => {
+  const now = Date.parse('2026-12-25T12:00:00Z');
+  const data = (fetchedAt: string, endTime?: string): IpmaWarningsData => {
+    const w = {
+      areaCode: 'LSB', areaLabel: 'Lisboa', type: 'Agitação Marítima', level: 'orange' as const,
+      text: '', relevant: true, endTime,
+    };
+    return { fetchedAt, warnings: [w], spotWarnings: { x: [w] } };
+  };
+
+  it('mais de 6 h ou sem data válida → desactualizados', () => {
+    expect(warningsAreStale(data('2026-12-25T06:30:00Z'), now)).toBe(false);
+    expect(warningsAreStale(data('2026-12-25T05:30:00Z'), now)).toBe(true);
+    expect(warningsAreStale(data('nada'), now)).toBe(true);
+    expect(warningsAreStale(null, now)).toBe(false);
+  });
+
+  it('um aviso já terminado não aparece como «Mar perigoso»', () => {
+    const over = data('2026-12-25T11:00:00Z', '2026-12-25T11:59:00');
+    const active = data('2026-12-25T11:00:00Z', '2026-12-25T12:01:00');
+    expect(seaStateWarningForSpot(over, 'x', now)).toBeNull();
+    expect(relevantWarningsForSpot(over, 'x', now)).toEqual([]);
+    expect(seaStateWarningForSpot(active, 'x', now)?.level).toBe('orange');
+    expect(relevantWarningsForSpot(active, 'x', now)).toHaveLength(1);
   });
 });

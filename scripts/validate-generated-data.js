@@ -966,13 +966,12 @@ if (MODE === 'full' && meta !== undefined && isIso(meta.fullUpdatedAt)) {
 
 // warnings.json TTL — segurança dos ALERTAS. O evaluate-alerts.yml corre de
 // 3 em 3h (imediato) e às 7:30 Lisboa (digest) e lê este ficheiro para a linha
-// «Mar perigoso» dos emails/Telegram. Um warnings.json velho ou ausente faz o
-// próximo ciclo de alertas correr ÀS CEGAS (sem aviso de segurança) — por isso
-// aqui FALHA (não warn): o CI pára antes do evaluate-alerts publicar.
-// TTL = 6h (dois ciclos de alerta): uma falha isolada do IPMA não rebenta o
-// deploy, mas uma indisponibilidade sustentada (mesmo limiar do
-// check-data-layer-health) é apanhada aqui. O ficheiro é refeito em CADA run
-// da pipeline (hourly), logo 6h sem refresh = ~6 runs a falhar o fetch.
+// «Mar perigoso» dos emails/Telegram. VELHO (>6 h) só avisa: parar a previsão
+// não tornava os avisos mais recentes. A segurança está em quem os usa —
+// alertDataGuard.js suspende os alertas de boas condições com o mesmo limite e
+// a página do spot diz que os avisos estão desactualizados.
+// AUSENTE continua a falhar: o ficheiro vem sempre da ventu-data, logo a falta
+// dele é um erro da pipeline, não uma indisponibilidade do IPMA.
 const TTL_WARNINGS_H = 6;
 if (ipmaWarningsData === undefined) {
   checks.push('ttl.warnings');
@@ -981,7 +980,7 @@ if (ipmaWarningsData === undefined) {
   const age = ageHours(ipmaWarningsData.fetchedAt);
   checks.push('ttl.warnings');
   if (age > TTL_WARNINGS_H) {
-    fail(`ttl.warnings: fetchedAt ${age.toFixed(1)}h old (>${TTL_WARNINGS_H}h) — o próximo evaluate-alerts correria sem avisos frescos (Mar perigoso)`);
+    warn(`ttl.warnings: fetchedAt ${age.toFixed(1)}h old (>${TTL_WARNINGS_H}h) — avisos do mar desactualizados; alertas de boas condições suspensos, a previsão continua`);
   }
 }
 

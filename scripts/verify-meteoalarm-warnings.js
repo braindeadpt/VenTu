@@ -16,7 +16,7 @@
  *   outro caso (source 'ipma', ou meteoalarm com avisos) → OK.
  *
  * Em falha (dupla falha IPMA + MeteoAlarm vazio, ou ficheiro ilegível): repõe o
- * warnings.json ANTERIOR (o do commit do checkout — `git show HEAD:…`, ou
+ * warnings.json ANTERIOR (o do índice git, hidratado da ventu-data, ou
  * IPMA_WARNINGS_PREVIOUS_PATH), sem os avisos já expirados, marcado
  * `stale: true` (+ staleSince/staleReason), emite ::warning:: e sai 0.
  * Antes falhava o job (exit 1): um pipeline inteiro (condições, marés, boias)
@@ -94,7 +94,8 @@ function readPrevious() {
     if (override) return JSON.parse(fs.readFileSync(override, 'utf8'));
     const root = path.join(__dirname, '..');
     const rel = path.relative(root, OUTPUT_PATH).split(path.sep).join('/');
-    return JSON.parse(execFileSync('git', ['show', `HEAD:${rel}`], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }));
+    // `:ficheiro` = índice. HEAD é a main, onde o warnings.json ficou em 23 nov 2026.
+    return JSON.parse(execFileSync('git', ['show', `:${rel}`], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }));
   } catch {
     return null;
   }
