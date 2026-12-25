@@ -137,6 +137,8 @@ function pickGreenRunWithRetries(fetchRuns, opts = {}) {
  * @param {{
  *   mode: 'workflow_run' | 'workflow_dispatch';
  *   mainSha: string;
+ *   // Ponta da ventu-data (os dados vivos). Só lida no dispatch manual.
+ *   dataSha?: string|null;
  *   greenRun?: object|null;
  *   greenIsAncestor?: boolean;
  *   lagCommits?: number;
@@ -168,6 +170,7 @@ function evaluateDeploySource(input) {
   const {
     mode,
     mainSha,
+    dataSha = null,
     greenRun = null,
     greenIsAncestor = false,
     lagCommits = null,
@@ -179,15 +182,21 @@ function evaluateDeploySource(input) {
     staleNonDataPath = null,
   } = input;
 
-  // Manual dispatch = explicit human decision, no gate (unchanged behaviour):
-  // publish exactly the commit that was selected, no data overlay.
+  // Dispatch manual = decisão explícita: o CÓDIGO é o commit escolhido, sem
+  // portão. Os DADOS vêm sempre da ventu-data — o public/data da main está
+  // congelado desde que os bots passaram a escrever nessa branch, e publicá-lo
+  // punha no ar condições com um mês (23–24 dez 2026: os 4 dispatches do Dawn
+  // Patrol falharam no smoke com dados de 23 nov).
   if (mode === 'workflow_dispatch') {
+    const overlay = Boolean(dataSha) && dataSha !== mainSha;
     return {
       status: 'manual',
-      reason: 'workflow_dispatch — decisão humana explícita, sem portão',
+      reason: `workflow_dispatch — decisão humana explícita, sem portão${
+        overlay ? ' + dados da ventu-data' : ''
+      }`,
       codeSha: mainSha,
-      dataSha: mainSha,
-      overlayPaths: [],
+      dataSha: dataSha || mainSha,
+      overlayPaths: overlay ? [...OVERLAY_PATHS] : [],
       lagCommits: null,
       lagHours: null,
       warn: false,

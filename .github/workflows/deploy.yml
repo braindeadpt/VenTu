@@ -21,7 +21,7 @@ run-name: "${{ github.event_name == 'workflow_run' && format('Deploy · {0} #{1}
 #
 # Com a opção B publicamos:
 #   - CÓDIGO do último commit cujo run do CI em main terminou com sucesso;
-#   - DADOS (public/data/**) do main actual, sobrepostos ANTES do build.
+#   - DADOS (public/data/**) da branch ventu-data, sobrepostos ANTES do build.
 # Os utilizadores nunca perdem condições novas (foi o que motivou a escolha:
 # o CI esteve vermelho em 16 de 27 execuções numa semana); código vermelho
 # nunca chega à produção. O custo passa a ser invisível — daí o job summary
@@ -29,7 +29,9 @@ run-name: "${{ github.event_name == 'workflow_run' && format('Deploy · {0} #{1}
 # `ops-audit` quando o atraso fica prolongado).
 #
 # Os paths-ignore dos workflows de dados não se tocam. O caminho
-# workflow_dispatch continua a ser decisão humana explícita, sem portão.
+# workflow_dispatch continua a ser decisão humana explícita, sem portão no
+# código; os dados vêm da ventu-data como nos outros (o public/data da main
+# está congelado).
 #
 # Deploy sem mudanças: cada run concluído do update-data (incluindo os que o
 # gate deu skip) disparava um build completo. O resolve calcula a impressão
