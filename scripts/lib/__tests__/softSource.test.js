@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { effectiveTimeout, runSoftSource } from '../../run-soft-source.js';
+import { effectiveTimeout, restoreBrokenJson, runSoftSource } from '../../run-soft-source.js';
 
 /**
  * Invariante: uma fonte secundária em baixo nunca pára a previsão.
@@ -133,6 +133,24 @@ describe('runSoftSource', () => {
     const r = runSoftSource(source(`fs.writeFileSync('public/data/a.json', '{"status":"down"}'); process.exit(1);`));
     expect(r).toEqual({ status: 'failed', restored: [] });
     expect(read('public/data/a.json')).toBe('{"status":"down"}');
+  });
+
+  it('a falha de uma fonte não desfaz o que as anteriores refrescaram', () => {
+    // Sem isto, o verify das boias a falhar repunha marés e avisos antigos.
+    fs.writeFileSync(path.join(cwd, 'public/data/a.json'), '{"v":"fresco"}');
+    fs.writeFileSync(path.join(cwd, 'public/data/novo.json'), '{"v":"fresco"}');
+    const r = runSoftSource(source('process.exit(1);'));
+    expect(r).toEqual({ status: 'failed', restored: [] });
+    expect(read('public/data/a.json')).toBe('{"v":"fresco"}');
+    expect(read('public/data/novo.json')).toBe('{"v":"fresco"}');
+  });
+
+  it('um ficheiro que não se consegue repor não impede os outros', () => {
+    fs.writeFileSync(path.join(cwd, 'public/data/a.json'), '{');
+    fs.writeFileSync(path.join(cwd, 'public/data/z.json'), '{');
+    fs.writeFileSync(path.join(cwd, '.git/index.lock'), ''); // o checkout falha
+    const r = restoreBrokenJson(cwd);
+    expect(r).toEqual({ restored: ['public/data/z.json'], failed: ['public/data/a.json'] });
   });
 
   it('falha com ficheiros novos a meio: apaga-os (JSON ilegível e .tmp)', () => {

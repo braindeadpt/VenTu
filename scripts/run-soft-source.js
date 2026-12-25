@@ -27,6 +27,9 @@ const path = require('path');
 
 const DATA_DIRS = ['public/data', 'data-state'];
 
+/** Com menos do que isto no orçamento, arrancar a fonte só servia para a cortar. */
+const MIN_RUN_S = 5;
+
 /** Segundos a dar à fonte: o limite dela ou o que resta do orçamento comum. */
 function effectiveTimeout(limitS, deadlineS, nowS) {
   if (!Number.isFinite(deadlineS) || deadlineS <= 0) return limitS;
@@ -50,26 +53,35 @@ function isReadableJson(file) {
 
 /**
  * Repõe os JSON ilegíveis e apaga os que a fonte criou e deixou a meio.
- * Ficheiros válidos ficam como estão: uma fonte pode falhar de propósito
- * depois de gravar o seu próprio estado de falha.
- * @returns {string[]} caminhos repostos ou apagados
+ * Ficheiros válidos ficam como estão. O diff é contra o índice e inclui o que
+ * as fontes anteriores desta run já refrescaram: repor tudo deitava fora esses
+ * dados (e o estado de falha que uma fonte grava de propósito).
+ * @returns {{ restored: string[]; failed: string[] }}
  */
 function restoreBrokenJson(cwd) {
   const dirs = DATA_DIRS.filter((d) => fs.existsSync(path.join(cwd, d)));
-  if (dirs.length === 0) return [];
-  const fixed = [];
+  const restored = [];
+  const failed = [];
+  if (dirs.length === 0) return { restored, failed };
+  // Um ficheiro que não se consegue repor não impede os seguintes.
+  const attempt = (rel, fix) => {
+    try {
+      fix();
+      restored.push(rel);
+    } catch {
+      failed.push(rel);
+    }
+  };
   for (const rel of gitLines(cwd, ['diff', '--name-only', '--relative', '-z', '--', ...dirs])) {
     if (!rel.endsWith('.json') || isReadableJson(path.join(cwd, rel))) continue;
-    execFileSync('git', ['checkout', '--', rel], { cwd });
-    fixed.push(rel);
+    attempt(rel, () => execFileSync('git', ['checkout', '--', rel], { cwd, stdio: 'pipe' }));
   }
   for (const rel of gitLines(cwd, ['ls-files', '--others', '-z', '--', ...dirs])) {
     const orphanTmp = /\.tmp(\b|$)/.test(path.basename(rel));
     if (!orphanTmp && (!rel.endsWith('.json') || isReadableJson(path.join(cwd, rel)))) continue;
-    fs.rmSync(path.join(cwd, rel), { force: true });
-    fixed.push(rel);
+    attempt(rel, () => fs.rmSync(path.join(cwd, rel), { force: true }));
   }
-  return fixed;
+  return { restored, failed };
 }
 
 function report(message) {
@@ -82,7 +94,7 @@ function report(message) {
 function runSoftSource({ limitS, script, args = [], cwd = process.cwd(), nowS = Date.now() / 1000 }) {
   const name = path.basename(script).replace(/\.m?js$/, '');
   const timeoutS = effectiveTimeout(limitS, Number(process.env.VENTU_SOURCES_DEADLINE), nowS);
-  if (timeoutS < 5) {
+  if (timeoutS < MIN_RUN_S) {
     report(`${name}: saltada — o orçamento de tempo das fontes acabou; ficam os dados anteriores.`);
     return { status: 'skipped', restored: [] };
   }
@@ -102,8 +114,10 @@ function runSoftSource({ limitS, script, args = [], cwd = process.cwd(), nowS = 
   let restored = [];
   let restoreNote = '';
   try {
-    restored = restoreBrokenJson(cwd);
+    const result = restoreBrokenJson(cwd);
+    restored = result.restored;
     if (restored.length > 0) restoreNote = ` Repostos: ${restored.join(', ')}.`;
+    if (result.failed.length > 0) restoreNote += ` Por repor: ${result.failed.join(', ')}.`;
   } catch (err) {
     restoreNote = ` Não foi possível verificar os ficheiros (${err.message}).`;
   }
