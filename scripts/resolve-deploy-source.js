@@ -477,7 +477,8 @@ async function main() {
       finish({ ...res, status: 'waiting', reason }, greenRun, { fingerprint: null, skip: true, reason: kick.reason }, trigger, actionsSha);
       return;
     }
-    res.reason += ` (${kick.reason})`;
+    const notLaunched = kick.action === 'dispatch' ? '; não foi possível lançar o CI' : '';
+    res.reason += ` (${kick.reason}${notLaunched})`;
   }
 
   finish(res, greenRun, await skipDecision(res, mainSha, nowMs), trigger, actionsSha);
