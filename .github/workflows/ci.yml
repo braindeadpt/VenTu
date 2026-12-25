@@ -666,3 +666,34 @@ jobs:
       # runner de testes SQL) — sem findings, o job passa.
       - name: Lint bash scripts (shellcheck)
         run: shellcheck scripts/*.sh supabase/tests/run-tests.sh
+
+  # Grava no commit que este código passou no CI. O deploy só publica código
+  # com CI verde e, sem isto, a única prova era o histórico de runs — que pode
+  # ser limpo (dezembro de 2026: deploys recusados durante três dias).
+  # Lido por scripts/resolve-deploy-source.js; o nome do contexto é o
+  # GREEN_STATUS_CONTEXT de scripts/lib/deploySource.js.
+  record-green:
+    needs: [checks, build, build-visual, e2e, pixel, lighthouse, supabase-sql, terraform, shellcheck]
+    # always(): o `pixel` pode ser saltado sem que isso seja uma falha.
+    if: >-
+      always() &&
+      github.event_name != 'pull_request' &&
+      github.ref == 'refs/heads/main' &&
+      !contains(needs.*.result, 'failure') &&
+      !contains(needs.*.result, 'cancelled')
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    # O registo é um extra: se a API falhar, o CI continua verde.
+    continue-on-error: true
+    permissions:
+      statuses: write
+    steps:
+      - name: Record green commit status
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh api "repos/${{ github.repository }}/statuses/${{ github.sha }}" \
+            -f state=success \
+            -f context=ventu/ci-verde \
+            -f description="CI completo passou neste commit" \
+            -f target_url="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"

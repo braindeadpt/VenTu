@@ -131,6 +131,65 @@ function pickGreenRunWithRetries(fetchRuns, opts = {}) {
   }
   return { greenRun: null, runs, attemptsUsed: attempts };
 }
+
+// ── Prova de CI verde que sobrevive à limpeza do histórico ──────────────
+//
+// O histórico de runs não é duradouro: em dezembro de 2026 faltavam ~480 runs
+// do CI e o verde mais recente tinha 52 dias, por isso os deploys foram
+// recusados com código que já tinha passado. O último job do ci.yml grava um
+// estado no próprio commit, que fica enquanto o commit existir.
+
+const GREEN_STATUS_CONTEXT = 'ventu/ci-verde';
+
+/**
+ * Commits da main com o estado gravado pelo CI, na forma de um run.
+ * @param {Array<{ oid: string; status: { context: { state: string; createdAt: string;
+ *   targetUrl?: string|null } | null } | null }>|null|undefined} nodes
+ */
+function greenRunsFromStatuses(nodes) {
+  return (Array.isArray(nodes) ? nodes : [])
+    .filter((n) => n?.oid && n.status?.context?.state === 'SUCCESS')
+    .map((n) => ({
+      conclusion: 'success',
+      event: 'push',
+      head_sha: n.oid,
+      created_at: n.status.context.createdAt,
+      html_url: n.status.context.targetUrl || null,
+      run_number: null,
+    }));
+}
+
+/** Um CI vermelho há menos do que isto é um problema de código: não relança. */
+const CI_KICK_COOLDOWN_HOURS = 24;
+
+/**
+ * O deploy não tem verde aceitável. Falhar já, esperar pelo CI que está a
+ * correr, ou lançar o CI uma vez? Sem isto, um verde perdido dava uma run
+ * vermelha a cada 30 min até alguém mexer na main.
+ *
+ * @param {Array<{ status: string; conclusion: string|null; event: string; created_at: string }>|null} tipRuns
+ *   runs do CI para a ponta da main (null = API indisponível)
+ * @param {number} nowMs
+ * @returns {{ action: 'fail'|'wait'|'dispatch'; reason: string }}
+ */
+function decideCiKick(tipRuns, nowMs) {
+  if (!Array.isArray(tipRuns)) return { action: 'fail', reason: 'estado do CI indisponível' };
+  const runs = tipRuns.filter((r) => r.event !== 'pull_request');
+  if (runs.some((r) => r.status !== 'completed')) {
+    return { action: 'wait', reason: 'o CI já está a correr na ponta da main' };
+  }
+  const recent = runs.filter(
+    (r) => nowMs - new Date(r.created_at).getTime() < CI_KICK_COOLDOWN_HOURS * 3600000,
+  );
+  if (recent.some((r) => r.conclusion !== 'success' && r.conclusion !== 'cancelled')) {
+    return { action: 'fail', reason: 'o CI da ponta da main falhou há menos de 24 h' };
+  }
+  if (recent.some((r) => r.conclusion === 'success')) {
+    return { action: 'wait', reason: 'o CI da ponta da main passou agora — o próximo deploy apanha-o' };
+  }
+  return { action: 'dispatch', reason: 'a ponta da main não tem CI recente' };
+}
+
 /**
  * Decide what the deploy publishes and whether it is warned/allowed.
  *
@@ -501,6 +560,10 @@ function formatDeploySourceManifest(m) {
 }
 
 module.exports = {
+  GREEN_STATUS_CONTEXT,
+  CI_KICK_COOLDOWN_HOURS,
+  greenRunsFromStatuses,
+  decideCiKick,
   DEPLOY_SOURCE_MANIFEST,
   DEPLOY_SOURCE_LIVE_URL_DEFAULT,
   DEPLOY_SKIP_MAX_AGE_HOURS_DEFAULT,
