@@ -121,7 +121,7 @@ export function seaStateWarningForSpot(
   const list = data?.spotWarnings?.[spotId];
   if (!Array.isArray(list)) return null;
   const candidates = list.filter(
-    (w) => SEA_STATE_WARNING_TYPES.has(w.type) && warningInForce(w, nowMs),
+    (w) => SEA_STATE_WARNING_TYPES.has(w.type) && warningInForce(w, data!.fetchedAt, nowMs),
   );
   if (candidates.length === 0) return null;
   return candidates.reduce((best, w) => {
@@ -186,11 +186,17 @@ export function parseWarningEndMs(endTime: string): number {
   return Date.parse(WARNING_END_TZ_RE.test(s) ? s : `${s}Z`);
 }
 
-/** Sem `endTime` (ou ilegível) o aviso conta: na dúvida, mostra-se. */
-function warningInForce(w: IpmaWarning, nowMs: number): boolean {
-  if (!w.endTime) return true;
-  const endMs = parseWarningEndMs(w.endTime);
-  return !Number.isFinite(endMs) || endMs > nowMs;
+/** Mesmo limite do MAX_OFFICIAL_AGE_H dos alertas (scripts/lib/alertDataGuard.js). */
+const OPEN_ENDED_WARNING_MAX_HOURS = 24;
+
+/**
+ * Sem `endTime` (ou ilegível) o aviso conta enquanto a leitura tiver menos de
+ * um dia: na dúvida mostra-se, mas não fica «Mar perigoso» para sempre.
+ */
+function warningInForce(w: IpmaWarning, fetchedAt: string, nowMs: number): boolean {
+  const endMs = w.endTime ? parseWarningEndMs(w.endTime) : NaN;
+  if (Number.isFinite(endMs)) return endMs > nowMs;
+  return nowMs - Date.parse(fetchedAt) <= OPEN_ENDED_WARNING_MAX_HOURS * 3_600_000;
 }
 
 export function strongestSpotWarning(
@@ -200,7 +206,7 @@ export function strongestSpotWarning(
 ): IpmaWarning | null {
   const list = data?.spotWarnings?.[spotId];
   if (!Array.isArray(list)) return null;
-  const candidates = list.filter((w) => MAP_WARNING_TYPES.has(w.type) && warningInForce(w, nowMs));
+  const candidates = list.filter((w) => MAP_WARNING_TYPES.has(w.type) && warningInForce(w, data!.fetchedAt, nowMs));
   if (candidates.length === 0) return null;
   return candidates.reduce((best, w) => {
     const rankDiff = WARNING_LEVEL_RANK[w.level] - WARNING_LEVEL_RANK[best.level];
@@ -245,7 +251,7 @@ export function relevantWarningsForSpot(
 ): IpmaWarning[] {
   const list = data?.spotWarnings?.[spotId];
   if (!Array.isArray(list)) return [];
-  return list.filter((w) => RELEVANT_WARNING_TYPES.has(w.type) && warningInForce(w, nowMs));
+  return list.filter((w) => RELEVANT_WARNING_TYPES.has(w.type) && warningInForce(w, data!.fetchedAt, nowMs));
 }
 
 import { getTranslation, pickLocale } from '@/lib/i18n';

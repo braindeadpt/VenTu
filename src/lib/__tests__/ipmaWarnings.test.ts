@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   relevantWarningsForSpot,
   warningTypeLabel,
@@ -39,6 +39,14 @@ const data: IpmaWarningsData = {
     ],
   },
 };
+
+// As fixtures têm fetchedAt de 14 de agosto às 12:00 e avisos sem endTime.
+beforeEach(() => {
+  vi.useFakeTimers({ now: Date.parse('2026-08-14T13:00:00Z') });
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 describe('ipmaWarnings lib', () => {
   it('filtra só avisos relevantes para o spot', () => {
@@ -321,5 +329,11 @@ describe('avisos velhos ou expirados', () => {
     expect(relevantWarningsForSpot(over, 'x', now)).toEqual([]);
     expect(seaStateWarningForSpot(active, 'x', now)?.level).toBe('orange');
     expect(relevantWarningsForSpot(active, 'x', now)).toHaveLength(1);
+  });
+
+  it('sem endTime conta só enquanto a leitura tiver menos de um dia', () => {
+    expect(seaStateWarningForSpot(data('2026-12-24T13:00:00Z'), 'x', now)?.level).toBe('orange');
+    expect(seaStateWarningForSpot(data('2026-12-24T11:00:00Z'), 'x', now)).toBeNull();
+    expect(strongestSpotWarning(data('2026-12-24T11:00:00Z'), 'x', now)).toBeNull();
   });
 });

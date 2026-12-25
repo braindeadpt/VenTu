@@ -594,7 +594,7 @@
 .v6 [data-faixa][data-nivel=yellow] [data-faixa-nivel]{background:var(--sol)}
 .v6 [data-faixa][data-nivel=red] [data-faixa-nivel]{background:#E0656A}
 .v6 [data-faixa=desactualizado]{background:var(--fundo);box-shadow:inset 0 0 0 1px var(--linha),inset 4px 0 0 var(--sol)}
-.v6 [data-faixa=desactualizado] [data-faixa-t]{font:700 16px/1.3 var(--txt)}
+.v6 [data-faixa=desactualizado] [data-faixa-t]{font:700 16px/1.3 var(--txt);font-variant-numeric:tabular-nums lining-nums}
 .v6 [data-faixa=desactualizado] [data-faixa-t] svg{color:var(--sol)}
 .v6 [data-faixa=ih]{background:var(--fundo);box-shadow:inset 0 0 0 1px var(--linha),inset 4px 0 0 var(--b-nao)}
 .v6 [data-faixa=ih] p,.v6 [data-faixa=ih] li{font-size:14px;line-height:1.45}
