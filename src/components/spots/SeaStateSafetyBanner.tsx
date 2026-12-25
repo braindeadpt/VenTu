@@ -2,13 +2,14 @@
 
 import { DATE_LOCALE } from '@/lib/dataFreshness';
 import { getTranslation } from '@/lib/i18n';
-import { AlertTriangle, Waves } from 'lucide-react';
+import { AlertTriangle, Clock, Waves } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { useIpmaWarnings } from '@/hooks/useIpmaWarnings';
 import {
   seaStateWarningForSpot,
   warningLevelLabel,
   warningTypeLabel,
+  warningsAreStale,
   warningsSourceLabel,
 } from '@/lib/ipmaWarnings';
 
@@ -22,6 +23,7 @@ function formatEndDate(iso: string | undefined, locale: string): string {
     month: 'short',
     hour: '2-digit',
     minute: '2-digit',
+    timeZone: 'Europe/Lisbon',
   });
 }
 
@@ -29,6 +31,9 @@ function formatEndDate(iso: string | undefined, locale: string): string {
  * Dangerous-sea safety banner — shown directly in the spot hero when there is
  * an active Agitação Marítima (sea state) warning for the spot. Renders null
  * otherwise, so the hero layout is untouched on normal days.
+ *
+ * Sem aviso em vigor mas com a leitura velha (> 6 h) mostra que os avisos estão
+ * desactualizados: o silêncio aqui lia-se como «mar sem perigo».
  */
 export default function SeaStateSafetyBanner({
   spotId,
@@ -40,7 +45,28 @@ export default function SeaStateSafetyBanner({
   const isPt = locale === 'pt';
   const warningsData = useIpmaWarnings();
   const warning = seaStateWarningForSpot(warningsData, spotId);
-  if (!warning) return null;
+  if (!warning) {
+    if (!warningsData || !warningsAreStale(warningsData)) return null;
+    const t = getTranslation(locale).spotsUi;
+    return (
+      <div
+        role="status"
+        data-faixa="desactualizado"
+        data-testid="sea-warnings-stale"
+        className="relative z-[5] border-b border-alert-warn/40 bg-alert-warn/10"
+      >
+        <div className="max-w-6xl mx-auto px-4 py-2.5 flex flex-wrap items-center gap-x-3 gap-y-1">
+          <span data-faixa-t className="inline-flex items-center gap-1.5 font-semibold text-sm sm:text-base">
+            <Clock className="w-5 h-5 shrink-0" aria-hidden />
+            {t.warningsStaleTitle}
+          </span>
+          <span data-faixa-meta className="text-meta-sm text-fg-muted">
+            {t.warningsStaleBody.replace('{date}', formatEndDate(warningsData.fetchedAt, locale) || '—')}
+          </span>
+        </div>
+      </div>
+    );
+  }
 
   const level = warning.level;
   const levelLabel = warningLevelLabel(level, locale);

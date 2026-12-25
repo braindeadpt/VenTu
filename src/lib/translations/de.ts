@@ -1570,6 +1570,8 @@ export const translationsDe = {
     sortedByScore: 'Nach Score sortiert · aktive Filter',
     showMoreSpots: '{n} weitere von {total} Spots anzeigen',
     warningsUnavailable: 'Warnungen derzeit nicht verfügbar.',
+    warningsStaleTitle: 'Seewarnungen nicht aktuell',
+    warningsStaleBody: 'Letzter Stand: {date}. Prüfe die Warnungen beim IPMA, bevor du ins Wasser gehst.',
     noActiveWarnings: 'Keine aktiven relevanten Warnungen für diese Region.',
     untilWord: 'bis {date}',
     warningsRadar: 'Warnungen & Radar',

@@ -50,6 +50,14 @@ jobs:
 
       - run: npm ci
 
+      # Os dados vivem na ventu-data: o public/data da main está congelado
+      # desde 23 nov 2026 e os alertas foram avaliados com ele durante um mês.
+      # Se isto falhar, o avaliador vê a idade dos dados e não envia alertas de
+      # boas condições (scripts/lib/alertDataGuard.js).
+      - name: Hydrate public/data (ventu-data)
+        continue-on-error: true
+        run: git fetch origin ventu-data --depth=1 && git checkout FETCH_HEAD -- public/data
+
       - name: Check Telegram poll prerequisites
         id: poll
         run: |

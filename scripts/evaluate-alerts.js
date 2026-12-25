@@ -13,6 +13,7 @@ const fs = require('fs');
 const path = require('path');
 
 const CONDITIONS_PATH = path.join(__dirname, '../public/data/conditions.json');
+const PIPELINE_META_PATH = path.join(__dirname, '../public/data/pipeline-meta.json');
 const SPOTS_PATH = path.join(__dirname, '../src/lib/spots.ts');
 const WARNINGS_PATH =
   process.env.IPMA_WARNINGS_OUTPUT_PATH || path.join(__dirname, '../public/data/warnings.json');
@@ -38,6 +39,7 @@ const {
   fetchTelegramChatId,
 } = require('./lib/telegram');
 const { warningTriggersForSpot, triggerLines } = require('./lib/alertWarnTriggers');
+const { guardAlertData } = require('./lib/alertDataGuard');
 
 function loadEnvLocal() {
   const envPath = path.join(__dirname, '../.env.local');
@@ -89,6 +91,16 @@ function loadCoastalWarnings() {
     console.warn(`  ⚠️ Coastal warnings not loaded (${err.message}) — IH nav warnings omitted.`);
   }
   return null;
+}
+
+/** Idade dos dados (fullUpdatedAt); sem ele os alertas de condições ficam suspensos. */
+function loadPipelineMeta() {
+  try {
+    return JSON.parse(fs.readFileSync(PIPELINE_META_PATH, 'utf-8'));
+  } catch (err) {
+    console.warn(`  ⚠️ pipeline-meta.json not loaded (${err.message}).`);
+    return null;
+  }
 }
 
 /** Load baked NHC tropical storms (best-effort — B4 warn triggers degrade without it). */
@@ -449,8 +461,10 @@ async function sendUserVerification(pref, favoriteCount) {
  * Nota de um alerta: hora corrente da previsão (quando `opts.forecastFor`) +
  * observações frescas; `null` de noite (sem avaliação de condições — os avisos
  * oficiais seguem pelo `warn`). Conta as noites em `stats.nightSkipped`.
+ * `opts.suspendConditions` (dados velhos, ver alertDataGuard.js) → `null`.
  */
 function scoreForAlert(spotId, sport, conditions, opts, stats) {
+  if (opts.suspendConditions) return null;
   const r = computeAlertScore(spotId, sport, conditions, { nowMs: opts.nowMs, forecastFor: opts.forecastFor });
   if (r && r.night) {
     if (stats) stats.nightSkipped = (stats.nightSkipped || 0) + 1;
@@ -769,12 +783,29 @@ async function main() {
   const { slugToId, idToSlug } = loadSpotMaps();
   const conditions = JSON.parse(fs.readFileSync(CONDITIONS_PATH, 'utf-8'));
 
-  const warnings = loadWarnings();
-  const coastal = loadCoastalWarnings();
-  const storms = loadStorms();
+  const nowMs = Date.now();
+  const { suspendConditions, warnings, coastal, storms, notes } = guardAlertData(
+    {
+      meta: loadPipelineMeta(),
+      warnings: loadWarnings(),
+      coastal: loadCoastalWarnings(),
+      storms: loadStorms(),
+    },
+    nowMs,
+  );
+  for (const note of notes) console.log(`::warning::Alertas: ${note}`);
+  if (suspendConditions) {
+    console.log(
+      `::warning::Alertas de boas condições suspensos: ${suspendConditions}. Os avisos oficiais em vigor continuam a ser enviados.`,
+    );
+  }
   // Hora corrente da previsão por spot (+ observações frescas do conditions);
   // noite (sol < −0,8°) sem avaliação de condições — avisos oficiais seguem.
-  const scoreOpts = { nowMs: Date.now(), forecastFor: makeForecastReader(path.dirname(CONDITIONS_PATH)) };
+  const scoreOpts = {
+    nowMs,
+    suspendConditions,
+    forecastFor: makeForecastReader(path.dirname(CONDITIONS_PATH)),
+  };
   const legacy = await evaluateLegacySubscriptions(slugToId, conditions, warnings, coastal, scoreOpts);
   const e1c = await evaluateUserFavoritesAlerts(
     idToSlug,

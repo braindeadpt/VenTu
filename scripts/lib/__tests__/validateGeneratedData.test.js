@@ -321,7 +321,7 @@ describe('validate-generated-data — warnings.json TTL (segurança dos alertas)
     expect(out).not.toMatch(/ttl\.warnings|warnings\.json missing/);
   });
 
-  it('falha quando warnings.json está VELHO (>6h = dois ciclos de alerta)', () => {
+  it('warnings.json VELHO (>6h) avisa mas não pára a previsão', () => {
     const dir = makeDataDir();
     const stale = new Date(Date.now() - 7 * 3_600_000).toISOString();
     fs.writeFileSync(path.join(dir, 'warnings.json'), JSON.stringify({
@@ -331,9 +331,9 @@ describe('validate-generated-data — warnings.json TTL (segurança dos alertas)
       spotWarnings: {},
     }));
     const { code, out } = runValidator(dir);
-    expect(code).toBe(1);
+    expect(code).toBe(0);
     expect(out).toMatch(/ttl\.warnings/);
-    expect(out).toMatch(/evaluate-alerts correria sem avisos frescos/);
+    expect(out).toMatch(/alertas de boas condições suspensos/);
   });
 
   it('falha quando warnings.json está AUSENTE (alerta correria sem «Mar perigoso»)', () => {
