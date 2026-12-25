@@ -313,8 +313,9 @@ async function main() {
   }
 
   // Os dados vivem na branch órfão ventu-data (nunca na main) — o overlay do
-  // deploy sai da ponta dela. Fallback para main durante a transição.
-  const dataBranchSha = gitTry('rev-parse', 'origin/ventu-data') || mainSha;
+  // deploy sai da ponta dela. Sem ela o deploy é recusado (evaluateDeploySource):
+  // o public/data da main está congelado.
+  const dataBranchSha = gitTry('rev-parse', '--verify', '--quiet', 'origin/ventu-data') || null;
 
   if (EVENT !== 'workflow_run') {
     const res = evaluateDeploySource({
@@ -381,6 +382,7 @@ async function main() {
   const res = evaluateDeploySource({
     mode: 'workflow_run',
     mainSha,
+    dataSha: dataBranchSha,
     greenRun,
     greenIsAncestor,
     lagCommits,

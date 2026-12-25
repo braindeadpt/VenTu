@@ -137,7 +137,7 @@ function pickGreenRunWithRetries(fetchRuns, opts = {}) {
  * @param {{
  *   mode: 'workflow_run' | 'workflow_dispatch';
  *   mainSha: string;
- *   // Ponta da ventu-data (os dados vivos). Só lida no dispatch manual.
+ *   // Ponta da ventu-data (os dados vivos). null = não resolvida ⇒ recusa.
  *   dataSha?: string|null;
  *   greenRun?: object|null;
  *   greenIsAncestor?: boolean;
@@ -170,7 +170,7 @@ function evaluateDeploySource(input) {
   const {
     mode,
     mainSha,
-    dataSha = null,
+    dataSha,
     greenRun = null,
     greenIsAncestor = false,
     lagCommits = null,
@@ -181,6 +181,24 @@ function evaluateDeploySource(input) {
     staleGreenDataOnly = false,
     staleNonDataPath = null,
   } = input;
+
+  // Sem ventu-data não há dados vivos: publicar com os da main punha no ar
+  // condições antigas. Vale para os dois modos.
+  if (dataSha === null) {
+    return {
+      status: 'fail',
+      reason: 'branch ventu-data não encontrada no checkout — sem dados frescos não se publica',
+      codeSha: null,
+      dataSha: null,
+      overlayPaths: [],
+      lagCommits: null,
+      lagHours: null,
+      warn: false,
+      warnReason: null,
+      staleDataOnly: false,
+      staleAgeDays: null,
+    };
+  }
 
   // Dispatch manual = decisão explícita: o CÓDIGO é o commit escolhido, sem
   // portão. Os DADOS vêm sempre da ventu-data — o public/data da main está

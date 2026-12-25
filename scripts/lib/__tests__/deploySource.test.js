@@ -154,11 +154,19 @@ describe('deploySource — decisão', () => {
     expect(r.warn).toBe(false);
   });
 
-  it('workflow_dispatch sem ventu-data resolvida → sem sobreposição (nada a copiar)', () => {
-    for (const dataSha of [undefined, null, 'main123']) {
-      const r = evaluateDeploySource({ mode: 'workflow_dispatch', mainSha: 'main123', dataSha });
-      expect(r.dataSha).toBe('main123');
+  it('ventu-data não resolvida → recusa nos dois modos, nunca cai nos dados da main', () => {
+    for (const mode of ['workflow_dispatch', 'workflow_run']) {
+      const r = evaluateDeploySource({
+        mode,
+        mainSha: 'main123',
+        dataSha: null,
+        greenRun: run(),
+        greenIsAncestor: true,
+      });
+      expect(r.status).toBe('fail');
+      expect(r.dataSha).toBeNull();
       expect(r.overlayPaths).toEqual([]);
+      expect(r.reason).toContain('ventu-data');
     }
   });
 
