@@ -310,11 +310,13 @@ semanas — basta ir a **Actions** → **API Keys Health** para ver o resultado.
   (sem `latest`); `hasWaveData: false`; o merge salta o `observedWave` (nunca inventa leituras).
 - Em falha do IH, o script mantém o ficheiro anterior e sai com 0 — a pipeline (Open-Meteo,
   observações, avisos) nunca fica bloqueada.
-- **Excepção — key rejeitada (HTTP 401/403):** o script falha cedo (exit 1). Escreve o
-  `ih-buoys.json` com `apiKeyStatus: "unauthorized"` (o UI/`pipeline-meta` distingue de
-  `no-key`/`down`), emite `::error::` e envia alerta Telegram (só na transição, via
-  `OPS_TELEGRAM_CHAT_ID` + `TELEGRAM_BOT_TOKEN`; sem eles faz dry-run). O workflow
-  `update-data.yml` pára neste passo em vez de publicar dados sem a camada observedWave.
+- **Key rejeitada (HTTP 401/403):** o script escreve o `ih-buoys.json` com
+  `apiKeyStatus: "unauthorized"` (o UI/`pipeline-meta` distingue de `no-key`/`down`), emite
+  `::warning::` e envia alerta Telegram (só na transição, via `OPS_TELEGRAM_CHAT_ID` +
+  `TELEGRAM_BOT_TOKEN`; sem eles faz dry-run). O pipeline continua, com fallback WMO/Copernicus.
+- Qualquer outra falha do passo conta só como aviso: no `update-data.yml` todas as fontes
+  secundárias correm por `scripts/run-soft-source.js` (tempo limite, orçamento comum e reposição
+  do último ficheiro bom).
 - `validate-generated-data.js` trata `ih-buoys.json` como warn-only (nunca bloqueia o deploy).
 ---
 

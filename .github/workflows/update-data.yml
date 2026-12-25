@@ -62,7 +62,13 @@ jobs:
       # o checkout também gasta os 30 min do job.
       - name: Job clock
         id: clock
-        run: echo "t0=$(date +%s)" >> "$GITHUB_OUTPUT"
+        run: |
+          t0=$(date +%s)
+          echo "t0=$t0" >> "$GITHUB_OUTPUT"
+          # Orçamento comum das fontes secundárias (scripts/run-soft-source.js):
+          # 12 min depois do arranque, as que faltam são saltadas e sobra tempo
+          # para o Open-Meteo dentro dos 30 min do job.
+          echo "VENTU_SOURCES_DEADLINE=$((t0 + 720))" >> "$GITHUB_ENV"
 
       - name: Checkout
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
@@ -101,7 +107,14 @@ jobs:
 
       - name: Print pipeline audit
         if: steps.gate.outputs.mode == 'full'
+        continue-on-error: true
         run: node scripts/should-run-data-update.js --print-audit
+
+      # ── Fontes secundárias ──
+      # Todas correm por scripts/run-soft-source.js: tempo limite próprio,
+      # orçamento comum e, em caso de falha, ::warning:: com os dados
+      # anteriores. Nenhuma pode parar a previsão. Uma fonte nova entra aqui
+      # com o mesmo padrão — softSource.test.js falha se não entrar.
 
       # Fallback EDR (radius por estação conhecida) AUTO no script: quando
       # `items` falha, o sample-probe sonda o EDR e só avança se as features
@@ -110,14 +123,14 @@ jobs:
       # `IH_EDR_FALLBACK=0` desliga a sondagem EDR (nunca martelar).
       - name: Fetch IH Tide Station Data
         if: steps.gate.outputs.mode != 'skip'
-        run: node scripts/fetch-ih-tides.js
+        continue-on-error: true
+        run: node scripts/run-soft-source.js 120 scripts/fetch-ih-tides.js
 
       # Boias Datawell Waverider: estações via OGC API (sem key); séries de onda
       # (hm0/tp/thtp/hmax/temp) só com IH_API_KEY. Sem key o ficheiro fica só com
       # posições + last_sea e o merge-observations salta a camada observedWave.
-      # Key rejeitada (HTTP 401/403): o script falha cedo (exit 1) com alerta
-      # Telegram — o workflow pára neste passo em vez de publicar dados sem a
-      # camada observedWave silenciosamente. TELEGRAM_BOT_TOKEN +
+      # Key rejeitada (HTTP 401/403): alerta Telegram na transição e o pipeline
+      # segue sem a onda IH (fallback WMO/Copernicus). TELEGRAM_BOT_TOKEN +
       # OPS_TELEGRAM_CHAT_ID só para o alerta; sem eles o script faz dry-run.
       - name: Fetch IH buoy data (Datawell Waverider)
         if: steps.gate.outputs.mode != 'skip'
@@ -125,9 +138,10 @@ jobs:
           IH_API_KEY: ${{ secrets.IH_API_KEY }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           OPS_TELEGRAM_CHAT_ID: ${{ secrets.OPS_TELEGRAM_CHAT_ID }}
-        run: node scripts/fetch-ih-buoys.js
+        continue-on-error: true
+        run: node scripts/run-soft-source.js 180 scripts/fetch-ih-buoys.js
 
-      # Com a IH_API_KEY real configurada, o job falha aqui se o ficheiro
+      # Com a IH_API_KEY real configurada, este passo avisa se o ficheiro
       # produzido não tiver a camada de onda: hasWaveData:true e pelo menos
       # UMA das Datawell costeiras (Leixões 4 / Sines 19 / Faro 20 / Caniçal 33)
       # com leitura fresca. A Fugro 2 (Nazaré) é aviso — getDatawellData não
@@ -139,17 +153,19 @@ jobs:
       # boias com 5xx/timeout/rede — incidente 23/10, HTTP 500) NÃO falha:
       # o fetch mantém as leituras anteriores com a hora real e marca
       # waveFetchStatus:'upstream-outage'; este passo só emite ::warning::.
-      # 2xx sem séries continua a falhar (a regressão que o gate apanha).
+      # 2xx sem séries sai com erro, que aqui conta como aviso.
       - name: Verify IH buoy layer (hasWaveData + ≥1 Datawell fresca)
         if: steps.gate.outputs.mode != 'skip' && env.IH_API_KEY != ''
-        run: node scripts/verify-ih-buoy-layer.js
+        continue-on-error: true
+        run: node scripts/run-soft-source.js 120 scripts/verify-ih-buoy-layer.js
 
       # Isóbatas costeiras (depcnt_8_16_30): linhas de 8/16/30 m do IH (OGC API,
       # sem key) → spot-isobaths.json com a distância da praia a cada contorno
       # (bati­metria real perto da costa — card «Fundo perto da praia»).
       - name: Fetch IH coastal isobaths (8/16/30 m)
         if: steps.gate.outputs.mode != 'skip'
-        run: node scripts/fetch-ih-isobaths.js
+        continue-on-error: true
+        run: node scripts/run-soft-source.js 120 scripts/fetch-ih-isobaths.js
 
       # Boias WMO via Copernicus Marine S3 (sem key!) — fallback independente
       # para o observedWave do IH. Cataloga as Datawell PT (6201077/79) e as
@@ -159,7 +175,8 @@ jobs:
       # como fallback (gate 6h vs 3h, ver copernicusBuoys.js).
       - name: Fetch WMO buoy data (Copernicus S3, keyless)
         if: steps.gate.outputs.mode != 'skip'
-        run: node scripts/fetch-copernicus-buoys.js
+        continue-on-error: true
+        run: node scripts/run-soft-source.js 120 scripts/fetch-copernicus-buoys.js
 
       # Coerência cross-border: boias ES (Cabo Silleiro/Villano) vs PT
       # (Porto/Faro) nas horas sobrepostas → buoy-coherence.json. Valida que o
@@ -167,7 +184,8 @@ jobs:
       # ler outra onda (ver scripts/check-buoy-coherence.js).
       - name: Check cross-border buoy coherence (ES × PT)
         if: steps.gate.outputs.mode != 'skip'
-        run: node scripts/check-buoy-coherence.js
+        continue-on-error: true
+        run: node scripts/run-soft-source.js 120 scripts/check-buoy-coherence.js
 
       # Skill/bias: Open-Meteo (ERA5) vs boias → wave-bias.json. IH Datawell
       # (com IH_API_KEY) + boias ES da Copernicus via WMO (sem key, Silleiro/
@@ -178,7 +196,8 @@ jobs:
         if: steps.gate.outputs.mode == 'full'
         env:
           IH_API_KEY: ${{ secrets.IH_API_KEY }}
-        run: node scripts/fetch-wave-bias.js
+        continue-on-error: true
+        run: node scripts/run-soft-source.js 180 scripts/fetch-wave-bias.js
 
       # Forecast skill REAL (best_match vs boia, arquivado run a run →
       # forecast-skill.json) — distinto do wave-bias (ERA5/reanálise). Cada run
@@ -192,7 +211,8 @@ jobs:
         if: steps.gate.outputs.mode == 'full'
         env:
           IH_API_KEY: ${{ secrets.IH_API_KEY }}
-        run: node scripts/fetch-forecast-skill.js
+        continue-on-error: true
+        run: node scripts/run-soft-source.js 180 scripts/fetch-forecast-skill.js
 
       # Health-check do forecast-skill: arquiva um snapshot diário por boia
       # (skill-regression-archive.json) e compara a janela recente (7 dias)
@@ -201,7 +221,8 @@ jobs:
       # skill-regression.json; notificação Telegram só na transição.
       - name: Check forecast-skill regression (per-buoy health)
         if: steps.gate.outputs.mode == 'full'
-        run: node scripts/check-skill-regression.js
+        continue-on-error: true
+        run: node scripts/run-soft-source.js 120 scripts/check-skill-regression.js
 
       # Avisos meteorológicos IPMA (warnings_www.json, grátis, sem key) —
       # camada de segurança para surf/kite (Agitação Marítima, Vento, Trovoada).
@@ -210,7 +231,8 @@ jobs:
       # escreve source: 'meteoalarm' no warnings.json.
       - name: Fetch IPMA weather warnings (MeteoAlarm fallback)
         if: steps.gate.outputs.mode != 'skip'
-        run: node scripts/fetch-ipma-warnings.js
+        continue-on-error: true
+        run: node scripts/run-soft-source.js 120 scripts/fetch-ipma-warnings.js
 
       # Com METEOGATE_API_KEY ou METEOALARM_API_KEY, detecta o warnings.json
       # source:'meteoalarm' SEM avisos activos (IPMA em baixo + fallback vazio)
@@ -220,7 +242,8 @@ jobs:
       # Corre DEPOIS do fetch — nunca o substitui.
       - name: Verify MeteoAlarm warnings layer (fallback empty)
         if: steps.gate.outputs.mode != 'skip' && (env.METEOGATE_API_KEY != '' || env.METEOALARM_API_KEY != '')
-        run: node scripts/verify-meteoalarm-warnings.js
+        continue-on-error: true
+        run: node scripts/run-soft-source.js 120 scripts/verify-meteoalarm-warnings.js
 
       # Avisos à Navegação Costeiros do IH (nav_warning_coastal, OGC API sem
       # key) — camada de segurança marítima complementar ao IPMA/MeteoAlarm:
@@ -233,7 +256,8 @@ jobs:
         if: steps.gate.outputs.mode != 'skip'
         env:
           ES_NAV_WARNINGS_URL: ${{ vars.ES_NAV_WARNINGS_URL }}
-        run: node scripts/fetch-ih-coastal-warnings.js
+        continue-on-error: true
+        run: node scripts/run-soft-source.js 120 scripts/fetch-ih-coastal-warnings.js
 
       # Ciclones tropicais NHC (CurrentStorms.json + KMZ track/cone, keyless
       # NOAA) → storms.json: cone + track + spotStorms para a camada do mapa
@@ -242,14 +266,15 @@ jobs:
       - name: Fetch NHC tropical storms
         if: steps.gate.outputs.mode != 'skip'
         continue-on-error: true
-        run: node scripts/fetch-nhc-storms.js
+        run: node scripts/run-soft-source.js 120 scripts/fetch-nhc-storms.js
 
       # Radar IPMA — frame PNG mais recente (manifest imgs-radar.json, 5 min)
       # + bounds oficiais do overlay Leaflet do IPMA. Sem WMTS/tiles públicos;
       # bake do frame para o nosso origin (ver scripts/fetch-ipma-radar.js).
       - name: Fetch IPMA radar frame
         if: steps.gate.outputs.mode != 'skip'
-        run: node scripts/fetch-ipma-radar.js
+        continue-on-error: true
+        run: node scripts/run-soft-source.js 120 scripts/fetch-ipma-radar.js
 
       # Estado de tempestade por spot (B1): eco do radar IPMA por spot —
       # distância/intensidade + deslocamento do centróide («a aproximar-se»
@@ -259,7 +284,7 @@ jobs:
       - name: Build per-spot storm state (radar echo)
         if: steps.gate.outputs.mode != 'skip'
         continue-on-error: true
-        run: node scripts/build-storm-state.js
+        run: node scripts/run-soft-source.js 120 scripts/build-storm-state.js
 
       # Qualidade do ar (European AQI, CAMS via Open-Meteo Air Quality) —
       # host separado do forecast API (quota própria). Falha suave por
@@ -268,7 +293,7 @@ jobs:
       - name: Fetch air quality (Open-Meteo AQ, European AQI)
         if: steps.gate.outputs.mode == 'full'
         continue-on-error: true
-        run: node scripts/fetch-air-quality.js
+        run: node scripts/run-soft-source.js 240 scripts/fetch-air-quality.js
 
       # Corrente medida por radar HF (Fase C — EMODnet ERDDAP, keyless,
       # rede IH Lisboa Sines→Peniche). Camada suave: o merge em
@@ -276,7 +301,7 @@ jobs:
       - name: Fetch HFR measured currents (EMODnet ERDDAP)
         if: steps.gate.outputs.mode == 'full'
         continue-on-error: true
-        run: node scripts/fetch-hfr-currents.js
+        run: node scripts/run-soft-source.js 120 scripts/fetch-hfr-currents.js
 
       # Qualidade da água balnear APA InfoÁgua (dataset embebido, 1 GET,
       # sem auth — conselho balnear + classe anual + alertas por praia).
@@ -285,7 +310,7 @@ jobs:
       - name: Fetch APA bathing-water quality (InfoÁgua)
         if: steps.gate.outputs.mode == 'full'
         continue-on-error: true
-        run: node scripts/fetch-water-quality.js
+        run: node scripts/run-soft-source.js 120 scripts/fetch-water-quality.js
 
       # Climatologia NASA POWER (MERRA-2, baseline 2001–2020 fixa) —
       # artefacto raro: só corre quando o ficheiro ainda não existe. O
@@ -295,7 +320,7 @@ jobs:
       - name: Fetch NASA POWER climatology (if missing)
         if: steps.gate.outputs.mode == 'full'
         continue-on-error: true
-        run: test -f public/data/climatology.json || node scripts/fetch-climatology.js
+        run: test -f public/data/climatology.json || node scripts/run-soft-source.js 120 scripts/fetch-climatology.js
 
       - name: Update Conditions (Open-Meteo)
         if: steps.gate.outputs.mode == 'full'
@@ -391,6 +416,9 @@ jobs:
 
       - name: Setup Python (MTG-I1 fetch)
         if: steps.mtgbudget.outputs.ok == 'true'
+        # Corre depois do upload central, mas se falhasse o job ficava vermelho
+        # e o commit-and-push não corria.
+        continue-on-error: true
         uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: '3.12'
@@ -408,6 +436,7 @@ jobs:
 
       - name: Upload MTG frames artifact
         if: steps.mtg.outcome == 'success'
+        continue-on-error: true
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ventu-mtg
