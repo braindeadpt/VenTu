@@ -17,6 +17,9 @@ const {
   computeDeployFingerprint,
   decideDeploySkip,
   formatDeploySourceManifest,
+  GREEN_STATUS_CONTEXT,
+  greenRunsFromStatuses,
+  decideCiKick,
 } = require('../deploySource.js');
 
 const NOW = new Date('2026-09-25T12:00:00Z').getTime();
@@ -387,6 +390,70 @@ describe('deploySource — saltar deploy sem mudanças', () => {
   it('manifesto escrito em out/ tem fingerprint, shas e generatedAt', () => {
     const m = JSON.parse(formatDeploySourceManifest({ fingerprint: fp, codeSha: 'c', dataSha: 'd', generatedAt: hoursAgo(0) }));
     expect(m).toEqual({ fingerprint: fp, codeSha: 'c', dataSha: 'd', generatedAt: hoursAgo(0) });
+  });
+});
+
+describe('deploySource — prova de verde gravada no commit', () => {
+  const node = (oid, state, createdAt = hoursAgo(2)) => ({
+    oid,
+    status: state ? { context: { state, createdAt, targetUrl: 'https://x/run' } } : null,
+  });
+
+  it('só os commits com estado SUCCESS contam, e servem de run verde', () => {
+    const runs = greenRunsFromStatuses([
+      node('a', null),
+      { oid: 'b', status: { context: null } },
+      node('c', 'FAILURE'),
+      node('d', 'SUCCESS'),
+      node('e', 'SUCCESS', hoursAgo(50)),
+    ]);
+    expect(runs.map((r) => r.head_sha)).toEqual(['d', 'e']);
+    expect(pickGreenRun(runs, { nowMs: NOW }).head_sha).toBe('d');
+  });
+
+  it('resposta vazia ou ausente → nenhum verde', () => {
+    expect(greenRunsFromStatuses(null)).toEqual([]);
+    expect(greenRunsFromStatuses([])).toEqual([]);
+  });
+
+  it('o ci.yml grava o mesmo contexto, só na main e depois de todos os jobs', () => {
+    const { readFileSync } = require('fs');
+    const { join } = require('path');
+    const ci = readFileSync(join(__dirname, '..', '..', '..', '.github', 'workflows', 'ci.yml'), 'utf8').replace(/\r\n/g, '\n');
+    const jobs = [...ci.slice(ci.indexOf('\njobs:')).matchAll(/^ {2}([a-z0-9-]+):$/gm)].map((m) => m[1]);
+    const block = ci.slice(ci.indexOf('\n  record-green:'));
+    const needs = block.match(/needs: \[([^\]]+)\]/)[1].split(',').map((s) => s.trim());
+    expect(needs.sort()).toEqual(jobs.filter((j) => j !== 'record-green').sort());
+    expect(block).toContain(`context=${GREEN_STATUS_CONTEXT}`);
+    expect(block).toContain("github.ref == 'refs/heads/main'");
+    expect(block).toContain("github.event_name != 'pull_request'");
+  });
+});
+
+describe('deploySource — sem verde: falhar, esperar ou lançar o CI', () => {
+  const tip = (over) => ({ status: 'completed', conclusion: 'success', event: 'push', created_at: hoursAgo(1), ...over });
+  const action = (runs) => decideCiKick(runs, NOW).action;
+
+  it('sem runs (histórico apagado) ou só antigos → lança o CI', () => {
+    expect(action([])).toBe('dispatch');
+    expect(action([tip({ conclusion: 'failure', created_at: hoursAgo(25) })])).toBe('dispatch');
+    expect(action([tip({ conclusion: 'cancelled' })])).toBe('dispatch');
+  });
+
+  it('CI a correr ou acabado de passar → espera, não lança outro', () => {
+    expect(action([tip({ status: 'in_progress', conclusion: null })])).toBe('wait');
+    expect(action([tip({ status: 'queued', conclusion: null }), tip({ conclusion: 'failure' })])).toBe('wait');
+    expect(action([tip()])).toBe('wait');
+  });
+
+  it('CI vermelho recente ou API em baixo → falha com barulho', () => {
+    expect(action([tip({ conclusion: 'failure' })])).toBe('fail');
+    expect(action([tip({ conclusion: 'timed_out' })])).toBe('fail');
+    expect(action(null)).toBe('fail');
+  });
+
+  it('runs de PR não contam como CI da main', () => {
+    expect(action([tip({ event: 'pull_request', conclusion: 'failure' })])).toBe('dispatch');
   });
 });
 

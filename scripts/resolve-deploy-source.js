@@ -24,9 +24,14 @@
  * public/data`). Never `checkout -f -B main` — on 2026-09-22 that moved the
  * shared main reference and detonated every other worktree.
  *
+ * Prova de verde: primeiro o histórico de runs; se não der um verde dentro da
+ * janela, o estado `ventu/ci-verde` que o CI grava no commit (não se perde
+ * quando o histórico é limpo). Sem nenhum dos dois, lança o CI uma vez e salta
+ * este deploy (decideCiKick).
+ *
  * Failure policy: if there is no acceptable green run in the window (or the
- * API is unreachable) after the fetch retries, the script fails LOUDLY
- * (exit 1). Option B must never publish on a guess — a red-CI window that
+ * API is unreachable) after the fetch retries, and the CI on main's tip is
+ * red, the script fails LOUDLY (exit 1). Option B must never publish on a guess — a red-CI window that
  * outlasts the window is an incident, not a reason to ship unknown code.
  *
  * What is overlaid and why only public/data: the site is a static export and
@@ -68,6 +73,10 @@ const {
   GREEN_RUN_RETRY_DELAY_MS_DEFAULT,
   LAG_WARN_COMMITS_DEFAULT,
   LAG_WARN_HOURS_DEFAULT,
+  GREEN_STATUS_CONTEXT,
+  greenRunsFromStatuses,
+  decideCiKick,
+  pickGreenRun,
   pickGreenRunWithRetries,
   evaluateDeploySource,
   formatDeploySummary,
@@ -146,6 +155,56 @@ function fetchCiRuns() {
     return Array.isArray(list) ? list : null;
   } catch (e) {
     console.error(`⚠️ resposta do API não é JSON: ${e.message}`);
+    return null;
+  }
+}
+
+/** Verdes gravados pelo CI nos últimos 100 commits da main. */
+function fetchGreenStatuses() {
+  const [owner, name] = REPO.split('/');
+  try {
+    const raw = execFileSync(
+      'gh',
+      [
+        'api', 'graphql',
+        '-f', `owner=${owner}`, '-f', `name=${name}`, '-f', `context=${GREEN_STATUS_CONTEXT}`,
+        '-f', `query=query($owner:String!,$name:String!,$context:String!){repository(owner:$owner,name:$name){ref(qualifiedName:"refs/heads/main"){target{... on Commit{history(first:100){nodes{oid status{context(name:$context){state createdAt targetUrl}}}}}}}}}`,
+      ],
+      { encoding: 'utf-8', stdio: ['ignore', 'pipe', 'pipe'] },
+    );
+    return greenRunsFromStatuses(JSON.parse(raw).data.repository.ref.target.history.nodes);
+  } catch (e) {
+    console.error(`⚠️ estados ${GREEN_STATUS_CONTEXT} indisponíveis: ${e.message || e}`);
+    return [];
+  }
+}
+
+/** Runs do CI para um commit da main, ou null se a API falhar. */
+function fetchTipRuns(sha) {
+  const raw = ghApi(
+    `repos/${REPO}/actions/workflows/${CI_WORKFLOW_FILE}/runs?branch=main&head_sha=${sha}&per_page=20`,
+    '[.workflow_runs[] | {status, conclusion, event, created_at}]',
+  );
+  try {
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Só lança o CI dentro do Actions: uma verificação local nunca o faz.
+ * @returns {string|null} o que aconteceu, ou null se o lançamento falhou
+ */
+function dispatchCi() {
+  if (process.env.GITHUB_ACTIONS !== 'true' || DRY_RUN) return 'seria lançado o CI (simulação)';
+  try {
+    execFileSync('gh', ['workflow', 'run', CI_WORKFLOW_FILE, '--repo', REPO, '--ref', 'main'], {
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    return 'CI lançado';
+  } catch (e) {
+    console.error(`⚠️ não foi possível lançar o CI: ${e.message || e}`);
     return null;
   }
 }
@@ -333,7 +392,7 @@ async function main() {
   // sem verdes não prova CI vermelho. Re-tenta antes de recusar o deploy.
   // ignoreMaxAge: precisa de ver verdes para lá da janela — a aceitação de
   // um verde velho (diff só de dados) é decidida abaixo, não aqui.
-  const { greenRun, runs, attemptsUsed } = pickGreenRunWithRetries(fetchCiRuns, {
+  const picked = pickGreenRunWithRetries(fetchCiRuns, {
     nowMs,
     ignoreMaxAge: true,
     attempts: retryAttempts,
@@ -345,6 +404,13 @@ async function main() {
           `retry em ${Math.round(retryDelayMs / 1000)} s`,
       ),
   });
+
+  const { runs, attemptsUsed } = picked;
+  let { greenRun } = picked;
+  if (!pickGreenRun([greenRun], { nowMs, maxAgeDays })) {
+    // Histórico sem verde dentro da janela: usa a prova gravada nos commits.
+    greenRun = pickGreenRun([greenRun, ...fetchGreenStatuses()], { nowMs, ignoreMaxAge: true });
+  }
 
   let greenIsAncestor = false;
   let lagCommits = null;
@@ -401,6 +467,19 @@ async function main() {
       greenRun && greenRun.head_sha,
     )} (${greenRun ? greenRun.created_at : '—'}) · main: ${short(mainSha)}`,
   );
+
+  if (res.status === 'fail' && dataBranchSha) {
+    const kick = decideCiKick(fetchTipRuns(mainSha), nowMs);
+    const launched = kick.action === 'dispatch' ? dispatchCi() : null;
+    if (kick.action === 'wait' || launched) {
+      const reason = `${res.reason} — ${kick.reason}${launched ? `; ${launched}` : ''}`;
+      console.log(`::warning::Deploy adiado — ${reason}`);
+      finish({ ...res, status: 'waiting', reason }, greenRun, { fingerprint: null, skip: true, reason: kick.reason }, trigger, actionsSha);
+      return;
+    }
+    const notLaunched = kick.action === 'dispatch' ? '; não foi possível lançar o CI' : '';
+    res.reason += ` (${kick.reason}${notLaunched})`;
+  }
 
   finish(res, greenRun, await skipDecision(res, mainSha, nowMs), trigger, actionsSha);
 }
