@@ -1,0 +1,92 @@
+{
+  "lastRunAt": "2026-12-26T18:08:54.735Z",
+  "lastRunMode": "observations",
+  "observationsUpdatedAt": "2026-12-26T18:08:54.735Z",
+  "fullUpdatedAt": "2026-12-26T18:08:50.918Z",
+  "displayUpdatedAt": "2026-12-26T18:08:54.735Z",
+  "buoyLayer": {
+    "status": "down",
+    "apiKeyConfigured": true,
+    "hasWaveData": false,
+    "newestReadingAt": "2026-12-26T16:49:06.000Z",
+    "waveFetchStatus": "auth",
+    "fugro": {
+      "status": "missing"
+    },
+    "wmo": {
+      "status": "ok",
+      "hasWaveData": true,
+      "newestReadingAt": "2026-12-26T16:00:00.000Z"
+    },
+    "streak": 345,
+    "lastStatus": "down",
+    "streakUpdatedAt": "2026-12-26T18:08:54.733Z",
+    "lastOkAt": "2026-12-07T14:08:45.938Z",
+    "fugroRejectedStreak": 0
+  },
+  "radarLayer": {
+    "status": "stale",
+    "frameTime": "2026-12-26T16:55:00.000Z",
+    "streak": 2,
+    "lastStatus": "stale",
+    "streakUpdatedAt": "2026-12-26T18:08:54.733Z",
+    "lastOkAt": "2026-12-26T16:08:03.544Z"
+  },
+  "warningsLayer": {
+    "status": "ok",
+    "activeWarnings": 1,
+    "source": "ipma",
+    "fetchedAt": "2026-12-26T18:06:17.893Z",
+    "streak": 0,
+    "lastStatus": "ok",
+    "streakUpdatedAt": "2026-12-26T18:08:54.734Z",
+    "lastOkAt": "2026-12-26T18:08:54.734Z"
+  },
+  "coastalWarningsLayer": {
+    "status": "ok",
+    "activeWarnings": 181,
+    "coveredSpots": 145,
+    "fetchedAt": "2026-12-26T18:06:19.054Z",
+    "es": {
+      "configured": false,
+      "status": "disabled",
+      "streak": 0,
+      "lastStatus": "disabled"
+    },
+    "streak": 0,
+    "lastStatus": "ok",
+    "streakUpdatedAt": "2026-12-26T18:08:54.735Z",
+    "lastOkAt": "2026-12-26T18:08:54.735Z"
+  },
+  "tideLayer": {
+    "status": "ok",
+    "stations": 32,
+    "mappedSpots": 155,
+    "fetchedAt": "2026-12-26T18:05:56.226Z",
+    "streak": 0,
+    "lastStatus": "ok",
+    "streakUpdatedAt": "2026-12-26T18:08:54.735Z",
+    "lastOkAt": "2026-12-26T18:08:54.735Z"
+  },
+  "openMeteoUsage": {
+    "weightedCalls": 2738,
+    "requests": 41,
+    "retries": 12,
+    "spotsFetched": 187,
+    "mode": "day",
+    "weightedPerSpot": 10,
+    "waveModels": 4,
+    "windModels": 4,
+    "dayUtc": "2026-12-26",
+    "dailyWeightedCalls": 10929
+  },
+  "satLayer": {
+    "status": "ok",
+    "frameTime": "2026-12-26T15:50:07.000Z",
+    "frames": 3,
+    "streak": 0,
+    "lastStatus": "ok",
+    "streakUpdatedAt": "2026-12-26T18:08:50.917Z",
+    "lastOkAt": "2026-12-26T18:08:50.917Z"
+  }
+}

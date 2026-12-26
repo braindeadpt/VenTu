@@ -1,0 +1,2553 @@
+{
+  "source": "ventu-storm-state",
+  "fetchedAt": "2026-12-26T18:06:22.323Z",
+  "radar": {
+    "frameTime": "2026-12-26T16:55:00.000Z",
+    "compareFrameTime": "2026-12-26T16:40:00.000Z",
+    "bounds": {
+      "south": 34.011513,
+      "west": -12.454795,
+      "north": 43.792862,
+      "east": -4.345465
+    }
+  },
+  "spots": {
+    "moledo": {
+      "radar": {
+        "state": "near",
+        "distKm": 34,
+        "dirDeg": 39,
+        "intensity": "moderate",
+        "approach": {
+          "state": "approaching",
+          "deg": 161,
+          "kmh": 273
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "vila-praia-ancora": {
+      "radar": {
+        "state": "near",
+        "distKm": 35,
+        "dirDeg": 35,
+        "intensity": "moderate",
+        "approach": {
+          "state": "approaching",
+          "deg": 161,
+          "kmh": 268
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "afife": {
+      "radar": {
+        "state": "near",
+        "distKm": 36,
+        "dirDeg": 34,
+        "intensity": "moderate",
+        "approach": {
+          "state": "approaching",
+          "deg": 161,
+          "kmh": 239
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "amorosa": {
+      "radar": {
+        "state": "near",
+        "distKm": 26,
+        "dirDeg": 24,
+        "intensity": "moderate",
+        "approach": {
+          "state": "approaching",
+          "deg": 161,
+          "kmh": 228
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "cabedelo": {
+      "radar": {
+        "state": "near",
+        "distKm": 29,
+        "dirDeg": 27,
+        "intensity": "moderate",
+        "approach": {
+          "state": "approaching",
+          "deg": 161,
+          "kmh": 241
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "foil-cabedelo": {
+      "radar": {
+        "state": "near",
+        "distKm": 29,
+        "dirDeg": 27,
+        "intensity": "moderate",
+        "approach": {
+          "state": "approaching",
+          "deg": 161,
+          "kmh": 241
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "cabedelo-wakepark": {
+      "radar": {
+        "state": "near",
+        "distKm": 30,
+        "dirDeg": 28,
+        "intensity": "moderate",
+        "approach": {
+          "state": "approaching",
+          "deg": 161,
+          "kmh": 241
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "rodanho": {
+      "radar": {
+        "state": "near",
+        "distKm": 28,
+        "dirDeg": 25,
+        "intensity": "moderate",
+        "approach": {
+          "state": "approaching",
+          "deg": 161,
+          "kmh": 235
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "esposende": {
+      "radar": {
+        "state": "near",
+        "distKm": 15,
+        "dirDeg": 17,
+        "intensity": "moderate",
+        "approach": {
+          "state": "approaching",
+          "deg": 163,
+          "kmh": 167
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "esposende-praia": {
+      "radar": {
+        "state": "near",
+        "distKm": 16,
+        "dirDeg": 18,
+        "intensity": "moderate",
+        "approach": {
+          "state": "approaching",
+          "deg": 163,
+          "kmh": 167
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "fao": {
+      "radar": {
+        "state": "near",
+        "distKm": 15,
+        "dirDeg": 17,
+        "intensity": "moderate",
+        "approach": {
+          "state": "approaching",
+          "deg": 163,
+          "kmh": 165
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "apulia": {
+      "radar": {
+        "state": "near",
+        "distKm": 12,
+        "dirDeg": 15,
+        "intensity": "moderate",
+        "approach": {
+          "state": "approaching",
+          "deg": 164,
+          "kmh": 137
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "azurara": {
+      "radar": {
+        "state": "near",
+        "distKm": 14,
+        "dirDeg": 10,
+        "intensity": "light",
+        "approach": {
+          "state": "approaching",
+          "deg": 177,
+          "kmh": 61
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "arvore": {
+      "radar": {
+        "state": "near",
+        "distKm": 14,
+        "dirDeg": 10,
+        "intensity": "light",
+        "approach": {
+          "state": "approaching",
+          "deg": 180,
+          "kmh": 55
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "leca-palmeira": {
+      "radar": {
+        "state": "near",
+        "distKm": 27,
+        "dirDeg": 146,
+        "intensity": "light",
+        "approach": {
+          "state": "approaching",
+          "deg": 349,
+          "kmh": 173
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "matosinhos": {
+      "radar": {
+        "state": "near",
+        "distKm": 29,
+        "dirDeg": 149,
+        "intensity": "light",
+        "approach": {
+          "state": "approaching",
+          "deg": 349,
+          "kmh": 173
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "cabedelo-douro": {
+      "radar": {
+        "state": "near",
+        "distKm": 32,
+        "dirDeg": 154,
+        "intensity": "moderate",
+        "approach": {
+          "state": "approaching",
+          "deg": 349,
+          "kmh": 124
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "marina-afurada-foil": {
+      "radar": {
+        "state": "near",
+        "distKm": 32,
+        "dirDeg": 155,
+        "intensity": "moderate",
+        "approach": {
+          "state": "approaching",
+          "deg": 349,
+          "kmh": 125
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "praia-da-lomba": {
+      "radar": {
+        "state": "near",
+        "distKm": 32,
+        "dirDeg": 167,
+        "intensity": "moderate",
+        "approach": {
+          "state": "approaching",
+          "deg": 33,
+          "kmh": 15
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "salgueiros": {
+      "radar": {
+        "state": "near",
+        "distKm": 34,
+        "dirDeg": 156,
+        "intensity": "moderate",
+        "approach": {
+          "state": "approaching",
+          "deg": 352,
+          "kmh": 70
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "sereia-costa-verde": {
+      "radar": {
+        "state": "near",
+        "distKm": 35,
+        "dirDeg": 156,
+        "intensity": "moderate",
+        "approach": {
+          "state": "approaching",
+          "deg": 353,
+          "kmh": 65
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "canide-sul": {
+      "radar": {
+        "state": "near",
+        "distKm": 35,
+        "dirDeg": 156,
+        "intensity": "moderate",
+        "approach": {
+          "state": "approaching",
+          "deg": 353,
+          "kmh": 56
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "aguda": {
+      "radar": {
+        "state": "clean",
+        "distKm": 42,
+        "dirDeg": 157,
+        "intensity": "moderate",
+        "approach": {
+          "state": "approaching",
+          "deg": 18,
+          "kmh": 14
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "espinho": {
+      "radar": {
+        "state": "clean",
+        "distKm": 47,
+        "dirDeg": 157,
+        "intensity": "moderate",
+        "approach": {
+          "state": "approaching",
+          "deg": 28,
+          "kmh": 17
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "praia-37": {
+      "radar": {
+        "state": "clean",
+        "distKm": 47,
+        "dirDeg": 157,
+        "intensity": "moderate",
+        "approach": {
+          "state": "approaching",
+          "deg": 28,
+          "kmh": 17
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "bairro-piscatorio": {
+      "radar": {
+        "state": "clean",
+        "distKm": 48,
+        "dirDeg": 157,
+        "intensity": "moderate",
+        "approach": {
+          "state": "approaching",
+          "deg": 30,
+          "kmh": 17
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "paramos": {
+      "radar": {
+        "state": "clean",
+        "distKm": 49,
+        "dirDeg": 156,
+        "intensity": "moderate",
+        "approach": {
+          "state": "approaching",
+          "deg": 33,
+          "kmh": 16
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "barrinha-esmoriz": {
+      "radar": {
+        "state": "clean",
+        "distKm": 48,
+        "dirDeg": 156,
+        "intensity": "moderate",
+        "approach": {
+          "state": "approaching",
+          "deg": 35,
+          "kmh": 15
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "esmoriz": {
+      "radar": {
+        "state": "clean",
+        "distKm": 49,
+        "dirDeg": 155,
+        "intensity": "moderate",
+        "approach": {
+          "state": "approaching",
+          "deg": 35,
+          "kmh": 15
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "cortegaca": {
+      "radar": {
+        "state": "clean",
+        "distKm": 48,
+        "dirDeg": 155,
+        "intensity": "moderate",
+        "approach": {
+          "state": "approaching",
+          "deg": 34,
+          "kmh": 15
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "cortegaca-sul": {
+      "radar": {
+        "state": "clean",
+        "distKm": 48,
+        "dirDeg": 155,
+        "intensity": "moderate",
+        "approach": {
+          "state": "approaching",
+          "deg": 32,
+          "kmh": 15
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "maceda": {
+      "radar": {
+        "state": "clean",
+        "distKm": 47,
+        "dirDeg": 154,
+        "intensity": "moderate",
+        "approach": {
+          "state": "approaching",
+          "deg": 29,
+          "kmh": 15
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "murtosa": {
+      "radar": {
+        "state": "near",
+        "distKm": 40,
+        "dirDeg": 154,
+        "intensity": "heavy",
+        "approach": {
+          "state": "approaching",
+          "deg": 34,
+          "kmh": 10
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "ria-torreira": {
+      "radar": {
+        "state": "clean",
+        "distKm": 43,
+        "dirDeg": 153,
+        "intensity": "heavy",
+        "approach": {
+          "state": "approaching",
+          "deg": 33,
+          "kmh": 11
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "praia-torreira": {
+      "radar": {
+        "state": "clean",
+        "distKm": 46,
+        "dirDeg": 151,
+        "intensity": "heavy",
+        "approach": {
+          "state": "approaching",
+          "deg": 32,
+          "kmh": 11
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "muranzel": {
+      "radar": {
+        "state": "clean",
+        "distKm": 47,
+        "dirDeg": 150,
+        "intensity": "heavy",
+        "approach": {
+          "state": "approaching",
+          "deg": 34,
+          "kmh": 10
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "furadouro": {
+      "radar": {
+        "state": "clean",
+        "distKm": 46,
+        "dirDeg": 153,
+        "intensity": "moderate",
+        "approach": {
+          "state": "approaching",
+          "deg": 28,
+          "kmh": 15
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "sao-jacinto": {
+      "radar": {
+        "state": "clean",
+        "distKm": 49,
+        "dirDeg": 148,
+        "intensity": "heavy",
+        "approach": {
+          "state": "approaching",
+          "deg": 37,
+          "kmh": 12
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "costa-nova": {
+      "radar": {
+        "state": "clean",
+        "distKm": 49,
+        "dirDeg": 148,
+        "intensity": "heavy",
+        "approach": {
+          "state": "approaching",
+          "deg": 37,
+          "kmh": 12
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "tocha": {
+      "radar": {
+        "state": "clean",
+        "distKm": 56,
+        "dirDeg": 138,
+        "intensity": "heavy",
+        "approach": {
+          "state": "approaching",
+          "deg": 344,
+          "kmh": 16
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "quiaios": {
+      "radar": {
+        "state": "clean",
+        "distKm": 56,
+        "dirDeg": 131,
+        "intensity": "moderate",
+        "approach": {
+          "state": "approaching",
+          "deg": 352,
+          "kmh": 27
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "buarcos": {
+      "radar": {
+        "state": "clean",
+        "distKm": 50,
+        "dirDeg": 132,
+        "intensity": "heavy",
+        "approach": {
+          "state": "approaching",
+          "deg": 338,
+          "kmh": 22
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "figueira-foz": {
+      "radar": {
+        "state": "clean",
+        "distKm": 47,
+        "dirDeg": 132,
+        "intensity": "heavy",
+        "approach": {
+          "state": "approaching",
+          "deg": 335,
+          "kmh": 21
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "cova-gala-sul": {
+      "radar": {
+        "state": "clean",
+        "distKm": 45,
+        "dirDeg": 130,
+        "intensity": "heavy",
+        "approach": {
+          "state": "approaching",
+          "deg": 335,
+          "kmh": 21
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "leirosa": {
+      "radar": {
+        "state": "clean",
+        "distKm": 41,
+        "dirDeg": 132,
+        "intensity": "heavy",
+        "approach": {
+          "state": "receding",
+          "deg": 215,
+          "kmh": 25
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "praia-da-vieira": {
+      "radar": {
+        "state": "near",
+        "distKm": 34,
+        "dirDeg": 114,
+        "intensity": "heavy",
+        "approach": {
+          "state": "approaching",
+          "deg": 210,
+          "kmh": 26
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "sao-pedro-moel": {
+      "radar": {
+        "state": "near",
+        "distKm": 37,
+        "dirDeg": 101,
+        "intensity": "heavy",
+        "approach": {
+          "state": "approaching",
+          "deg": 209,
+          "kmh": 25
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "castelo-bode": {
+      "radar": {
+        "state": "over",
+        "distKm": 7,
+        "dirDeg": 122,
+        "intensity": "heavy",
+        "approach": {
+          "state": "approaching",
+          "deg": 199,
+          "kmh": 25
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "nazare": {
+      "radar": {
+        "state": "near",
+        "distKm": 31,
+        "dirDeg": 88,
+        "intensity": "heavy",
+        "approach": {
+          "state": "approaching",
+          "deg": 207,
+          "kmh": 28
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "foz-arelho": {
+      "radar": {
+        "state": "near",
+        "distKm": 27,
+        "dirDeg": 75,
+        "intensity": "heavy",
+        "approach": {
+          "state": "approaching",
+          "deg": 219,
+          "kmh": 16
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "foil-foz-arelho": {
+      "radar": {
+        "state": "near",
+        "distKm": 25,
+        "dirDeg": 73,
+        "intensity": "heavy",
+        "approach": {
+          "state": "approaching",
+          "deg": 219,
+          "kmh": 16
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "obidos-lagoon": {
+      "radar": {
+        "state": "near",
+        "distKm": 26,
+        "dirDeg": 73,
+        "intensity": "heavy",
+        "approach": {
+          "state": "approaching",
+          "deg": 220,
+          "kmh": 17
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "obidos-lagoon-sul": {
+      "radar": {
+        "state": "near",
+        "distKm": 28,
+        "dirDeg": 75,
+        "intensity": "heavy",
+        "approach": {
+          "state": "approaching",
+          "deg": 221,
+          "kmh": 17
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "foz-arelho-beach": {
+      "radar": {
+        "state": "near",
+        "distKm": 29,
+        "dirDeg": 75,
+        "intensity": "heavy",
+        "approach": {
+          "state": "approaching",
+          "deg": 222,
+          "kmh": 17
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "praia-del-rey": {
+      "radar": {
+        "state": "near",
+        "distKm": 24,
+        "dirDeg": 73,
+        "intensity": "heavy",
+        "approach": {
+          "state": "approaching",
+          "deg": 225,
+          "kmh": 19
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "almagreira": {
+      "radar": {
+        "state": "near",
+        "distKm": 23,
+        "dirDeg": 73,
+        "intensity": "heavy",
+        "approach": {
+          "state": "approaching",
+          "deg": 225,
+          "kmh": 19
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "lagide": {
+      "radar": {
+        "state": "near",
+        "distKm": 23,
+        "dirDeg": 73,
+        "intensity": "heavy",
+        "approach": {
+          "state": "approaching",
+          "deg": 225,
+          "kmh": 19
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "baleal": {
+      "radar": {
+        "state": "near",
+        "distKm": 22,
+        "dirDeg": 73,
+        "intensity": "heavy",
+        "approach": {
+          "state": "approaching",
+          "deg": 225,
+          "kmh": 19
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "baleal-sul": {
+      "radar": {
+        "state": "near",
+        "distKm": 22,
+        "dirDeg": 73,
+        "intensity": "heavy",
+        "approach": {
+          "state": "approaching",
+          "deg": 225,
+          "kmh": 21
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "gamboa": {
+      "radar": {
+        "state": "near",
+        "distKm": 22,
+        "dirDeg": 73,
+        "intensity": "heavy",
+        "approach": {
+          "state": "approaching",
+          "deg": 225,
+          "kmh": 22
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "supertubos": {
+      "radar": {
+        "state": "near",
+        "distKm": 20,
+        "dirDeg": 72,
+        "intensity": "heavy",
+        "approach": {
+          "state": "approaching",
+          "deg": 225,
+          "kmh": 22
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "molhe-leste": {
+      "radar": {
+        "state": "near",
+        "distKm": 21,
+        "dirDeg": 72,
+        "intensity": "heavy",
+        "approach": {
+          "state": "approaching",
+          "deg": 225,
+          "kmh": 22
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "foz-sizandro": {
+      "radar": {
+        "state": "near",
+        "distKm": 11,
+        "dirDeg": 61,
+        "intensity": "moderate",
+        "approach": {
+          "state": "approaching",
+          "deg": null,
+          "kmh": null
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "coxos": {
+      "radar": {
+        "state": "near",
+        "distKm": 20,
+        "dirDeg": 58,
+        "intensity": "moderate",
+        "approach": {
+          "state": "receding",
+          "deg": 3,
+          "kmh": 13
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "ribeira-ilhas": {
+      "radar": {
+        "state": "near",
+        "distKm": 20,
+        "dirDeg": 58,
+        "intensity": "moderate",
+        "approach": {
+          "state": "receding",
+          "deg": 12,
+          "kmh": 8
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "empa": {
+      "radar": {
+        "state": "near",
+        "distKm": 19,
+        "dirDeg": 58,
+        "intensity": "moderate",
+        "approach": null
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "sao-lourenco": {
+      "radar": {
+        "state": "near",
+        "distKm": 19,
+        "dirDeg": 58,
+        "intensity": "moderate",
+        "approach": {
+          "state": "receding",
+          "deg": 359,
+          "kmh": 12
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "calada": {
+      "radar": {
+        "state": "near",
+        "distKm": 17,
+        "dirDeg": 59,
+        "intensity": "moderate",
+        "approach": null
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "pedra-branca": {
+      "radar": {
+        "state": "near",
+        "distKm": 20,
+        "dirDeg": 58,
+        "intensity": "moderate",
+        "approach": null
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "sao-sebastiao": {
+      "radar": {
+        "state": "near",
+        "distKm": 19,
+        "dirDeg": 58,
+        "intensity": "moderate",
+        "approach": null
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "praia-norte-ericeira": {
+      "radar": {
+        "state": "near",
+        "distKm": 18,
+        "dirDeg": 58,
+        "intensity": "moderate",
+        "approach": null
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "praia-sul-ericeira": {
+      "radar": {
+        "state": "near",
+        "distKm": 18,
+        "dirDeg": 58,
+        "intensity": "moderate",
+        "approach": null
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "foz-lizandro": {
+      "radar": {
+        "state": "near",
+        "distKm": 16,
+        "dirDeg": 59,
+        "intensity": "moderate",
+        "approach": {
+          "state": "approaching",
+          "deg": 184,
+          "kmh": 14
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "sao-juliao": {
+      "radar": {
+        "state": "near",
+        "distKm": 16,
+        "dirDeg": 61,
+        "intensity": "moderate",
+        "approach": {
+          "state": "approaching",
+          "deg": 196,
+          "kmh": 29
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "praia-grande-sintra": {
+      "radar": {
+        "state": "near",
+        "distKm": 20,
+        "dirDeg": 99,
+        "intensity": "moderate",
+        "approach": {
+          "state": "approaching",
+          "deg": 201,
+          "kmh": 112
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "adraga": {
+      "radar": {
+        "state": "near",
+        "distKm": 21,
+        "dirDeg": 100,
+        "intensity": "moderate",
+        "approach": {
+          "state": "approaching",
+          "deg": 201,
+          "kmh": 114
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "guincho": {
+      "radar": {
+        "state": "near",
+        "distKm": 21,
+        "dirDeg": 94,
+        "intensity": "moderate",
+        "approach": {
+          "state": "approaching",
+          "deg": 199,
+          "kmh": 116
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "seixal-bay": {
+      "radar": {
+        "state": "over",
+        "distKm": 7,
+        "dirDeg": 80,
+        "intensity": "moderate",
+        "approach": {
+          "state": "approaching",
+          "deg": 196,
+          "kmh": 100
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "praia-vitoria": {
+      "radar": null,
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "santa-catarina-terceira": {
+      "radar": null,
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "parede": {
+      "radar": {
+        "state": "near",
+        "distKm": 11,
+        "dirDeg": 94,
+        "intensity": "moderate",
+        "approach": {
+          "state": "approaching",
+          "deg": 196,
+          "kmh": 105
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "carcavelos": {
+      "radar": {
+        "state": "near",
+        "distKm": 9,
+        "dirDeg": 94,
+        "intensity": "moderate",
+        "approach": {
+          "state": "approaching",
+          "deg": 198,
+          "kmh": 102
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "nova-vaga": {
+      "radar": {
+        "state": "near",
+        "distKm": 10,
+        "dirDeg": 87,
+        "intensity": "moderate",
+        "approach": {
+          "state": "approaching",
+          "deg": 195,
+          "kmh": 99
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "sao-joao-caparica": {
+      "radar": {
+        "state": "over",
+        "distKm": 4,
+        "dirDeg": 91,
+        "intensity": "moderate",
+        "approach": {
+          "state": "approaching",
+          "deg": 198,
+          "kmh": 100
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "costa-caparica": {
+      "radar": {
+        "state": "over",
+        "distKm": 5,
+        "dirDeg": 90,
+        "intensity": "moderate",
+        "approach": {
+          "state": "approaching",
+          "deg": 202,
+          "kmh": 100
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "fonte-telha": {
+      "radar": {
+        "state": "near",
+        "distKm": 12,
+        "dirDeg": 86,
+        "intensity": "moderate",
+        "approach": {
+          "state": "approaching",
+          "deg": 196,
+          "kmh": 95
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "ponta-dos-corvos": {
+      "radar": {
+        "state": "over",
+        "distKm": 6,
+        "dirDeg": 73,
+        "intensity": "moderate",
+        "approach": {
+          "state": "approaching",
+          "deg": 196,
+          "kmh": 99
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "trafaria": {
+      "radar": {
+        "state": "over",
+        "distKm": 2,
+        "dirDeg": 90,
+        "intensity": "moderate",
+        "approach": {
+          "state": "approaching",
+          "deg": 200,
+          "kmh": 96
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "cova-do-vapor": {
+      "radar": {
+        "state": "over",
+        "distKm": 4,
+        "dirDeg": 91,
+        "intensity": "moderate",
+        "approach": {
+          "state": "approaching",
+          "deg": 195,
+          "kmh": 100
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "praia-da-rainha": {
+      "radar": {
+        "state": "over",
+        "distKm": 8,
+        "dirDeg": 88,
+        "intensity": "moderate",
+        "approach": {
+          "state": "approaching",
+          "deg": 199,
+          "kmh": 102
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "almoxarife": {
+      "radar": null,
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "lagoa-albufeira": {
+      "radar": {
+        "state": "near",
+        "distKm": 20,
+        "dirDeg": 77,
+        "intensity": "moderate",
+        "approach": {
+          "state": "approaching",
+          "deg": 197,
+          "kmh": 89
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "foil-lagoa-albufeira": {
+      "radar": {
+        "state": "near",
+        "distKm": 20,
+        "dirDeg": 77,
+        "intensity": "moderate",
+        "approach": {
+          "state": "approaching",
+          "deg": 197,
+          "kmh": 89
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "praia-lagoa-albufeira": {
+      "radar": {
+        "state": "near",
+        "distKm": 20,
+        "dirDeg": 77,
+        "intensity": "moderate",
+        "approach": {
+          "state": "approaching",
+          "deg": 195,
+          "kmh": 89
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "troia": {
+      "radar": {
+        "state": "near",
+        "distKm": 29,
+        "dirDeg": 80,
+        "intensity": "moderate",
+        "approach": {
+          "state": "approaching",
+          "deg": 198,
+          "kmh": 76
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "comporta": {
+      "radar": {
+        "state": "clean",
+        "distKm": 44,
+        "dirDeg": 90,
+        "intensity": "moderate",
+        "approach": {
+          "state": "approaching",
+          "deg": 268,
+          "kmh": 63
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "carvalhal-comporta": {
+      "radar": {
+        "state": "near",
+        "distKm": 31,
+        "dirDeg": 100,
+        "intensity": "moderate",
+        "approach": {
+          "state": "approaching",
+          "deg": 285,
+          "kmh": 82
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "alqueva": {
+      "radar": {
+        "state": "over",
+        "distKm": 6,
+        "dirDeg": 118,
+        "intensity": "moderate",
+        "approach": {
+          "state": "approaching",
+          "deg": 309,
+          "kmh": 48
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "ilha-do-ermal": {
+      "radar": {
+        "state": "near",
+        "distKm": 11,
+        "dirDeg": 325,
+        "intensity": "moderate",
+        "approach": {
+          "state": "approaching",
+          "deg": 165,
+          "kmh": 128
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "melides": {
+      "radar": {
+        "state": "near",
+        "distKm": 18,
+        "dirDeg": 114,
+        "intensity": "moderate",
+        "approach": {
+          "state": "approaching",
+          "deg": 269,
+          "kmh": 102
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "sao-torpes": {
+      "radar": {
+        "state": "near",
+        "distKm": 11,
+        "dirDeg": 144,
+        "intensity": "moderate",
+        "approach": {
+          "state": "approaching",
+          "deg": 250,
+          "kmh": 168
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "vale-figueiros-sines": {
+      "radar": {
+        "state": "near",
+        "distKm": 9,
+        "dirDeg": 144,
+        "intensity": "moderate",
+        "approach": {
+          "state": "approaching",
+          "deg": 251,
+          "kmh": 171
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "mosteiros": {
+      "radar": null,
+      "warnLevel": "yellow",
+      "inStormCone": false
+    },
+    "porto-covo": {
+      "radar": {
+        "state": "over",
+        "distKm": 8,
+        "dirDeg": 146,
+        "intensity": "moderate",
+        "approach": {
+          "state": "approaching",
+          "deg": 249,
+          "kmh": 183
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "monte-verde": {
+      "radar": null,
+      "warnLevel": "yellow",
+      "inStormCone": false
+    },
+    "santa-barbara": {
+      "radar": null,
+      "warnLevel": "yellow",
+      "inStormCone": false
+    },
+    "malhao": {
+      "radar": {
+        "state": "over",
+        "distKm": 5,
+        "dirDeg": 149,
+        "intensity": "moderate",
+        "approach": {
+          "state": "approaching",
+          "deg": 240,
+          "kmh": 206
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "milicias": {
+      "radar": null,
+      "warnLevel": "yellow",
+      "inStormCone": false
+    },
+    "vila-nova-milfontes": {
+      "radar": {
+        "state": "over",
+        "distKm": 8,
+        "dirDeg": 149,
+        "intensity": "moderate",
+        "approach": {
+          "state": "approaching",
+          "deg": 239,
+          "kmh": 216
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "alteirinhos": {
+      "radar": {
+        "state": "near",
+        "distKm": 30,
+        "dirDeg": 145,
+        "intensity": "heavy",
+        "approach": {
+          "state": "approaching",
+          "deg": 243,
+          "kmh": 200
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "agua-alto": {
+      "radar": null,
+      "warnLevel": "yellow",
+      "inStormCone": false
+    },
+    "zambujeira": {
+      "radar": {
+        "state": "near",
+        "distKm": 30,
+        "dirDeg": 145,
+        "intensity": "heavy",
+        "approach": {
+          "state": "approaching",
+          "deg": 243,
+          "kmh": 202
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "carvalhal": {
+      "radar": {
+        "state": "near",
+        "distKm": 30,
+        "dirDeg": 145,
+        "intensity": "heavy",
+        "approach": {
+          "state": "approaching",
+          "deg": 245,
+          "kmh": 189
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "odeceixe": {
+      "radar": {
+        "state": "near",
+        "distKm": 32,
+        "dirDeg": 143,
+        "intensity": "heavy",
+        "approach": {
+          "state": "approaching",
+          "deg": 246,
+          "kmh": 172
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "amoreira": {
+      "radar": {
+        "state": "near",
+        "distKm": 30,
+        "dirDeg": 143,
+        "intensity": "heavy",
+        "approach": {
+          "state": "approaching",
+          "deg": 243,
+          "kmh": 153
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "monte-clerigo": {
+      "radar": {
+        "state": "near",
+        "distKm": 29,
+        "dirDeg": 143,
+        "intensity": "heavy",
+        "approach": {
+          "state": "approaching",
+          "deg": 243,
+          "kmh": 151
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "arrifana": {
+      "radar": {
+        "state": "near",
+        "distKm": 24,
+        "dirDeg": 142,
+        "intensity": "heavy",
+        "approach": {
+          "state": "approaching",
+          "deg": 243,
+          "kmh": 137
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "vale-figueiras": {
+      "radar": {
+        "state": "near",
+        "distKm": 19,
+        "dirDeg": 141,
+        "intensity": "heavy",
+        "approach": {
+          "state": "approaching",
+          "deg": 242,
+          "kmh": 133
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "bordeira": {
+      "radar": {
+        "state": "near",
+        "distKm": 15,
+        "dirDeg": 140,
+        "intensity": "heavy",
+        "approach": {
+          "state": "approaching",
+          "deg": 245,
+          "kmh": 122
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "amado": {
+      "radar": {
+        "state": "near",
+        "distKm": 12,
+        "dirDeg": 140,
+        "intensity": "heavy",
+        "approach": {
+          "state": "approaching",
+          "deg": 246,
+          "kmh": 107
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "barriga": {
+      "radar": {
+        "state": "near",
+        "distKm": 11,
+        "dirDeg": 137,
+        "intensity": "heavy",
+        "approach": {
+          "state": "approaching",
+          "deg": 255,
+          "kmh": 76
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "castelejo": {
+      "radar": {
+        "state": "near",
+        "distKm": 11,
+        "dirDeg": 138,
+        "intensity": "heavy",
+        "approach": {
+          "state": "approaching",
+          "deg": 259,
+          "kmh": 71
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "luz": {
+      "radar": {
+        "state": "over",
+        "distKm": 0,
+        "dirDeg": 131,
+        "intensity": "heavy",
+        "approach": {
+          "state": "approaching",
+          "deg": 253,
+          "kmh": 122
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "burgau": {
+      "radar": {
+        "state": "over",
+        "distKm": 0,
+        "dirDeg": 135,
+        "intensity": "heavy",
+        "approach": {
+          "state": "approaching",
+          "deg": 253,
+          "kmh": 124
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "salema": {
+      "radar": {
+        "state": "over",
+        "distKm": 1,
+        "dirDeg": 136,
+        "intensity": "heavy",
+        "approach": {
+          "state": "approaching",
+          "deg": 259,
+          "kmh": 110
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "cordoama": {
+      "radar": {
+        "state": "near",
+        "distKm": 11,
+        "dirDeg": 137,
+        "intensity": "heavy",
+        "approach": {
+          "state": "approaching",
+          "deg": 258,
+          "kmh": 73
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "ferragudo": {
+      "radar": {
+        "state": "near",
+        "distKm": 13,
+        "dirDeg": 124,
+        "intensity": "heavy",
+        "approach": {
+          "state": "approaching",
+          "deg": 247,
+          "kmh": 118
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "vila-real-santo-antonio": {
+      "radar": {
+        "state": "over",
+        "distKm": 5,
+        "dirDeg": 135,
+        "intensity": "heavy",
+        "approach": {
+          "state": "approaching",
+          "deg": 226,
+          "kmh": 89
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "monte-gordo": {
+      "radar": {
+        "state": "over",
+        "distKm": 4,
+        "dirDeg": 133,
+        "intensity": "heavy",
+        "approach": {
+          "state": "approaching",
+          "deg": 224,
+          "kmh": 86
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "praia-verde": {
+      "radar": {
+        "state": "over",
+        "distKm": 7,
+        "dirDeg": 131,
+        "intensity": "heavy",
+        "approach": {
+          "state": "approaching",
+          "deg": 223,
+          "kmh": 87
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "altura": {
+      "radar": {
+        "state": "over",
+        "distKm": 8,
+        "dirDeg": 130,
+        "intensity": "heavy",
+        "approach": {
+          "state": "approaching",
+          "deg": 224,
+          "kmh": 88
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "praia-rocha": {
+      "radar": {
+        "state": "near",
+        "distKm": 13,
+        "dirDeg": 124,
+        "intensity": "heavy",
+        "approach": {
+          "state": "approaching",
+          "deg": 247,
+          "kmh": 119
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "alvor": {
+      "radar": {
+        "state": "near",
+        "distKm": 11,
+        "dirDeg": 127,
+        "intensity": "heavy",
+        "approach": {
+          "state": "approaching",
+          "deg": 252,
+          "kmh": 123
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "foil-alvor": {
+      "radar": {
+        "state": "near",
+        "distKm": 11,
+        "dirDeg": 127,
+        "intensity": "heavy",
+        "approach": {
+          "state": "approaching",
+          "deg": 252,
+          "kmh": 123
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "lagos": {
+      "radar": {
+        "state": "over",
+        "distKm": 8,
+        "dirDeg": 129,
+        "intensity": "heavy",
+        "approach": {
+          "state": "approaching",
+          "deg": 252,
+          "kmh": 125
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "lagos-wakepark": {
+      "radar": {
+        "state": "over",
+        "distKm": 6,
+        "dirDeg": 129,
+        "intensity": "heavy",
+        "approach": {
+          "state": "approaching",
+          "deg": 253,
+          "kmh": 124
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "beliche": {
+      "radar": {
+        "state": "over",
+        "distKm": 7,
+        "dirDeg": 135,
+        "intensity": "heavy",
+        "approach": {
+          "state": "approaching",
+          "deg": 270,
+          "kmh": 73
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "martinhal": {
+      "radar": {
+        "state": "over",
+        "distKm": 4,
+        "dirDeg": 135,
+        "intensity": "heavy",
+        "approach": {
+          "state": "approaching",
+          "deg": 274,
+          "kmh": 79
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "barrinha-faro": {
+      "radar": {
+        "state": "near",
+        "distKm": 18,
+        "dirDeg": 123,
+        "intensity": "moderate",
+        "approach": {
+          "state": "approaching",
+          "deg": 243,
+          "kmh": 142
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "fuseta": {
+      "radar": {
+        "state": "near",
+        "distKm": 15,
+        "dirDeg": 138,
+        "intensity": "moderate",
+        "approach": {
+          "state": "approaching",
+          "deg": 238,
+          "kmh": 138
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "ilha-faro": {
+      "radar": {
+        "state": "near",
+        "distKm": 17,
+        "dirDeg": 123,
+        "intensity": "moderate",
+        "approach": {
+          "state": "approaching",
+          "deg": 245,
+          "kmh": 142
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "faro-mar": {
+      "radar": {
+        "state": "near",
+        "distKm": 16,
+        "dirDeg": 123,
+        "intensity": "moderate",
+        "approach": {
+          "state": "approaching",
+          "deg": 245,
+          "kmh": 142
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "culatra": {
+      "radar": {
+        "state": "near",
+        "distKm": 16,
+        "dirDeg": 131,
+        "intensity": "moderate",
+        "approach": {
+          "state": "approaching",
+          "deg": 243,
+          "kmh": 146
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "armona": {
+      "radar": {
+        "state": "near",
+        "distKm": 15,
+        "dirDeg": 135,
+        "intensity": "moderate",
+        "approach": {
+          "state": "approaching",
+          "deg": 242,
+          "kmh": 144
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "ilha-tavira": {
+      "radar": {
+        "state": "near",
+        "distKm": 20,
+        "dirDeg": 134,
+        "intensity": "heavy",
+        "approach": {
+          "state": "approaching",
+          "deg": 233,
+          "kmh": 116
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "cabanas-tavira": {
+      "radar": {
+        "state": "near",
+        "distKm": 17,
+        "dirDeg": 131,
+        "intensity": "heavy",
+        "approach": {
+          "state": "approaching",
+          "deg": 230,
+          "kmh": 100
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "cacela-velha": {
+      "radar": {
+        "state": "near",
+        "distKm": 12,
+        "dirDeg": 130,
+        "intensity": "heavy",
+        "approach": {
+          "state": "approaching",
+          "deg": 228,
+          "kmh": 95
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "zavial": {
+      "radar": {
+        "state": "over",
+        "distKm": 5,
+        "dirDeg": 134,
+        "intensity": "heavy",
+        "approach": {
+          "state": "approaching",
+          "deg": 272,
+          "kmh": 86
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "tonel": {
+      "radar": {
+        "state": "over",
+        "distKm": 5,
+        "dirDeg": 134,
+        "intensity": "heavy",
+        "approach": {
+          "state": "approaching",
+          "deg": 274,
+          "kmh": 77
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "anjos": {
+      "radar": null,
+      "warnLevel": "yellow",
+      "inStormCone": false
+    },
+    "ponta-delgada": {
+      "radar": null,
+      "warnLevel": "yellow",
+      "inStormCone": false
+    },
+    "sao-vicente-madeira": {
+      "radar": null,
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "porto-da-cruz": {
+      "radar": null,
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "paul-mar": {
+      "radar": null,
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "jardim-mar": {
+      "radar": null,
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "ponta-sao-lourenco": {
+      "radar": null,
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "ribeira-brava": {
+      "radar": null,
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "funchal": {
+      "radar": null,
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "barra-aveiro": {
+      "radar": {
+        "state": "clean",
+        "distKm": 49,
+        "dirDeg": 148,
+        "intensity": "heavy",
+        "approach": {
+          "state": "approaching",
+          "deg": 37,
+          "kmh": 12
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "vila-cha": {
+      "radar": {
+        "state": "near",
+        "distKm": 18,
+        "dirDeg": 17,
+        "intensity": "light",
+        "approach": {
+          "state": "receding",
+          "deg": 331,
+          "kmh": 79
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "porto-novo": {
+      "radar": {
+        "state": "over",
+        "distKm": 6,
+        "dirDeg": 62,
+        "intensity": "moderate",
+        "approach": {
+          "state": "approaching",
+          "deg": 227,
+          "kmh": 21
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "santa-cruz": {
+      "radar": {
+        "state": "over",
+        "distKm": 8,
+        "dirDeg": 61,
+        "intensity": "moderate",
+        "approach": {
+          "state": "approaching",
+          "deg": 248,
+          "kmh": 12
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "consolacao": {
+      "radar": {
+        "state": "near",
+        "distKm": 18,
+        "dirDeg": 70,
+        "intensity": "heavy",
+        "approach": {
+          "state": "approaching",
+          "deg": 224,
+          "kmh": 23
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "areia-branca": {
+      "radar": {
+        "state": "near",
+        "distKm": 11,
+        "dirDeg": 66,
+        "intensity": "heavy",
+        "approach": {
+          "state": "approaching",
+          "deg": 223,
+          "kmh": 25
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "sao-martinho-porto": {
+      "radar": {
+        "state": "near",
+        "distKm": 27,
+        "dirDeg": 80,
+        "intensity": "heavy",
+        "approach": {
+          "state": "approaching",
+          "deg": 208,
+          "kmh": 12
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "cave-ericeira": {
+      "radar": {
+        "state": "near",
+        "distKm": 21,
+        "dirDeg": 58,
+        "intensity": "moderate",
+        "approach": {
+          "state": "receding",
+          "deg": 5,
+          "kmh": 11
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "pescadores-ericeira": {
+      "radar": {
+        "state": "near",
+        "distKm": 18,
+        "dirDeg": 58,
+        "intensity": "moderate",
+        "approach": null
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "crazy-left": {
+      "radar": {
+        "state": "near",
+        "distKm": 21,
+        "dirDeg": 58,
+        "intensity": "moderate",
+        "approach": {
+          "state": "receding",
+          "deg": 4,
+          "kmh": 12
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "meco": {
+      "radar": {
+        "state": "near",
+        "distKm": 20,
+        "dirDeg": 81,
+        "intensity": "moderate",
+        "approach": {
+          "state": "approaching",
+          "deg": 197,
+          "kmh": 77
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "lagoa-santo-andre": {
+      "radar": {
+        "state": "near",
+        "distKm": 17,
+        "dirDeg": 117,
+        "intensity": "moderate",
+        "approach": {
+          "state": "approaching",
+          "deg": 265,
+          "kmh": 108
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "lagoa-sancha": {
+      "radar": {
+        "state": "near",
+        "distKm": 11,
+        "dirDeg": 135,
+        "intensity": "moderate",
+        "approach": {
+          "state": "approaching",
+          "deg": 255,
+          "kmh": 148
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "pessegueiro": {
+      "radar": {
+        "state": "over",
+        "distKm": 6,
+        "dirDeg": 148,
+        "intensity": "moderate",
+        "approach": {
+          "state": "approaching",
+          "deg": 244,
+          "kmh": 192
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "falesia": {
+      "radar": {
+        "state": "near",
+        "distKm": 16,
+        "dirDeg": 124,
+        "intensity": "heavy",
+        "approach": {
+          "state": "approaching",
+          "deg": 250,
+          "kmh": 145
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "tres-irmaos": {
+      "radar": {
+        "state": "near",
+        "distKm": 14,
+        "dirDeg": 125,
+        "intensity": "heavy",
+        "approach": {
+          "state": "approaching",
+          "deg": 251,
+          "kmh": 120
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "canavial": {
+      "radar": {
+        "state": "over",
+        "distKm": 5,
+        "dirDeg": 129,
+        "intensity": "heavy",
+        "approach": {
+          "state": "approaching",
+          "deg": 256,
+          "kmh": 122
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "armacao-pera": {
+      "radar": {
+        "state": "near",
+        "distKm": 20,
+        "dirDeg": 120,
+        "intensity": "heavy",
+        "approach": {
+          "state": "approaching",
+          "deg": 246,
+          "kmh": 115
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "mareta": {
+      "radar": {
+        "state": "over",
+        "distKm": 4,
+        "dirDeg": 134,
+        "intensity": "heavy",
+        "approach": {
+          "state": "approaching",
+          "deg": 274,
+          "kmh": 78
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "machico": {
+      "radar": null,
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "seixal-madeira": {
+      "radar": null,
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "ponta-pargo": {
+      "radar": null,
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "madalena-mar": {
+      "radar": null,
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "calhetas": {
+      "radar": null,
+      "warnLevel": "yellow",
+      "inStormCone": false
+    },
+    "ribeira-quente": {
+      "radar": null,
+      "warnLevel": "yellow",
+      "inStormCone": false
+    },
+    "formosa-santa-maria": {
+      "radar": null,
+      "warnLevel": "yellow",
+      "inStormCone": false
+    },
+    "porto-martins": {
+      "radar": null,
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "cachorro-pico": {
+      "radar": null,
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "faja-cubres": {
+      "radar": null,
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "mindelo": {
+      "radar": {
+        "state": "near",
+        "distKm": 16,
+        "dirDeg": 12,
+        "intensity": "light",
+        "approach": {
+          "state": "approaching",
+          "deg": 232,
+          "kmh": 18
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    },
+    "aterro": {
+      "radar": {
+        "state": "near",
+        "distKm": 26,
+        "dirDeg": 140,
+        "intensity": "light",
+        "approach": {
+          "state": "approaching",
+          "deg": 349,
+          "kmh": 181
+        }
+      },
+      "warnLevel": null,
+      "inStormCone": false
+    }
+  }
+}
