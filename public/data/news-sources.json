@@ -1,0 +1,53 @@
+{
+  "updatedAt": "2027-01-01T14:45:55.464Z",
+  "sources": {
+    "Surftotal": {
+      "lastSeen": "2026-12-31T00:28:27.000Z",
+      "lastCheckedAt": "2027-01-01T14:45:55.464Z",
+      "lastStatus": "ok",
+      "staleAfterDays": 5,
+      "urls": [
+        "https://www.surftotal.com/noticias?format=feed"
+      ]
+    },
+    "Stab Mag": {
+      "lastSeen": "2027-01-01T02:35:00.000Z",
+      "lastCheckedAt": "2027-01-01T14:45:55.464Z",
+      "lastStatus": "ok",
+      "staleAfterDays": 5,
+      "urls": [
+        "https://stabmag.com/feed/",
+        "https://stabmag.com/category/news/feed/"
+      ]
+    },
+    "IKSURF Mag": {
+      "lastSeen": "2027-01-01T12:00:00.000Z",
+      "lastCheckedAt": "2027-01-01T14:45:55.464Z",
+      "lastStatus": "ok",
+      "staleAfterDays": 5,
+      "urls": [
+        "https://www.iksurfmag.com/feed/",
+        "https://www.iksurfmag.com/category/kitesurfing/feed/",
+        "https://www.iksurfmag.com/category/windsurfing/feed/"
+      ]
+    },
+    "SURFD": {
+      "lastSeen": null,
+      "lastCheckedAt": "2027-01-01T14:45:55.464Z",
+      "lastStatus": "empty_feed",
+      "staleAfterDays": 5,
+      "urls": [
+        "https://www.surfd.com/feed/"
+      ]
+    },
+    "Alliance Wake": {
+      "lastSeen": "2026-12-28T10:26:37.000Z",
+      "lastCheckedAt": "2027-01-01T14:45:55.464Z",
+      "lastStatus": "ok",
+      "staleAfterDays": 5,
+      "urls": [
+        "https://www.alliancewake.com/feed/"
+      ]
+    }
+  }
+}

@@ -1,0 +1,110 @@
+{
+  "source": "forecast-skill-regression",
+  "checkedAt": "2027-01-02T14:06:13.976Z",
+  "windowDays": 60,
+  "recentDays": 7,
+  "baselineDays": 21,
+  "thresholds": {
+    "rmseWorseM": 0.3,
+    "meAbsWorseM": 0.3
+  },
+  "platformThresholds": {
+    "nCollapseFactor": 0.5,
+    "minBaselinePlatformN": 10,
+    "minRecentPlatformDays": 1,
+    "minBaselinePlatformDays": 3
+  },
+  "minRecentSnapshots": 2,
+  "minBaselineSnapshots": 3,
+  "byBuoy": {
+    "4": {
+      "name": "CSA92/D",
+      "origin": "ih",
+      "recentSnapshots": 0,
+      "baselineSnapshots": 15,
+      "verdict": "insufficient"
+    },
+    "19": {
+      "name": "CSA83/1D",
+      "origin": "ih",
+      "recentSnapshots": 0,
+      "baselineSnapshots": 15,
+      "verdict": "insufficient"
+    },
+    "20": {
+      "name": "CSA82/D",
+      "origin": "ih",
+      "recentSnapshots": 0,
+      "baselineSnapshots": 15,
+      "verdict": "insufficient"
+    },
+    "33": {
+      "name": "CSA94",
+      "origin": "ih",
+      "recentSnapshots": 0,
+      "baselineSnapshots": 15,
+      "verdict": "insufficient"
+    },
+    "86": {
+      "name": "BOND5",
+      "origin": "ih",
+      "recentSnapshots": 0,
+      "baselineSnapshots": 15,
+      "verdict": "insufficient"
+    },
+    "6200084": {
+      "name": "Cabo Silleiro",
+      "origin": "wmo-es",
+      "recentSnapshots": 0,
+      "baselineSnapshots": 15,
+      "verdict": "insufficient"
+    },
+    "6200085": {
+      "name": "Golfo de Cádiz",
+      "origin": "wmo-es",
+      "recentSnapshots": 0,
+      "baselineSnapshots": 15,
+      "verdict": "insufficient"
+    },
+    "6200199": {
+      "name": "Nazaré Costeira (WMO)",
+      "recentSnapshots": 0,
+      "baselineSnapshots": 15,
+      "verdict": "insufficient"
+    }
+  },
+  "regressions": [],
+  "platforms": {
+    "ih": {
+      "platform": "ih",
+      "name": "IH (Datawell)",
+      "recent": {
+        "days": 0,
+        "n": 0,
+        "me": null
+      },
+      "baseline": {
+        "days": 15,
+        "n": 2566.07,
+        "me": 0.27555584422332496
+      },
+      "verdict": "insufficient"
+    },
+    "wmo-es": {
+      "platform": "wmo-es",
+      "name": "WMO-ES (Copernicus)",
+      "recent": {
+        "days": 0,
+        "n": 0,
+        "me": null
+      },
+      "baseline": {
+        "days": 15,
+        "n": 1236.13,
+        "me": 0.3244919641894079
+      },
+      "verdict": "insufficient"
+    }
+  },
+  "platformAlerts": []
+}

@@ -1,0 +1,34 @@
+{
+  "source": "eumetsat-mtg-fci",
+  "fetchedAt": "2027-01-01T16:17:44.000Z",
+  "cadenceMin": 10,
+  "bounds": {
+    "south": 28.0,
+    "west": -34.0,
+    "north": 52.0,
+    "east": 1.0
+  },
+  "attribution": "EUMETSAT",
+  "frames": [
+    {
+      "frameTime": "2027-01-01T15:50:07.000Z",
+      "imagePath": "sat-mtg/frames/vis-2027-01-01T1550.webp",
+      "kind": "vis"
+    },
+    {
+      "frameTime": "2027-01-01T15:40:07.000Z",
+      "imagePath": "sat-mtg/frames/vis-2027-01-01T1540.webp",
+      "kind": "vis"
+    },
+    {
+      "frameTime": "2027-01-01T15:30:07.000Z",
+      "imagePath": "sat-mtg/frames/vis-2027-01-01T1530.webp",
+      "kind": "vis"
+    },
+    {
+      "frameTime": "2027-01-01T15:20:07.000Z",
+      "imagePath": "sat-mtg/frames/vis-2027-01-01T1520.webp",
+      "kind": "vis"
+    }
+  ]
+}
